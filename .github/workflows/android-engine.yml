@@ -109,6 +109,7 @@ jobs:
           [ -s found.txt ] || { echo "::error::No test program was built"; find target/x86_64-linux-android -type f -executable | head -40; exit 1; }
           cp "$(head -1 found.txt)" "$RUNNER_TEMP/engine-tests"
           file "$RUNNER_TEMP/engine-tests"
+      # The skipped tests cover other languages, Jams and online themes, which only the desktop app has.
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 31
@@ -118,7 +119,8 @@ jobs:
           cores: 4
           script: |
             adb push "$RUNNER_TEMP/engine-tests" /data/local/tmp/engine-tests
-            adb shell "cd /data/local/tmp && chmod 755 engine-tests && TMPDIR=/data/local/tmp HOME=/data/local/tmp ./engine-tests"
+            adb push android/engine/desktop-only-tests.txt /data/local/tmp/skip.txt
+            adb shell "cd /data/local/tmp && chmod 755 engine-tests && TMPDIR=/data/local/tmp HOME=/data/local/tmp ./engine-tests --exact \$(sed 's/^/--skip /' skip.txt)"
 
   app:
     name: App lint and tests
