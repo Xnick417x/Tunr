@@ -66,8 +66,8 @@ jobs:
       - name: Build
         run: |
           cargo ndk -t arm64-v8a -P 31 -o out build --release --locked
-          file out/arm64-v8a/libaeri_android.so
-          test -f out/arm64-v8a/libaeri_android.so
+          file out/arm64-v8a/libtunr_android.so
+          test -f out/arm64-v8a/libtunr_android.so
 
       - name: Clippy
         run: cargo ndk -t arm64-v8a -P 31 clippy --release --locked -- -D warnings
@@ -75,5 +75,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: engine-${{ github.sha }}
-          path: android/engine/out/arm64-v8a/libaeri_android.so
+          path: android/engine/out/arm64-v8a/libtunr_android.so
           retention-days: 30

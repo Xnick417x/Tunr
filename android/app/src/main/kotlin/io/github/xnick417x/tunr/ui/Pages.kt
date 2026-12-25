@@ -1,0 +1,316 @@
+package io.github.xnick417x.tunr.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import io.github.xnick417x.tunr.R
+import io.github.xnick417x.tunr.data.ArtistPage
+import io.github.xnick417x.tunr.data.CardPage
+import io.github.xnick417x.tunr.data.Collection
+import io.github.xnick417x.tunr.data.Local
+import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.TrackPage
+import io.github.xnick417x.tunr.engine.Engine
+import io.github.xnick417x.tunr.play.Downloads
+import io.github.xnick417x.tunr.play.Playback
+import kotlinx.serialization.json.JsonNull
+
+@Composable
+fun CollectionScreen(id: String, album: Boolean) {
+    val load = rememberLoad("list/$id") { Engine.ask<Collection>(if (album) "album" else "playlist", "id" to id) }
+    val state = rememberLazyListState()
+    var busy by remember(load) { mutableStateOf(false) }
+    var find by rememberSaveable { mutableStateOf("") }
+    NearEnd(state, load.value to find) {
+        val c = load.value ?: return@NearEnd
+        val next = c.continuation ?: return@NearEnd
+        if (busy) return@NearEnd
+        busy = true
+        act {
+            try {
+                val p = Engine.ask<TrackPage>("playlist_more", "continuation" to next)
+                // The set ids are per place in the list, so songs stay where they were.
+                load.value = c.copy(tracks = c.tracks + p.tracks, setIds = c.setIds + p.setIds, continuation = p.continuation)
+            } finally {
+                busy = false
+            }
+        }
+    }
+    Loaded(load) { c ->
+        LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current) {
+            item(key = "top") {
+                TopLine("") {
+                    if (!album) IconButton(Glyph.RefreshCw, stringResource(R.string.nav_refresh), icon = 19.dp) { load.refresh() }
+                    IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { CollectionMenu(c, load) } }
+                }
+            }
+            item(key = "head") { CollectionHead(c) }
+            if (c.tracks.size > 15) item(key = "find") { Find(find) { find = it } }
+            val rows = c.tracks.withIndex().filter { (_, t) -> (!Prefs.hideExplicit || !t.explicit) && (find.isBlank() || t.title.contains(find, true) || t.artist.contains(find, true)) }
+            itemsIndexed(rows) { _, (i, t) ->
+                TrackRow(t, Modifier.padding(horizontal = 8.dp), number = if (album) t.number ?: (i + 1) else null, time = true, menu = {
+                    Sheets.show { TrackMenu(t, playlist = c.takeIf { it.owned }, setId = c.setIds.getOrNull(i), load = load) }
+                }) { Playback.playAll(c, i) }
+            }
+            if (c.continuation != null) item(key = "more") { Waiting(Modifier.height(80.dp)) }
+            if (c.tracks.isEmpty()) item(key = "none") { Note(stringResource(R.string.nav_empty)) }
+            c.description?.takeIf { album && it.isNotBlank() }?.let { d -> item(key = "about") { Fold(d) } }
+        }
+    }
+}
+
+@Composable
+private fun CollectionHead(c: Collection) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Cover(c.thumbs, 232.dp, Modifier.size(232.dp).shadow(24.dp, RoundedCornerShape(12.dp)), RoundedCornerShape(12.dp))
+    T(c.title, Modifier.padding(top = 20.dp), size = 24.sp, weight = FontWeight.ExtraBold, lines = 3, align = TextAlign.Center, height = 29.sp)
+    if (c.artists.isNotEmpty()) {
+        val artist = c.artists.first()
+        T(c.artists.joinToString(", ") { it.name }, Modifier.padding(top = 6.dp).clip(CardShape).tap(enabled = artist.id != null) { Nav.open(Page.Artist(artist.id!!)) }.padding(horizontal = 6.dp, vertical = 3.dp), size = 15.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+    }
+    if (c.subtitle.isNotEmpty()) T(c.subtitle, Modifier.padding(top = 4.dp), size = 13.sp, color = Ink.dim, lines = 2, align = TextAlign.Center, height = 17.sp)
+    if (c.tracks.isNotEmpty()) Row(Modifier.padding(top = 18.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        SaveButton(c)
+        Pill(stringResource(R.string.ui_play), glyph = Glyph.Play, bright = true) { Playback.playAll(c) }
+        Pill(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle) { Playback.playAll(c, shuffle = true) }
+        DownloadButton(c)
+    }
+}
+
+@Composable
+private fun SaveButton(c: Collection) {
+    val id = c.saveId ?: return
+    if (c.owned || !Prefs.signedIn) return
+    var saved by rememberSaveable(id) { mutableStateOf(false) }
+    val lists = rememberLoad("library/${if (c.album) "saved_albums" else "saved_playlists"}") { Engine.ask<List<io.github.xnick417x.tunr.data.Card>>(if (c.album) "saved_albums" else "saved_playlists") }
+    LaunchedEffect(lists.value) {
+        saved = lists.value.orEmpty().any { k -> k.target.let { (it as? io.github.xnick417x.tunr.data.Target.Album)?.id ?: (it as? io.github.xnick417x.tunr.data.Target.Playlist)?.id }?.removePrefix("VL") == c.id.removePrefix("VL") }
+    }
+    IconButton(if (saved) Glyph.BookmarkCheck else Glyph.Bookmark, stringResource(if (saved) R.string.ui_remove_library else R.string.ui_save_library), color = if (saved) LocalAccent.current else Ink.text) {
+        saved = !saved
+        act {
+            try {
+                tell("save_collection", "id" to id, "on" to saved)
+                Loads.drop("library/")
+            } catch (e: io.github.xnick417x.tunr.engine.EngineError) {
+                saved = !saved
+                throw e
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadButton(c: Collection) {
+    val kept = c.tracks.count { Downloads.has(it.id) }
+    val busy = c.tracks.any { t -> Downloads.all[t.id].let { it != null && !it.done && it.failed == null } }
+    when {
+        busy -> Box(Modifier.size(44.dp), Alignment.Center) { Ring(kept.toFloat() / c.tracks.size, Modifier.size(22.dp)) }
+        kept == c.tracks.size -> IconButton(Glyph.CircleCheck, stringResource(R.string.ui_downloaded), color = LocalAccent.current) {
+            Sheets.show { Confirm(stringResource(R.string.remove_downloads, c.title), stringResource(R.string.ui_remove)) { Downloads.remove(c.tracks.map { it.id }) } }
+        }
+        else -> IconButton(Glyph.Download, stringResource(R.string.settings_download)) { act { Downloads.add(allOf(c)) } }
+    }
+}
+
+// Every song of a list, also those not scrolled to yet.
+suspend fun allOf(c: Collection): List<Track> {
+    val all = c.tracks.toMutableList()
+    var next = c.continuation
+    while (next != null) {
+        val p = Engine.ask<TrackPage>("playlist_more", "continuation" to next)
+        all += p.tracks
+        next = p.continuation
+    }
+    return all.distinctBy { it.id }
+}
+
+@Composable
+fun Find(text: String, onChange: (String) -> Unit) = Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Field(text, stringResource(R.string.ui_find_list), Glyph.Search, onChange = onChange)
+}
+
+@Composable
+private fun Fold(text: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    T(text, Modifier.padding(16.dp).clip(CardShape).tap { open = !open }, size = 13.5.sp, color = Ink.dim, lines = if (open) 200 else 4, height = 20.sp)
+}
+
+@Composable
+fun ArtistScreen(id: String) {
+    val load = rememberLoad("artist/$id") { Engine.ask<ArtistPage>("artist", "id" to id) }
+    Loaded(load) { a ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current.below()) {
+            item { ArtistHead(a, load) }
+            if (a.top.isNotEmpty()) {
+                item { Heading(stringResource(R.string.nav_top_songs), action = a.topPlaylist?.let { stringResource(R.string.player_more) }) { a.topPlaylist?.let { Nav.open(Page.Playlist(it)) } } }
+                itemsIndexed(a.top.shown().take(5)) { i, t -> TrackRow(t, Modifier.padding(horizontal = 8.dp)) { Playback.play(a.top.shown(), i, a.name) } }
+            }
+            items(a.releases.filter { it.cards.isNotEmpty() }) { r ->
+                val more = r.more?.takeIf { it !is JsonNull }
+                Heading(r.title, action = stringResource(R.string.player_more).takeIf { more != null || r.cards.size > 4 }) { Nav.open(if (more != null) Page.ReleaseList("${a.name} • ${r.title}", more, r.cards) else Page.Cards(r.title, r.cards)) }
+                CardRow(r.cards)
+            }
+            val rows = listOf(R.string.nav_videos to a.videos, R.string.nav_featured_on to a.playlists, R.string.nav_similar_artists to a.similar)
+            items(rows.filter { it.second.isNotEmpty() && !(Prefs.hideVideos && it.first == R.string.nav_videos) }) { (title, cards) ->
+                Heading(stringResource(title))
+                CardRow(cards)
+            }
+            a.description?.takeIf { it.isNotBlank() }?.let { d ->
+                item {
+                    Heading(stringResource(R.string.settings_about))
+                    Fold(d)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtistHead(a: ArtistPage, load: Load<ArtistPage>) = Box {
+    Box(Modifier.fillMaxWidth().aspectRatio(1.15f)) {
+        val banner = a.banner.maxByOrNull { it.width }
+        if (banner != null) AsyncImage(
+            banner.url,
+            null,
+            // Fades out into the page.
+            Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                drawContent()
+                drawRect(Brush.verticalGradient(0.35f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+            },
+            contentScale = ContentScale.Crop,
+        )
+    }
+    Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp)) {
+        T(a.name, size = 34.sp, weight = FontWeight.ExtraBold, lines = 2, height = 38.sp)
+        val about = listOfNotNull(a.monthly?.let { stringResource(R.string.monthly_audience, count(it)) }, a.subscribers?.let { stringResource(R.string.subscribers, count(it)) })
+        if (about.isNotEmpty()) T(about.joinToString(" • "), Modifier.padding(top = 4.dp), size = 13.sp, color = Ink.dim)
+        Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
+            if (a.top.isNotEmpty()) Pill(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, bright = true) {
+                val list = a.topPlaylist
+                if (list == null) Playback.play(a.top.shown(), from = a.name, shuffle = true)
+                else act { Playback.playAll(Engine.ask<Collection>("playlist", "id" to list).copy(title = a.name), shuffle = true) }
+            }
+            val first = a.top.shown().firstOrNull()
+            if (a.mix != null || first != null) Pill(stringResource(R.string.ui_radio), glyph = Glyph.Radio) { if (a.mix != null) Playback.playMix(a.mix, a.name) else Playback.startRadio(first!!) }
+            val channel = a.channelId
+            if (channel != null && Prefs.signedIn) Pill(stringResource(if (a.subscribed) R.string.ui_subscribed else R.string.ui_subscribe)) {
+                act {
+                    tell("subscribe", "id" to channel, "on" to !a.subscribed)
+                    load.value = a.copy(subscribed = !a.subscribed)
+                    Loads.drop("library/saved_artists")
+                }
+            }
+        }
+    }
+    Box(Modifier.padding(top = LocalRoom.current.calculateTopPadding() + 4.dp, start = 6.dp)) {
+        Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.35f))) { IconButton(Glyph.ArrowLeft, stringResource(R.string.nav_back)) { Nav.back() } }
+    }
+}
+
+@Composable
+fun ReleasesScreen(p: Page.ReleaseList) = PagedCards(p.title, "releases/${p.source}", {
+    Engine.ask<CardPage>("artist_releases", "source" to p.source)
+}) { token ->
+    Engine.ask<CardPage>("artist_releases", "source" to kotlinx.serialization.json.JsonObject((p.source as kotlinx.serialization.json.JsonObject) + ("continuation" to kotlinx.serialization.json.JsonPrimitive(token))))
+}
+
+@Composable
+fun ListenAgainScreen() = PagedCards(stringResource(R.string.nav_listen_again), "again", { Engine.ask("listen_again") }) { Engine.ask("listen_again", "continuation" to it) }
+
+@Composable
+private fun SongList(title: String, tracks: List<Track>, empty: String, trailing: @Composable () -> Unit = {}, head: (@Composable () -> Unit)? = null, menu: ((Track) -> Unit)? = null) {
+    var find by rememberSaveable { mutableStateOf("") }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
+        item(key = "top") { TopLine(title, trailing = trailing) }
+        head?.let { item(key = "head") { it() } }
+        if (tracks.isEmpty()) {
+            if (head == null) item(key = "none") { Note(empty) }
+            return@LazyColumn
+        }
+        item(key = "play") {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
+                Pill(stringResource(R.string.ui_play), glyph = Glyph.Play, bright = true) { Playback.play(tracks, from = title) }
+                Pill(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle) { Playback.play(tracks, (tracks.indices).random(), title, shuffle = true) }
+            }
+        }
+        if (tracks.size > 15) item(key = "find") { Find(find) { find = it } }
+        val rows = tracks.withIndex().filter { (_, t) -> find.isBlank() || t.title.contains(find, true) || t.artist.contains(find, true) }
+        items(rows, key = { "${it.index}/${it.value.id}" }) { (i, t) ->
+            TrackRow(t, Modifier.padding(horizontal = 8.dp), time = true, menu = { menu?.invoke(t) ?: Sheets.show { TrackMenu(t) } }) { Playback.play(tracks, i, title) }
+        }
+    }
+}
+
+@Composable
+fun LikedScreen() = SongList(stringResource(R.string.nav_liked_songs), Local.likes.toList(), stringResource(R.string.no_likes))
+
+@Composable
+fun HistoryScreen() {
+    val title = stringResource(R.string.nav_history)
+    if (!Prefs.signedIn) return SongList(title, Local.history.toList(), stringResource(R.string.no_history), {
+        if (Local.history.isNotEmpty()) IconButton(Glyph.Trash2, stringResource(R.string.clear_history), icon = 19.dp) {
+            Sheets.show { Confirm(stringResource(R.string.clear_history_ask), stringResource(R.string.clear)) { Local.clearHistory() } }
+        }
+    }) { t -> Sheets.show { TrackMenu(t, forget = { Local.forgetPlayed(t) }) } }
+    val load = rememberLoad("history") { Engine.ask<List<Track>>("history") }
+    LaunchedEffect(Unit) { load.refresh() }
+    Loaded(load) { SongList(title, it, stringResource(R.string.no_history)) }
+}
+
+@Composable
+fun DownloadsScreen() {
+    val songs = Downloads.songs
+    val waiting = Downloads.waiting
+    val size = android.text.format.Formatter.formatShortFileSize(androidx.compose.ui.platform.LocalContext.current, songs.sumOf { it.bytes })
+    val head: (@Composable () -> Unit)? = if (waiting.isEmpty()) null else ({
+        Column(Modifier.padding(horizontal = 8.dp)) {
+            waiting.forEach { d ->
+                TrackRow(d.track, current = false, trailing = {
+                    if (d.failed != null) IconButton(Glyph.RotateCcw, stringResource(R.string.ui_try_again), icon = 18.dp) { Downloads.retry(d.track.id) }
+                    IconButton(Glyph.X, stringResource(R.string.ui_cancel_download), icon = 18.dp, color = Ink.dim) { Downloads.remove(listOf(d.track.id)) }
+                }) { d.failed?.let { Toasts.show(it) } }
+            }
+        }
+    })
+    SongList(stringResource(R.string.settings_downloads), songs.map { it.track }, stringResource(R.string.no_downloads), {
+        if (songs.isNotEmpty()) T(size, Modifier.padding(end = 8.dp), color = Ink.dim, size = 13.sp)
+    }, head)
+}

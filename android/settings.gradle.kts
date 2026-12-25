@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Aeri"
+rootProject.name = "Tunr"
 include(":app")

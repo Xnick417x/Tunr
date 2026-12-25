@@ -43,9 +43,9 @@ fn guarded(f: impl FnOnce() -> anyhow::Result<Value>) -> Value {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_xnick417x_aeri_engine_Native_start<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, host: JObject<'a>, args: JString<'a>) -> jstring {
+pub extern "system" fn Java_io_github_xnick417x_tunr_engine_Native_start<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, host: JObject<'a>, args: JString<'a>) -> jstring {
     #[cfg(target_os = "android")]
-    android_logger::init_once(android_logger::Config::default().with_max_level(log::LevelFilter::Info).with_tag("AeriEngine"));
+    android_logger::init_once(android_logger::Config::default().with_max_level(log::LevelFilter::Info).with_tag("TunrEngine"));
     if let (Ok(vm), Ok(host)) = (env.get_java_vm(), env.new_global_ref(host)) {
         let _ = HOST.set((vm, host));
     }
@@ -55,7 +55,7 @@ pub extern "system" fn Java_io_github_xnick417x_aeri_engine_Native_start<'a>(mut
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_xnick417x_aeri_engine_Native_call<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, method: JString<'a>, args: JString<'a>) -> jstring {
+pub extern "system" fn Java_io_github_xnick417x_tunr_engine_Native_call<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, method: JString<'a>, args: JString<'a>) -> jstring {
     let (method, args) = (text(&mut env, &method), text(&mut env, &args));
     let v = guarded(|| crate::api::call(&method, &serde_json::from_str(&args)?));
     answer(&mut env, v)

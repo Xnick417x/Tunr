@@ -1,0 +1,346 @@
+package io.github.xnick417x.tunr.ui
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import io.github.xnick417x.tunr.R
+import io.github.xnick417x.tunr.data.Card
+import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.Shelf
+import io.github.xnick417x.tunr.data.Target
+import io.github.xnick417x.tunr.data.Thumb
+import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.at
+import io.github.xnick417x.tunr.data.clock
+import io.github.xnick417x.tunr.engine.EngineError
+import io.github.xnick417x.tunr.play.Downloads
+import io.github.xnick417x.tunr.play.Playback
+
+// Room a page leaves at its top and bottom for the bars floating over it.
+val LocalRoom = compositionLocalOf { PaddingValues() }
+
+@Composable
+fun Cover(thumbs: List<Thumb>, size: Dp, modifier: Modifier = Modifier, shape: Shape = CardShape, id: String? = null) {
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { size.roundToPx() }
+    val from = remember(thumbs, px, id) { id?.let(Downloads::cover) ?: thumbs.at(px) }
+    Box(modifier.clip(shape).background(Ink.fill), Alignment.Center) {
+        if (from == null) Icon(Glyph.Music, size = size.coerceAtMost(60.dp) / 2, color = Ink.faint)
+        else AsyncImage(from, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+}
+
+// Three bars moving on the row that plays.
+@Composable
+fun Playing(modifier: Modifier = Modifier, color: Color = Color.White) {
+    val on = Playback.playing
+    val move = rememberInfiniteTransition(label = "bars")
+    val a by move.animateFloat(0.3f, 1f, infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Reverse), label = "a")
+    val b by move.animateFloat(1f, 0.25f, infiniteRepeatable(tween(560, easing = LinearEasing), RepeatMode.Reverse), label = "b")
+    Canvas(modifier.size(16.dp)) {
+        val w = size.width / 5
+        listOf(a, b, (a + b) / 2).forEachIndexed { i, v ->
+            val h = size.height * if (on) v else 0.3f
+            drawRoundRect(color, Offset(w * 2 * i, size.height - h), Size(w, h), CornerRadius(w / 2))
+        }
+    }
+}
+
+@Composable
+fun Explicit() = Box(Modifier.padding(start = 5.dp).size(13.dp).clip(RoundedCornerShape(3.dp)).background(Ink.dim), Alignment.Center) {
+    T("E", size = 9.sp, weight = FontWeight.ExtraBold, color = Ink.bg, height = 11.sp)
+}
+
+fun count(n: Long): String = android.icu.text.CompactDecimalFormat.getInstance(java.util.Locale.getDefault(), android.icu.text.CompactDecimalFormat.CompactStyle.SHORT).format(n)
+
+@Composable
+fun Track.line(): String = listOfNotNull(
+    artist.ifEmpty { null },
+    album?.name?.ifEmpty { null } ?: plays?.let { stringResource(R.string.plays, count(it)) },
+).joinToString(" • ")
+
+@Composable
+fun TrackRow(
+    t: Track,
+    modifier: Modifier = Modifier,
+    number: Int? = null,
+    current: Boolean = Playback.track?.id == t.id,
+    time: Boolean = false,
+    menu: () -> Unit = { Sheets.show { TrackMenu(t) } },
+    trailing: (@Composable () -> Unit)? = null,
+    onTap: () -> Unit,
+) = Row(
+    modifier.fillMaxWidth().height(60.dp).clip(CardShape).background(if (current) Ink.fill else Color.Transparent).tap(hold = menu, onTap = onTap).padding(start = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    if (number != null) {
+        Box(Modifier.width(30.dp), Alignment.Center) { if (current) Playing(color = LocalAccent.current) else T("$number", color = Ink.dim, size = 14.sp) }
+    } else {
+        Box(contentAlignment = Alignment.Center) {
+            Cover(t.thumbs, 44.dp, Modifier.size(44.dp), RoundedCornerShape(5.dp), t.id)
+            if (current) Box(Modifier.size(44.dp).clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = 0.55f)), Alignment.Center) { Playing() }
+        }
+    }
+    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T(t.title, Modifier.weight(1f, fill = false), size = 14.5.sp, weight = FontWeight.SemiBold, color = if (current) LocalAccent.current else Ink.text)
+            if (t.explicit) Explicit()
+        }
+        Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Downloads.all[t.id]?.let { d ->
+                if (d.done) Icon(Glyph.CircleCheck, Modifier.padding(end = 5.dp), 12.dp, LocalAccent.current)
+                else if (d.failed == null) Ring(d.part, Modifier.padding(end = 5.dp).size(12.dp))
+            }
+            T(t.line(), size = 12.5.sp, color = Ink.dim)
+        }
+    }
+    if (time) t.duration?.let { T(clock(it.toLong()), Modifier.padding(start = 8.dp), size = 12.5.sp, color = Ink.dim) }
+    if (trailing != null) trailing() else IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_song_options), icon = 18.dp, color = Ink.dim, onTap = menu)
+}
+
+@Composable
+fun Ring(part: Float, modifier: Modifier = Modifier, color: Color = LocalAccent.current) = Canvas(modifier) {
+    val w = size.minDimension / 7
+    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w)
+    drawCircle(Color.White.copy(alpha = 0.25f), size.minDimension / 2 - w / 2, style = stroke)
+    if (part > 0) drawArc(color, -90f, 360 * part, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = stroke)
+}
+
+fun openCard(c: Card) = Nav.open(c.target)
+
+@Composable
+fun CardItem(c: Card, width: Dp, modifier: Modifier = Modifier) {
+    val song = (c.target as? Target.Song)?.track
+    val menu = { Sheets.show { if (song != null) TrackMenu(song) else CardMenu(c) } }
+    Column(modifier.width(width).clip(CardShape).tap(hold = menu) { openCard(c) }, horizontalAlignment = if (c.round) Alignment.CenterHorizontally else Alignment.Start) {
+        Box(contentAlignment = Alignment.Center) {
+            Cover(c.thumbs, width, Modifier.fillMaxWidth().aspectRatio(1f), if (c.round) CircleShape else CardShape, song?.id)
+            if (song != null && Playback.track?.id == song.id) Box(Modifier.size(width).clip(CardShape).background(Color.Black.copy(alpha = 0.5f)), Alignment.Center) { Playing(Modifier.size(26.dp)) }
+        }
+        T(c.title, Modifier.padding(top = 8.dp), size = 13.5.sp, weight = FontWeight.SemiBold, lines = if (c.round) 1 else 2, align = if (c.round) TextAlign.Center else TextAlign.Start, height = 17.sp)
+        if (c.subtitle.isNotEmpty()) T(c.subtitle, Modifier.padding(top = 2.dp, bottom = 4.dp), size = 12.sp, color = Ink.dim, lines = if (c.round) 1 else 2, align = if (c.round) TextAlign.Center else TextAlign.Start, height = 15.sp)
+    }
+}
+
+@Composable
+fun Heading(title: String, modifier: Modifier = Modifier, over: String? = null, action: String? = null, onAction: () -> Unit = {}) = Row(
+    modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 26.dp, bottom = 10.dp),
+    verticalAlignment = Alignment.Bottom,
+) {
+    Column(Modifier.weight(1f)) {
+        if (!over.isNullOrEmpty()) T(over.uppercase(), Modifier.padding(bottom = 3.dp), size = 10.5.sp, weight = FontWeight.SemiBold, color = Ink.dim)
+        T(title, size = 20.sp, weight = FontWeight.ExtraBold)
+    }
+    if (action != null) Pill(action, small = true, onTap = onAction)
+}
+
+@Composable
+fun Pill(label: String, modifier: Modifier = Modifier, glyph: String? = null, bright: Boolean = false, small: Boolean = false, on: Boolean = false, onTap: () -> Unit) {
+    val ink = if (bright || on) Ink.bg else Ink.text
+    Row(
+        modifier.height(if (small) 32.dp else 42.dp).clip(CircleShape).background(if (bright || on) Color.White else Ink.fillStrong).tap(onTap = onTap).padding(horizontal = if (small) 13.dp else 18.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (glyph == Glyph.Play) PlayShape(false, Modifier.padding(end = 8.dp).size(13.dp), ink) else if (glyph != null) Icon(glyph, Modifier.padding(end = 8.dp), 17.dp, ink)
+        T(label, size = if (small) 12.5.sp else 14.sp, weight = FontWeight.SemiBold, color = ink)
+    }
+}
+
+// Solid play and pause, as on the parent's white button.
+@Composable
+fun PlayShape(pause: Boolean, modifier: Modifier, color: Color) = Canvas(modifier) {
+    val (w, h) = size.width to size.height
+    if (pause) {
+        val bar = Size(w * 0.30f, h)
+        drawRoundRect(color, Offset(w * 0.08f, 0f), bar, CornerRadius(w * 0.09f))
+        drawRoundRect(color, Offset(w * 0.62f, 0f), bar, CornerRadius(w * 0.09f))
+    } else {
+        val r = w * 0.10f
+        val p = Path().apply {
+            moveTo(w * 0.14f + r, r * 0.6f)
+            lineTo(w - r, h / 2 - r * 0.7f)
+            quadraticTo(w + r * 0.2f, h / 2, w - r, h / 2 + r * 0.7f)
+            lineTo(w * 0.14f + r, h - r * 0.6f)
+            quadraticTo(w * 0.14f, h, w * 0.14f, h - r * 1.6f)
+            lineTo(w * 0.14f, r * 1.6f)
+            quadraticTo(w * 0.14f, 0f, w * 0.14f + r, r * 0.6f)
+            close()
+        }
+        drawPath(p, color)
+    }
+}
+
+@Composable
+fun PlayButton(size: Dp, modifier: Modifier = Modifier, onTap: () -> Unit = Playback::toggle) {
+    val on = Playback.playing || Playback.loading
+    val label = stringResource(if (on) R.string.ui_pause else R.string.ui_play)
+    Box(modifier.size(size).clip(CircleShape).background(Color.White).semantics { contentDescription = label }.tap(onTap = onTap), Alignment.Center) {
+        if (Playback.loading) Spinner(Modifier.size(size * 0.5f), Ink.bg) else PlayShape(on, Modifier.size(size * 0.36f), Ink.bg)
+    }
+}
+
+@Composable
+fun Heart(on: Boolean, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 22.dp, onTap: () -> Unit) {
+    val label = stringResource(if (on) R.string.ui_unlike else R.string.ui_like_song)
+    val color = LocalAccent.current
+    Box(modifier.size(size).clip(CircleShape).semantics { contentDescription = label }.tap(onTap = onTap), Alignment.Center) {
+        if (!on) Icon(Glyph.Heart, size = icon) else Canvas(Modifier.size(icon * 0.88f)) {
+            val (w, h) = this.size.width to this.size.height
+            drawPath(Path().apply {
+                moveTo(w / 2, h * 0.94f)
+                cubicTo(w * 0.1f, h * 0.66f, 0f, h * 0.48f, 0f, h * 0.32f)
+                cubicTo(0f, h * 0.14f, w * 0.13f, h * 0.06f, w * 0.27f, h * 0.06f)
+                cubicTo(w * 0.38f, h * 0.06f, w * 0.46f, h * 0.12f, w / 2, h * 0.21f)
+                cubicTo(w * 0.54f, h * 0.12f, w * 0.62f, h * 0.06f, w * 0.73f, h * 0.06f)
+                cubicTo(w * 0.87f, h * 0.06f, w, h * 0.14f, w, h * 0.32f)
+                cubicTo(w, h * 0.48f, w * 0.9f, h * 0.66f, w / 2, h * 0.94f)
+                close()
+            }, color)
+        }
+    }
+}
+
+@Composable
+fun Spinner(modifier: Modifier = Modifier.size(26.dp), color: Color = Ink.text) {
+    val turn by rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, infiniteRepeatable(tween(850, easing = LinearEasing)), label = "turn")
+    Canvas(modifier.graphicsLayer { rotationZ = turn }) {
+        val w = size.minDimension / 9
+        drawArc(color, 0f, 270f, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    }
+}
+
+@Composable
+fun Note(text: String, modifier: Modifier = Modifier, glyph: String? = null, action: String? = null, onAction: () -> Unit = {}) = Column(
+    modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    if (glyph != null) Icon(glyph, Modifier.padding(bottom = 14.dp), 34.dp, Ink.faint)
+    T(text, color = Ink.dim, lines = 5, align = TextAlign.Center, height = 20.sp)
+    if (action != null) Pill(action, Modifier.padding(top = 18.dp), onTap = onAction)
+}
+
+@Composable
+fun Problem(e: EngineError, modifier: Modifier = Modifier, again: () -> Unit) = when {
+    e.signIn -> Note(stringResource(R.string.nav_library_sign_in), modifier, Glyph.CircleUser, stringResource(R.string.nav_sign_in)) { Nav.open(Page.SignIn) }
+    else -> Note(e.message.orEmpty().ifEmpty { stringResource(R.string.nav_load_failed) }, modifier, if (e.offline) Glyph.WifiOff else Glyph.CircleAlert, stringResource(R.string.ui_try_again), again)
+}
+
+@Composable
+fun Waiting(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().padding(vertical = 80.dp), Alignment.Center) { Spinner() }
+
+@Composable
+fun <T : Any> Loaded(load: Load<T>, content: @Composable (T) -> Unit) {
+    val value = load.value
+    val problem = load.problem
+    when {
+        value != null -> content(value)
+        problem != null -> Box(Modifier.fillMaxSize().padding(LocalRoom.current), Alignment.Center) { Problem(problem) { load.refresh() } }
+        else -> Box(Modifier.fillMaxSize(), Alignment.Center) { Spinner() }
+    }
+}
+
+fun List<Track>.shown() = filter { (!Prefs.hideExplicit || !it.explicit) }
+
+@Composable
+fun ShelfView(s: Shelf) = Column {
+    val songs = s.kind.songs
+    val tracks = remember(s, Prefs.hideExplicit) { songs?.tracks?.shown().orEmpty() }
+    val more: (() -> Unit)? = when {
+        s.more?.id == "FEmusic_listen_again" -> ({ Nav.open(Page.ListenAgain) })
+        s.more?.id == "FEmusic_new_releases_albums" -> ({ Nav.open(Page.NewReleases) })
+        (s.kind.cards?.size ?: 0) > 4 -> ({ Nav.open(Page.Cards(s.title, s.kind.cards.orEmpty())) })
+        else -> null
+    }
+    if (tracks.isNotEmpty()) {
+        Heading(s.title, over = s.strapline, action = stringResource(R.string.ui_play_all)) { Playback.play(tracks, from = s.title) }
+        SongColumns(tracks, songs?.rows ?: 4, s.title)
+    } else if (!s.kind.cards.isNullOrEmpty()) {
+        Heading(s.title, over = s.strapline, action = more?.let { stringResource(R.string.player_more) }) { more?.invoke() }
+        CardRow(s.kind.cards)
+    }
+}
+
+@Composable
+fun CardRow(cards: List<Card>, width: Dp = 144.dp) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    itemsIndexed(cards) { _, c -> CardItem(c, if (c.round) 120.dp else width) }
+}
+
+// Songs four to a column, a column at a time.
+@Composable
+fun SongColumns(tracks: List<Track>, rows: Int = 4, from: String = "", radio: Boolean = true) {
+    val n = minOf(rows.coerceIn(1, 4), tracks.size)
+    val state = rememberLazyGridState()
+    LazyHorizontalGrid(
+        GridCells.Fixed(n),
+        Modifier.fillMaxWidth().height(62.dp * n),
+        state,
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        flingBehavior = rememberSnapFlingBehavior(state, androidx.compose.foundation.gestures.snapping.SnapPosition.Start),
+    ) {
+        itemsIndexed(tracks) { i, t -> TrackRow(t, Modifier.width(332.dp)) { if (radio) Playback.playSong(t) else Playback.play(tracks, i, from) } }
+    }
+}
+
+// The title and back button at the top of an inner page.
+@Composable
+fun TopLine(title: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) = Row(
+    modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp).heightIn(min = 52.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    IconButton(Glyph.ArrowLeft, stringResource(R.string.nav_back)) { Nav.back() }
+    T(title, Modifier.weight(1f).padding(start = 4.dp), size = 19.sp, weight = FontWeight.ExtraBold)
+    trailing()
+    Spacer(Modifier.width(2.dp))
+}

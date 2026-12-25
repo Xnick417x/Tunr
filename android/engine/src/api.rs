@@ -353,7 +353,8 @@ impl Engine {
             }
             "report_play" => {
                 let id = need(a, "id")?;
-                let sts = self.streams.solver.prepared(crate::jsc::Script::Web).map(|(p, _)| p.sts);
+                // Without the player's timestamp YouTube takes no play report, whatever the account.
+                let sts = self.streams.solver.player(&crate::proxy::http(), crate::jsc::Script::Web).await.ok().map(|p| p.sts);
                 let w = std::sync::Arc::new(ytm::report_play(api, id, sts).await?);
                 let every = w.flush_every;
                 let first = w.flush_at.clone();
@@ -423,7 +424,7 @@ mod tests {
     #[test]
     #[ignore = "asks YouTube Music"]
     fn answers_for_real() {
-        let dir = std::env::temp_dir().join("aeri-engine-test");
+        let dir = std::env::temp_dir().join("tunr-engine-test");
         start(&json!({ "dir": dir.to_str().unwrap() })).unwrap();
         let ask = |m: &str, a: Value| call(m, &a).unwrap_or_else(|e| panic!("{m}: {e:#}"));
         let home = ask("home", json!({}));

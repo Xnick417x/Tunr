@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Aeri</string>
+    <string name="app_name" translatable="false">Tunr</string>
     <string name="nav_home">Home</string>
     <string name="search">Search</string>
     <string name="all">All</string>
@@ -41,7 +41,7 @@
     <string name="moving_background">Moving background</string>
     <string name="moving_background_desc">The cover\'s colors drift slowly behind the player</string>
     <string name="stop_with_app">Stop when the app is closed</string>
-    <string name="stop_with_app_desc">Pause when Aeri is swiped away from recent apps</string>
+    <string name="stop_with_app_desc">Pause when Tunr is swiped away from recent apps</string>
     <string name="download_mobile">Download over mobile data</string>
     <string name="cache_limit">Space for played songs</string>
     <string name="cache_limit_desc">Songs you\'ve played load at once and use no data. Applies from the next start.</string>
@@ -52,5 +52,5 @@
     <string name="sign_out">Sign out</string>
     <string name="sign_out_ask">Sign out of YouTube Music on this phone?</string>
     <string name="signed_in">Signed in</string>
-    <string name="about_app">A fast YouTube Music client. Free software under the GPL-3.0.</string>
+    <string name="about_app">A YouTube Music player built on the open-source app Aeri. Free software under the GPL-3.0.</string>
 </resources>
