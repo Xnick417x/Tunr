@@ -1,9 +1,9 @@
 package io.github.xnick417x.tunr.ui
 
-import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -130,7 +130,7 @@ private fun Half(name: String, on: Boolean, busy: Boolean, onTap: () -> Unit) = 
 // The video over the whole screen, turned sideways when it's a wide one.
 @Composable
 fun FullPicture() {
-    val activity = LocalContext.current as? Activity ?: return
+    val activity = LocalActivity.current ?: return
     val view = LocalView.current
     val wide = Picture.ratio > 1.1f
     var shown by remember { mutableStateOf(true) }

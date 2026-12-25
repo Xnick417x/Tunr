@@ -6,8 +6,6 @@
     <string name="nav_artists">Artists</string>
     <string name="nav_back">Back</string>
     <string name="nav_charts">Charts</string>
-    <string name="nav_charts_country">Country for charts</string>
-    <string name="nav_charts_global">Global</string>
     <string name="nav_clear_search">Clear search</string>
     <string name="nav_community_playlists">Community playlists</string>
     <string name="nav_did_you_mean">Did you mean %1$s?</string>

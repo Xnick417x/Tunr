@@ -6,8 +6,6 @@
     <string name="nav_artists">Nghệ sĩ</string>
     <string name="nav_back">Trở lại</string>
     <string name="nav_charts">Biểu đồ</string>
-    <string name="nav_charts_country">Quốc gia cho bảng xếp hạng</string>
-    <string name="nav_charts_global">Toàn cầu</string>
     <string name="nav_clear_search">Xóa tìm kiếm</string>
     <string name="nav_community_playlists">Danh sách phát của cộng đồng</string>
     <string name="nav_did_you_mean">Có phải bạn muốn tìm %1$s?</string>

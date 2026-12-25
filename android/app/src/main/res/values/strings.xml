@@ -74,4 +74,6 @@
     <string name="open_source">Open-source software</string>
     <string name="open_source_desc">What Tunr is built with, and the licenses</string>
     <string name="widget_about">The playing song with its buttons</string>
+    <string name="nav_charts_country">Country for charts</string>
+    <string name="nav_charts_global">Global</string>
 </resources>
