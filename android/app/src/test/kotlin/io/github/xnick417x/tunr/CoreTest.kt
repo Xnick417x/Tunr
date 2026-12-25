@@ -69,7 +69,7 @@ class CoreTest {
     @Test
     fun everyThemeIsReadable() {
         val themes = listOf(Theme()) + json.decodeFromString<List<Theme>>(java.io.File("src/main/assets/themes.json").readText())
-        assertEquals(39, themes.map { it.id }.toSet().size)
+        assertEquals(41, themes.map { it.id }.toSet().size)
         for (t in themes) {
             fun light(c: androidx.compose.ui.graphics.Color) = c.luminance() + 0.05f
             for (c in listOf(t.textColor, t.dimColor)) assertTrue("${t.id}: text", light(c) / light(t.bgColor) >= 4.5f)
