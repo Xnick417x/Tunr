@@ -14,11 +14,15 @@ import android.view.inspector.WindowInspector
 import android.webkit.WebView
 import android.widget.LinearLayout
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.ui.Nav
 import io.github.xnick417x.tunr.ui.Page
 import io.github.xnick417x.tunr.ui.ui
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 // For tests, which need the DUMP permission to open it: things a phone rarely shows by itself.
 class Checks : Activity() {
@@ -39,6 +43,7 @@ class Checks : Activity() {
                 AppWidgetManager.getInstance(this).requestPinAppWidget(ComponentName(this, kind.java), null, null)
             }
             "page" -> page()
+            "broken" -> broken(intent.getStringExtra("version") == "all")
             else -> finish()
         }
     }
@@ -63,6 +68,18 @@ class Checks : Activity() {
         }
         setContentView(box)
         host.startListening()
+    }
+
+    // As if YouTube stopped answering the usual way, or every way until a fix comes.
+    private fun broken(all: Boolean) {
+        val names = if (all) listOf("VISIONOS", "IOS_PRODUCER") else listOf("VISIONOS")
+        val clients = names.map { n ->
+            JsonObject(listOf("id", "version", "ua", "make", "model", "os", "os_version").associateWith { JsonPrimitive("0") } + ("name" to JsonPrimitive(n)))
+        }
+        Prefs.fixes = ""
+        Prefs.fixesAt = if (all) 0 else System.currentTimeMillis()
+        ui.launch { Engine.call("settings", "clients" to JsonArray(clients)) }
+        finish()
     }
 
     // The sign-in page, whose browser is then made to crash.

@@ -13,4 +13,4 @@ Tunr is a free and open-source YouTube Music player for Android 12 and newer, on
 
 No ads and no tracking.
 
-Tunr is unofficial and is not connected to YouTube or Google. When YouTube Music changes something, parts of Tunr can stop working until it is fixed.
+Tunr is an unofficial app and is not affiliated with YouTube or Google. If a change at YouTube Music breaks something, we will fix it as quickly as we can.

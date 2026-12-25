@@ -62,7 +62,7 @@
     <string name="back_10">الرجوع 10 ثوانٍ</string>
     <string name="ahead_30">التقدم 30 ثانية</string>
     <string name="check_updates">البحث عن تحديثات</string>
-    <string name="check_updates_desc">يسأل GitHub مرة يوميًا عن إصدار أحدث. لا يُرسل أي شيء عنك.</string>
+    <string name="check_updates_desc">يسأل GitHub مرة يوميًا عن الإصدارات الأحدث والإصلاحات الصغيرة. لا يُرسل أي شيء عنك.</string>
     <string name="update_ready">صدر Tunr %1$s</string>
     <string name="report">إبلاغ</string>
     <string name="report_problem">الإبلاغ عن مشكلة</string>

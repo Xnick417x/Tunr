@@ -62,7 +62,7 @@
     <string name="back_10">Lùi 10 giây</string>
     <string name="ahead_30">Tới 30 giây</string>
     <string name="check_updates">Kiểm tra bản cập nhật</string>
-    <string name="check_updates_desc">Mỗi ngày hỏi GitHub một lần xem có bản mới không. Không gửi thông tin nào về bạn.</string>
+    <string name="check_updates_desc">Mỗi ngày hỏi GitHub một lần xem có bản mới và bản sửa lỗi nhỏ không. Không gửi thông tin nào về bạn.</string>
     <string name="update_ready">Đã có Tunr %1$s</string>
     <string name="report">Báo cáo</string>
     <string name="report_problem">Báo cáo sự cố</string>

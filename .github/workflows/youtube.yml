@@ -1,0 +1,106 @@
+name: YouTube Music check
+
+# Searches, opens pages, gets lyrics and a song once a day, and opens an issue when that fails.
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  push:
+    branches-ignore: [main]
+    paths: [.github/workflows/youtube.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: youtube-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Ask YouTube Music
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      NDK: '29.0.14206865'
+      GH_TOKEN: ${{ github.token }}
+      OWNER: ${{ github.repository_owner }}
+      REAL: ${{ github.ref == 'refs/heads/Master' }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android/engine
+      - name: Build
+        working-directory: android/engine
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libclang-dev
+          cargo install cargo-ndk --version 4.1.2 --locked
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          fi
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK"
+          cargo ndk -t x86_64 -P 31 test --no-run --locked --lib
+          found=$(find target/x86_64-linux-android -type f -executable -name 'tunr_android*' ! -name '*.*' | head -1)
+          [ -n "$found" ] || { echo "::error::No test program was built"; exit 1; }
+          cp "$found" "$RUNNER_TEMP/engine-tests"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          cat > "$RUNNER_TEMP/ask.sh" <<'EOF'
+          adb push "$RUNNER_TEMP/engine-tests" /data/local/tmp/engine-tests
+          for n in $(seq 1 30); do adb shell ping -c1 -W1 music.youtube.com > /dev/null 2>&1 && break; sleep 1; done
+          for n in 1 2 3; do
+            [ "$n" = 1 ] || sleep 60
+            adb shell "cd /data/local/tmp && chmod 755 engine-tests && TMPDIR=/data/local/tmp HOME=/data/local/tmp ./engine-tests answers_for_real --ignored --nocapture" > said.txt 2>&1 && r=fine || r=broken
+            echo "::group::Try $n: $r"; cut -c1-300 said.txt; echo "::endgroup::"
+            grep -qE '^resolve: .*checking this connection' said.txt && r=partly
+            [ "$r" = broken ] || break
+          done
+          [ "$r" != fine ] || grep -q '1 passed' said.txt || r=broken
+          # Getting the song comes last, so everything before it worked.
+          [ "$r" != partly ] || echo "::notice::All of it works but getting a song, which YouTube refuses GitHub's servers."
+          # YouTube turns some of GitHub's own addresses away, which says nothing about Tunr.
+          if [ "$r" = broken ] && grep -qiE 'checking this connection|not a bot|LOGIN_REQUIRED' said.txt; then
+            echo "::warning::YouTube didn't answer GitHub's servers, so this says nothing about Tunr."
+            r=unknown
+          fi
+          echo "result=$r" >> "$GITHUB_OUTPUT"
+          EOF
+      - name: Ask, up to three times
+        id: ask
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          cores: 4
+          script: bash "$RUNNER_TEMP/ask.sh"
+      - name: Tell
+        if: env.REAL == 'true'
+        env:
+          RESULT: ${{ steps.ask.outputs.result }}
+        run: |
+          open=$(gh issue list --label youtube --state open --json number --jq '.[0].number // empty')
+          if [[ "$RESULT" = fine || "$RESULT" = partly ]] && [ -n "$open" ]; then gh issue close "$open" --comment "The check passes again: $RUN"; fi
+          if [ "$RESULT" = broken ] && [ -z "$open" ]; then
+            {
+              echo "The daily check failed three times in a row, so something in Tunr may have stopped working: $RUN"
+              echo
+              echo '```'
+              grep -aE "panicked|^[a-z_]+: |assertion|error" -A2 said.txt | sed 's/`//g' | cut -c1-240 | tail -20
+              echo '```'
+            } > told.md
+            gh label create youtube --description "The daily check failed" --color d1242f 2>/dev/null || true
+            gh issue create --title "The daily YouTube Music check failed" --label youtube --assignee "$OWNER" --body-file told.md
+          fi
+      - name: Result
+        if: steps.ask.outputs.result == 'broken'
+        run: exit 1

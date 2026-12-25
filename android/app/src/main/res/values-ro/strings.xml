@@ -62,7 +62,7 @@
     <string name="back_10">Înapoi 10 secunde</string>
     <string name="ahead_30">Înainte 30 de secunde</string>
     <string name="check_updates">Caută actualizări</string>
-    <string name="check_updates_desc">Întreabă GitHub o dată pe zi dacă există o versiune mai nouă. Nu se trimite nimic despre tine.</string>
+    <string name="check_updates_desc">Întreabă GitHub o dată pe zi dacă există versiuni mai noi și mici corecții. Nu se trimite nimic despre tine.</string>
     <string name="update_ready">A apărut Tunr %1$s</string>
     <string name="report">Raportează</string>
     <string name="report_problem">Raportează o problemă</string>

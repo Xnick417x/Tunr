@@ -62,7 +62,7 @@
     <string name="back_10">10 saniye geri</string>
     <string name="ahead_30">30 saniye ileri</string>
     <string name="check_updates">Güncellemeleri denetle</string>
-    <string name="check_updates_desc">Günde bir kez GitHub\'a yeni sürüm olup olmadığını sorar. Seninle ilgili hiçbir şey gönderilmez.</string>
+    <string name="check_updates_desc">Günde bir kez GitHub\'a yeni sürümleri ve küçük düzeltmeleri sorar. Seninle ilgili hiçbir şey gönderilmez.</string>
     <string name="update_ready">Tunr %1$s çıktı</string>
     <string name="report">Bildir</string>
     <string name="report_problem">Sorun bildir</string>

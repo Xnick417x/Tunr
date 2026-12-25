@@ -45,6 +45,8 @@ class App : Application(), SingletonImageLoader.Factory {
             runCatching { Engine.start(this@App, host, "hl" to tag, "gl" to here.country, "podcasts" to Prefs.podcasts) }
                 .onSuccess { Prefs.signedIn = it }
                 .onFailure { Log.e("Tunr", "the engine didn't start", it) }
+            runCatching { Fixes.start() }
+            launch { runCatching { Fixes.look() } }
             runCatching { Engine.call("warm") }
             // Google signs a session out unless its cookies are renewed.
             while (true) {

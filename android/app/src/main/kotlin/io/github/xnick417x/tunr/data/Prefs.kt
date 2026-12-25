@@ -54,6 +54,8 @@ object Prefs {
     var updatesAt by pref(0L)
     var newest by pref("")
     var toldUpdate by pref("")
+    var fixes by pref("")
+    var fixesAt by pref(0L)
 
     var cacheMb by pref(1024)
     var downloadMobile by pref(true)

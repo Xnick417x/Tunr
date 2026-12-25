@@ -62,7 +62,7 @@
     <string name="back_10">Retroceder 10 segundos</string>
     <string name="ahead_30">Avanzar 30 segundos</string>
     <string name="check_updates">Buscar actualizaciones</string>
-    <string name="check_updates_desc">Pregunta a GitHub una vez al día si hay una versión nueva. No se envía nada sobre ti.</string>
+    <string name="check_updates_desc">Pregunta a GitHub una vez al día si hay versiones nuevas y pequeñas correcciones. No se envía nada sobre ti.</string>
     <string name="update_ready">Ya está disponible Tunr %1$s</string>
     <string name="report">Informar</string>
     <string name="report_problem">Informar de un problema</string>

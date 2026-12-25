@@ -20,6 +20,8 @@ pub enum Source {
     Hls,
     File,
     Kids,
+    // A client the app's fixes added.
+    Added,
 }
 
 impl Source {
@@ -29,11 +31,12 @@ impl Source {
             Source::Hls => "hls",
             Source::File => "file",
             Source::Kids => "kids",
+            Source::Added => "added",
         }
     }
 
     fn from_key(key: &str) -> Option<Self> {
-        [Source::Premium, Source::Hls, Source::File, Source::Kids].into_iter().find(|s| s.key() == key)
+        [Source::Premium, Source::Hls, Source::File, Source::Kids, Source::Added].into_iter().find(|s| s.key() == key)
     }
 }
 
@@ -99,6 +102,41 @@ impl Streams {
     }
 
     pub async fn resolve(&self, api: &Api, id: &str, want: Want, high: bool) -> anyhow::Result<Value> {
+        match self.usual(api, id, want, high).await {
+            Err(e) if crate::api::kind(&e) != "offline" => self.rescue(api, id, want, e).await,
+            done => done,
+        }
+    }
+
+    // What is left to ask when the usual ways fail, such as after a change at YouTube.
+    async fn rescue(&self, api: &Api, id: &str, want: Want, e: anyhow::Error) -> anyhow::Result<Value> {
+        let http = crate::proxy::http();
+        let vd = api.visitor_data(false).await?;
+        // Both were asked already for a song that isn't available or needs an account.
+        if !needs_account(&e) && !not_available(&e) && crate::api::kind(&e) != "sign_in" {
+            if !self.passed_over(id, Source::Hls)
+                && let Ok(v) = self.hls(api, id).await
+            {
+                return Ok(v);
+            }
+            if !self.passed_over(id, Source::Kids)
+                && let Ok(s) = innertube::ios_producer_audio_stream(&http, id, &vd).await
+            {
+                return Ok(file(s, innertube::ios_producer_ua(), Source::Kids));
+            }
+        }
+        if !self.passed_over(id, Source::Added) {
+            for client in innertube::added() {
+                match innertube::audio_stream_as(&http, id, &vd, want, &client).await {
+                    Ok(s) => return Ok(file(s, client.ua, Source::Added)),
+                    Err(e) => log::warn!("{id}: {} failed ({e:#})", client.name),
+                }
+            }
+        }
+        Err(e)
+    }
+
+    async fn usual(&self, api: &Api, id: &str, want: Want, high: bool) -> anyhow::Result<Value> {
         let session = api.account();
         let http = crate::proxy::http();
         let mut signed_in_error = None;
@@ -124,7 +162,7 @@ impl Streams {
         }
         if !self.passed_over(id, Source::File) {
             match ask(api, |http, vd| async move { innertube::audio_stream(&http, id, &vd, want).await }).await {
-                Ok(s) if self.whole(&s, innertube::UA).await => return Ok(file(s, innertube::UA, Source::File)),
+                Ok(s) if self.whole(&s, innertube::ua()).await => return Ok(file(s, innertube::ua(), Source::File)),
                 Ok(_) => return self.hls(api, id).await,
                 Err(e) if needs_account(&e) => {
                     let Some(s) = &session else {
@@ -146,7 +184,7 @@ impl Streams {
                     }
                     let vd = api.visitor_data(false).await?;
                     return match innertube::ios_producer_audio_stream(&http, id, &vd).await {
-                        Ok(s) => Ok(file(s, innertube::IOS_PRODUCER_UA, Source::Kids)),
+                        Ok(s) => Ok(file(s, innertube::ios_producer_ua(), Source::Kids)),
                         Err(_) => Err(e),
                     };
                 }
@@ -157,7 +195,7 @@ impl Streams {
         }
         anyhow::ensure!(!self.passed_over(id, Source::Kids), "YouTube refused this song's stream. Try again later.");
         let vd = api.visitor_data(false).await?;
-        Ok(file(innertube::ios_producer_audio_stream(&http, id, &vd).await?, innertube::IOS_PRODUCER_UA, Source::Kids))
+        Ok(file(innertube::ios_producer_audio_stream(&http, id, &vd).await?, innertube::ios_producer_ua(), Source::Kids))
     }
 
     // Some networks cut file streams off after 1 MiB, so that is asked for first.
@@ -184,11 +222,11 @@ impl Streams {
     // As a file, or in parts where files are cut off or the app found its file refused.
     pub async fn video(&self, api: &Api, id: &str, height: u64, segments: bool) -> anyhow::Result<Value> {
         let v = ask(api, |http, vd| async move { innertube::video_stream(&http, id, &vd, height).await }).await?;
-        let mut found = json!({ "source": "video", "url": v.url, "size": v.size, "itag": v.itag, "width": v.width, "height": v.height, "user_agent": v.user_agent });
+        let mut found = json!({ "source": "video", "url": v.url, "size": v.size, "itag": v.itag, "width": v.width, "height": v.height, "user_agent": innertube::ua() });
         if (segments || self.prefer_hls.load(Relaxed) || v.size.is_none())
             && let Some(master) = &v.hls
         {
-            let parts = innertube::hls_video(&crate::proxy::http(), master, &v.user_agent, v.height).await?;
+            let parts = innertube::hls_video(&crate::proxy::http(), master, innertube::ua(), v.height).await?;
             found["segments"] = json!(parts);
         }
         Ok(found)
@@ -197,7 +235,7 @@ impl Streams {
     async fn hls(&self, api: &Api, id: &str) -> anyhow::Result<Value> {
         let s = ask(api, |http, vd| async move { innertube::hls_audio(&http, id, &vd).await }).await?;
         Ok(json!({
-            "source": Source::Hls.key(), "user_agent": innertube::UA, "duration_ms": s.duration_ms, "loudness_db": s.loudness_db,
+            "source": Source::Hls.key(), "user_agent": innertube::ua(), "duration_ms": s.duration_ms, "loudness_db": s.loudness_db,
             "itag": 234, "opus": false, "segments": s.segments.iter().map(|(at, url)| json!([at, url])).collect::<Vec<_>>(),
         }))
     }

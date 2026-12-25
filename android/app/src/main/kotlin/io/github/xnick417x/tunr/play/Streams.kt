@@ -17,6 +17,7 @@ import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import io.github.xnick417x.tunr.Fixes
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.engine.Engine
@@ -48,7 +49,12 @@ object Streams {
     @Volatile var segmentsOnly = false
 
     suspend fun resolve(id: String, download: Boolean, high: Boolean): Stream {
-        val s = Engine.ask<Stream>("resolve", "id" to id, "download" to download, "high" to high)
+        val s = try {
+            Engine.ask<Stream>("resolve", "id" to id, "download" to download, "high" to high)
+        } catch (e: EngineError) {
+            if (e.offline || e.signIn || !Fixes.look(failing = true)) throw e
+            Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
+        }
         if (!segmentsOnly || s.segments.isNotEmpty()) return s
         Engine.call("stream_refused", "id" to id, "source" to s.source)
         return Engine.ask("resolve", "id" to id, "download" to download, "high" to high)

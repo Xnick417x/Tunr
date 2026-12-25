@@ -62,7 +62,7 @@
     <string name="back_10">10초 뒤로</string>
     <string name="ahead_30">30초 앞으로</string>
     <string name="check_updates">업데이트 확인</string>
-    <string name="check_updates_desc">하루에 한 번 GitHub에 새 버전이 있는지 확인합니다. 사용자 정보는 전송되지 않습니다.</string>
+    <string name="check_updates_desc">하루에 한 번 GitHub에 새 버전과 작은 수정 사항이 있는지 확인합니다. 사용자 정보는 전송되지 않습니다.</string>
     <string name="update_ready">Tunr %1$s이(가) 나왔습니다</string>
     <string name="report">신고</string>
     <string name="report_problem">문제 신고</string>
