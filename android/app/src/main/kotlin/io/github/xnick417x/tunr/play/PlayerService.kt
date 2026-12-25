@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -84,6 +85,12 @@ class PlayerService : MediaSessionService() {
                 SHUFFLE -> Playback.toggleShuffle()
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+
+        // The notification and lock screen are the phone's own; a headset's button isn't.
+        override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, command: Int): Int {
+            if (command == Player.COMMAND_PLAY_PAUSE && !Playback.exo.playWhenReady && controller.packageName == "com.android.systemui") Playback.pressedPlay()
+            return super.onPlayerCommandRequest(session, controller, command)
         }
 
         // The play button of a headset or the system, after the app was closed.
