@@ -94,6 +94,10 @@ class CoreTest {
         assertFalse(Updates.newer("0.1.0", "0.1.0-debug"))
         assertFalse(Updates.newer("", "0.1.0"))
         assertFalse(Updates.newer("0.1.0", "0.2.0"))
+        assertTrue(Updates.newer("0.1.0a", "0.1.0"))
+        assertTrue(Updates.newer("0.1.0b", "0.1.0a-debug"))
+        assertTrue(Updates.newer("0.1.1", "0.1.0b"))
+        assertFalse(Updates.newer("0.1.0", "0.1.0a"))
     }
 
     @Test

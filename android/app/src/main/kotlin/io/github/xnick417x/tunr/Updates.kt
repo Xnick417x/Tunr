@@ -30,7 +30,7 @@ object Updates {
                 runCatching {
                     Fetch.http.newCall(Request.Builder().url(ASK).header("User-Agent", "Tunr").build()).execute().use { r ->
                         // Nothing is released yet when there's no such page.
-                        if (r.code == 404) "" else if (r.isSuccessful) json.decodeFromString(Release.serializer(), r.body!!.string()).tag.removePrefix("v") else null
+                        if (r.code == 404) "" else if (r.isSuccessful) json.decodeFromString(Release.serializer(), r.body!!.string()).tag.substringAfterLast('v') else null
                     }
                 }.onFailure { Log.w("Tunr", "no answer about updates: ${it.javaClass.simpleName}") }.getOrNull()
             }
@@ -45,12 +45,13 @@ object Updates {
     }
 
     fun newer(a: String, b: String): Boolean {
-        fun parts(v: String) = v.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-        val (x, y) = parts(a) to parts(b)
-        for (i in 0 until maxOf(x.size, y.size)) {
-            val d = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
-            if (d != 0) return d > 0
+        // The letter of a small fix counts last: 0.2.0, 0.2.0a, 0.2.0b, 0.2.1.
+        fun parts(v: String): List<Int> {
+            val s = v.substringBefore('-')
+            val n = s.trimEnd { it in 'a'..'z' }.split('.').map { it.toIntOrNull() ?: 0 }
+            return List(3) { n.getOrElse(it) { 0 } } + (s.lastOrNull()?.takeIf { it in 'a'..'z' }?.let { it - 'a' + 1 } ?: 0)
         }
-        return false
+        val (x, y) = parts(a) to parts(b)
+        return x.zip(y).firstOrNull { (m, n) -> m != n }?.let { (m, n) -> m > n } ?: false
     }
 }

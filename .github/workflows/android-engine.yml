@@ -1,6 +1,6 @@
 name: Android
 
-# Checks every change to the app or its engine. Nothing here publishes a release.
+# Checks every change to the app or its engine. Started by hand, it can also make a draft release.
 on:
   push:
     branches-ignore: [main]
@@ -17,6 +17,10 @@ on:
     inputs:
       signed:
         description: "Also sign the APK with the release key"
+        type: boolean
+        default: false
+      publish:
+        description: "Sign it and make a draft release (Master only)"
         type: boolean
         default: false
 
@@ -185,7 +189,7 @@ jobs:
           unzip -oq "$apk" 'classes*.dex' -d dex
           grep -qa 'Lio/github/xnick417x/tunr/engine/Native;' dex/*.dex || { echo "::error::The engine's class was renamed"; exit 1; }
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.signed
+        if: inputs.signed || inputs.publish
         with:
           name: unsigned
           path: android/app/build/outputs/apk/release/app-release-unsigned.apk
@@ -194,11 +198,14 @@ jobs:
   # The key only meets apksigner: Gradle and its plugins never see it.
   sign:
     name: Sign
-    if: github.event_name == 'workflow_dispatch' && inputs.signed
+    if: inputs.signed || inputs.publish
     needs: [engine-tests, app, apk]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: android-signing
+    outputs:
+      code: ${{ steps.name.outputs.code }}
+      version: ${{ steps.name.outputs.version }}
     steps:
       - uses: actions/download-artifact@v5
         with:
@@ -214,10 +221,51 @@ jobs:
           "$signer" sign --ks "$RUNNER_TEMP/k" --ks-key-alias tunr --ks-pass env:PASSWORD --out Tunr.apk app-release-unsigned.apk
           "$signer" verify --print-certs Tunr.apk | tee certs.txt
           grep -q "$RELEASE_CERT" certs.txt || { echo "::error::Signed with another key"; exit 1; }
+      - name: Name it after its version
+        id: name
+        run: |
+          aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$aapt" dump badging Tunr.apk > about.txt
+          version=$(sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p" about.txt)
+          code=$(sed -n "s/^package:.* versionCode='\([^']*\)'.*/\1/p" about.txt)
+          [ -n "$version" ] && [ -n "$code" ] || { echo "::error::The APK has no version"; exit 1; }
+          mkdir out
+          mv Tunr.apk "out/Tunr-android-v$version.apk"
+          (cd out && sha256sum ./*.apk | sed 's|\./||' | tee SHA256SUMS.txt)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
       # Only finished work is kept: on other branches this just proves that signing works.
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/Master'
         with:
           name: Tunr-signed
-          path: Tunr.apk
+          path: out
           retention-days: 14
+
+  # A draft is only seen by the owner. Publishing it makes the tag.
+  publish:
+    name: Draft release
+    if: inputs.publish && github.ref == 'refs/heads/Master'
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.sign.outputs.version }}
+      CODE: ${{ needs.sign.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: Tunr-signed
+          path: out
+      - name: Make the draft
+        run: |
+          tag="android-v$VERSION"
+          notes="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+          [ -f "$notes" ] || { echo "::error::$notes is missing"; exit 1; }
+          if git ls-remote --exit-code --tags origin "$tag"; then echo "::error::$tag is already released"; exit 1; fi
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          gh release create "$tag" out/* --draft --target "$GITHUB_SHA" --title "Tunr $VERSION" --notes-file "$notes"

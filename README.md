@@ -31,8 +31,9 @@
 > [!NOTE]
 > **Tunr is an independent Android app based on [Aeri](https://github.com/grapedjuice/ytm-rs)** ([aerimusic.app](https://aerimusic.app)), the open-source YouTube Music client for Windows, macOS and Linux. Aeri's Rust code talks to YouTube Music and finds the lyrics; Tunr adds the phone app around it. Please report problems with the Android app here, not to Aeri.
 
-> [!IMPORTANT]
-> Tunr is in development and has no release yet. For now, it has to be [built from source](#building-from-source).
+## Download
+
+Get the APK from [Releases](https://github.com/Xnick417x/Tunr/releases/latest) and open it. It needs Android 12 or newer on a 64-bit ARM phone. Android asks you to allow installs from your browser or file manager the first time.
 
 ## Features
 

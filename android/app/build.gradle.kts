@@ -43,6 +43,12 @@ android {
     sourceSets["main"].assets.directories += "../../assets/fonts"
     androidResources { ignoreAssetsPattern = "!*.txt:!*.md" }
 
+    // F-Droid refuses the encrypted list of libraries that Gradle adds for Google Play.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     lint {
         checkReleaseBuilds = false
         // Media3's opt-in is given below for the whole app.
