@@ -45,12 +45,24 @@ object Picture {
         private set
     var full by mutableStateOf(false)
 
+    // Whether some part of the screen shows the picture now.
+    var shown by mutableStateOf(false)
+        private set
+
+    // The video that last failed, whose cover is shown until it is asked for again.
+    private var failed by mutableStateOf<String?>(null)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var exo: ExoPlayer? = null
     private var view: TextureView? = null
     private var job: Job? = null
 
-    fun wanted(t: Track?) = Prefs.pictures && t != null && t.moves
+    fun wanted(t: Track?) = Prefs.pictures && t != null && t.moves && t.id != failed
+
+    fun ask() {
+        failed = null
+        Prefs.pictures = true
+    }
 
     fun open(context: Context, t: Track) {
         close()
@@ -60,7 +72,7 @@ object Picture {
                 show(app, t, false)
             } catch (e: EngineError) {
                 Log.w("Tunr", "no picture for ${t.id}: ${e.message}")
-                gone(app)
+                gone(app, t)
             }
         }
     }
@@ -75,17 +87,20 @@ object Picture {
 
     fun attach(v: TextureView) {
         view = v
+        shown = true
         exo?.setVideoTextureView(v)
     }
 
     fun detach(v: TextureView) {
         if (view !== v) return
         view = null
+        shown = false
         exo?.clearVideoTextureView(v)
     }
 
-    private fun gone(app: Context) {
+    private fun gone(app: Context, t: Track) {
         close()
+        failed = t.id
         full = false
         Toasts.show(app.getString(R.string.video_failed))
     }
@@ -111,10 +126,10 @@ object Picture {
             override fun onPlayerError(e: PlaybackException) {
                 val refused = generateSequence<Throwable>(e) { it.cause }.any { it is Refused }
                 Log.w("Tunr", "the picture of ${t.id} stopped: ${e.errorCodeName}")
-                if (!refused || parts) return gone(app)
+                if (!refused || segments) return gone(app, t)
                 // Files are cut off on some networks; the same picture in parts isn't.
                 close()
-                job = scope.launch { runCatching { show(app, t, true) }.onFailure { if (it is EngineError) gone(app) } }
+                job = scope.launch { runCatching { show(app, t, true) }.onFailure { if (it is EngineError) gone(app, t) } }
             }
         })
         view?.let(made::setVideoTextureView)

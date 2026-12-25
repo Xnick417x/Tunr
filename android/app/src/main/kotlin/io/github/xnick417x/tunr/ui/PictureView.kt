@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,9 +62,14 @@ import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.play.Playback
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+// A video, and how much later than its song the music starts in it.
+@Serializable
+private data class Paired(val track: Track? = null, val offset: Long = 0)
 
 // The song each video took the place of, to go back to it.
-private val songs = HashMap<String, Track>()
+private val songs = HashMap<String, Pair<Track, Long>>()
 
 // Loads the picture only while it can be seen, so it costs no data otherwise.
 @Composable
@@ -70,9 +77,9 @@ fun PictureKeeper() {
     val t = Playback.track
     val context = LocalContext.current
     val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val on = t != null && Picture.wanted(t) && Nav.player && state.isAtLeast(Lifecycle.State.STARTED)
+    val on = t != null && Picture.wanted(t) && Nav.player && (Picture.shown || Picture.full) && state.isAtLeast(Lifecycle.State.STARTED)
     DisposableEffect(t?.id, on) {
-        if (on) Picture.open(context, t) else if (!Picture.wanted(t)) Picture.full = false
+        if (on) Picture.open(context, t) else if (!Picture.wanted(t) || !Nav.player) Picture.full = false
         onDispose { Picture.close() }
     }
 }
@@ -89,21 +96,22 @@ fun VersionSwitch(e: Entry) {
     val video = Picture.wanted(e.track)
     fun song() {
         val s = songs[e.track.id]
-        if (s != null) Playback.swap(e.key, s) else Prefs.pictures = false
+        if (s != null) Playback.swap(e.key, s.first, -s.second) else Prefs.pictures = false
     }
     fun video() {
         if (e.track.moves) {
-            Prefs.pictures = true
+            Picture.ask()
             return
         }
         looking = true
         scope.launch {
             try {
-                val v = Engine.ask<Track?>("video_version", "track" to json.encodeToJsonElement(Track.serializer(), e.track))
+                val found = Engine.ask<Paired>("video_version", "track" to json.encodeToJsonElement(Track.serializer(), e.track))
+                val v = found.track
                 if (v == null) Toasts.show(none) else {
-                    songs[v.id] = e.track
-                    Prefs.pictures = true
-                    Playback.swap(e.key, v)
+                    songs[v.id] = e.track to found.offset
+                    Picture.ask()
+                    Playback.swap(e.key, v, found.offset)
                 }
             } catch (x: EngineError) {
                 Toasts.show(x)
@@ -147,14 +155,18 @@ fun FullPicture() {
         onDispose { bars.show(WindowInsetsCompat.Type.systemBars()) }
     }
     KeepOn(Playback.playing)
-    LaunchedEffect(shown, Playback.playing) {
-        if (shown && Playback.playing) {
+    var touched by remember { mutableStateOf(false) }
+    LaunchedEffect(shown, touched, Playback.playing) {
+        if (shown && !touched && Playback.playing) {
             delay(3_500)
             shown = false
         }
     }
     val label = stringResource(R.string.ui_now_playing)
-    Box(Modifier.fillMaxSize().background(Color.Black).clickable(null, null, onClickLabel = label) { shown = !shown }, Alignment.Center) {
+    val touches = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope { while (true) touched = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed } }
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black).then(touches).clickable(null, null, onClickLabel = label) { shown = !shown }, Alignment.Center) {
         PictureFrame(Modifier.aspectRatio(Picture.ratio, matchHeightConstraintsFirst = wide))
         if (!Picture.ready) Spinner(color = Color.White)
         // These lie on the video, so they're white in every theme.

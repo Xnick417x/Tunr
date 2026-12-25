@@ -45,6 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlin.math.pow
 
@@ -169,10 +170,11 @@ object Playback {
     }
 
     // Puts another version of a song in its place, as far in as it was.
-    fun swap(key: Long, t: Track) {
+    fun swap(key: Long, t: Track, shift: Long = 0) {
         val i = queue.indexOfFirst { it.key == key }
         val old = queue.getOrNull(i) ?: return
-        val at = exo.currentPosition
+        // A shorter version starts over rather than ending at once.
+        val at = (exo.currentPosition + shift).coerceAtLeast(0).takeIf { it < (t.duration ?: Int.MAX_VALUE) * 1000L - 5_000 } ?: 0
         val mine = i == index
         exo.replaceMediaItem(i, item(Entry(t, ++keys, old.order, old.auto)))
         if (mine) exo.seekTo(i, at)
@@ -249,9 +251,17 @@ object Playback {
     // A playlist longer than its first page keeps being added while it plays.
     fun playAll(c: Collection, start: Int = 0, shuffle: Boolean = false) {
         play(c.tracks, start, c.title, shuffle)
+        more(c.continuation ?: return)
+    }
+
+    // The songs just adopted are only in the queue once the media session puts them there.
+    fun moreOnce(items: List<MediaItem>, next: String) = more(next) { exo.mediaItemCount > 0 && exo.getMediaItemAt(0).mediaId == items[0].mediaId }
+
+    private fun more(first: String, there: () -> Boolean = { true }) {
         val mine = round
-        var next = c.continuation ?: return
+        var next = first
         filling = scope.launch {
+            withTimeoutOrNull(10_000) { while (!there()) delay(50) } ?: return@launch
             try {
                 while (true) {
                     val p = Engine.ask<TrackPage>("playlist_more", "continuation" to next)

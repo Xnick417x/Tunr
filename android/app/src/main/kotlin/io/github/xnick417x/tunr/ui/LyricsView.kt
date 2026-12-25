@@ -136,10 +136,17 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
         fun at(): Float = state.layoutInfo.visibleItemsInfo.lastOrNull { it.offset <= anchor }?.let { it.index + (anchor - it.offset) / it.size.coerceAtLeast(1).toFloat() } ?: 0f
         fun due() = ((Playback.exo.currentPosition / Playback.duration.coerceAtLeast(1).toFloat() - 0.05f) / 0.9f).coerceIn(0f, 1f) * l.lines.size
         var moved = 0f
-        if (placed) moved = at() - due() else state.scrollToItem(due().toInt())
+        if (placed) moved = at() - due() else state.scrollToItem(due().toInt(), -anchor)
         placed = true
+        var last = due()
         while (true) {
             withFrameNanos { }
+            // Started over, or moved back: from the top again, or from there.
+            if (due() < last - 1) {
+                moved = 0f
+                state.scrollToItem(due().toInt(), -anchor)
+            }
+            last = due()
             if (!Playback.playing) continue
             val line = state.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: continue
             val step = (due() + moved - at()) * line * 0.03f

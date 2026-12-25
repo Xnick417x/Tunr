@@ -139,10 +139,13 @@ class PlayerService : MediaLibraryService() {
 
         // The play button of a headset or the system, after the app was closed.
         override fun onPlaybackResumption(session: MediaSession, controller: MediaSession.ControllerInfo, isForPlayback: Boolean): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            return waiting()?.let { Futures.immediateFuture(it) } ?: Futures.immediateFailedFuture(UnsupportedOperationException())
+        }
+
+        private fun waiting(): MediaSession.MediaItemsWithStartPosition? {
             val exo = Playback.exo
-            if (exo.mediaItemCount == 0) return Futures.immediateFailedFuture(UnsupportedOperationException())
-            val items = List(exo.mediaItemCount) { exo.getMediaItemAt(it) }
-            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(items, exo.currentMediaItemIndex, exo.currentPosition))
+            if (exo.mediaItemCount == 0) return null
+            return MediaSession.MediaItemsWithStartPosition(List(exo.mediaItemCount) { exo.getMediaItemAt(it) }, exo.currentMediaItemIndex, exo.currentPosition)
         }
 
         // Another app or the assistant asks for songs by id or in words.
@@ -155,8 +158,13 @@ class PlayerService : MediaLibraryService() {
                     answer.set(MediaSession.MediaItemsWithStartPosition(listed.first, listed.second, 0))
                     return@launch
                 }
+                // "Play music" comes as an empty search.
+                if (words?.isBlank() == true) waiting()?.let {
+                    answer.set(it)
+                    return@launch
+                }
                 val tracks = runCatching {
-                    if (words != null) find(words) else items.mapNotNull { Engine.ask<Track?>("song", "id" to it.mediaId) }
+                    if (words?.isBlank() == true) catalog.any() else if (words != null) find(words) else items.mapNotNull { Engine.ask<Track?>("song", "id" to it.mediaId) }
                 }.getOrDefault(emptyList())
                 if (tracks.isEmpty()) {
                     answer.setException(UnsupportedOperationException())

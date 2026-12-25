@@ -230,10 +230,10 @@ impl Engine {
             "song_version" => json!(ytm::paired_song(api, need(a, "id")?).await?),
             "video_version" => {
                 let song: Track = serde_json::from_value(a["track"].clone())?;
-                let paired = if auth { ytm::paired_video(api, &song.id).await.ok().flatten().map(|m| m.video) } else { None };
+                let paired = if auth { ytm::paired_video(api, &song.id).await.ok().flatten() } else { None };
                 match paired {
-                    Some(v) => json!(v),
-                    None => json!(ytm::searched_video(api, &song).await?),
+                    Some(m) => json!({ "track": m.video, "offset": m.offset_ms }),
+                    None => json!({ "track": ytm::searched_video(api, &song).await? }),
                 }
             }
             "radio" => json!(ytm::radio(api, a["id"].as_str().unwrap_or(""), opt(a, "mix"), auth, a["limit"].as_u64().unwrap_or(50) as usize).await?),

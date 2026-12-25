@@ -112,7 +112,7 @@ fun Tunr() {
                 }
             }
             PictureKeeper()
-            if (Picture.full && Picture.wanted(track)) FullPicture()
+            if (Picture.full && Nav.player && Picture.wanted(track)) FullPicture()
             SheetHost()
             ToastHost(Modifier.align(Alignment.BottomCenter))
         }

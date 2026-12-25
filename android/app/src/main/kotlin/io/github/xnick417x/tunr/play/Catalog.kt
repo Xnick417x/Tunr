@@ -22,7 +22,7 @@ import io.github.xnick417x.tunr.engine.Engine
 
 // The music as folders and songs, for a car's screen.
 class Catalog(private val context: Context) {
-    private class Songs(val title: String, val tracks: List<Track>)
+    private class Songs(val title: String, val tracks: List<Track>, val next: String? = null)
 
     // The songs last shown in each folder; tapping one plays the rest after it.
     private val songs = object : LinkedHashMap<String, Songs>(32, 0.75f, true) {
@@ -45,7 +45,7 @@ class Catalog(private val context: Context) {
             }
             "library" -> library()
             "saved" -> Engine.ask<List<Card>>("saved_$rest").map { card(it, null) }
-            else -> list(id).let { songs(id, it.title, it.tracks, null) }
+            else -> list(id).let { songs(id, it.title, it.tracks, null, it.next) }
         }
     }
 
@@ -61,10 +61,10 @@ class Catalog(private val context: Context) {
     private suspend fun list(id: String): Songs {
         val rest = id.substringAfter('/', "")
         return when (id.substringBefore('/')) {
-            "liked" -> Songs(context.getString(R.string.nav_liked_songs), if (Prefs.signedIn) Engine.ask<Collection>("playlist", "id" to "LM").tracks else Local.likes.toList())
+            "liked" -> if (Prefs.signedIn) list("playlist/LM") else Songs(context.getString(R.string.nav_liked_songs), Local.likes.toList())
             "downloads" -> Songs(context.getString(R.string.settings_downloads), Downloads.songs.map { it.track })
             "history" -> Songs(context.getString(R.string.nav_history), if (Prefs.signedIn) Engine.ask("history") else Local.history.toList())
-            "album", "playlist" -> Engine.ask<Collection>(id.substringBefore('/'), "id" to rest).let { Songs(it.title, it.tracks) }
+            "album", "playlist" -> Engine.ask<Collection>(id.substringBefore('/'), "id" to rest).let { Songs(it.title, it.tracks, it.continuation) }
             "artist" -> Engine.ask<ArtistPage>("artist", "id" to rest).let { Songs(it.name, it.top) }
             "search" -> Songs(rest, Engine.ask<TrackPage>("search_tracks", "query" to rest).tracks)
             "home" -> songs[id] ?: Engine.ask<HomePage>("home").shelves.first { it.title == rest }.let { Songs(it.title, it.kind.songs?.tracks.orEmpty()) }
@@ -82,12 +82,16 @@ class Catalog(private val context: Context) {
         if (parent == ONE) return Engine.ask<Track?>("song", "id" to song)?.let { Playback.adopt(listOf(it)) }
         val from = songs[parent] ?: list(parent)
         val start = at.toInt().takeIf { from.tracks.getOrNull(it)?.id == song } ?: from.tracks.indexOfFirst { it.id == song }
-        return if (start < 0) null else Playback.adopt(from.tracks, start, from.title)
+        return if (start < 0) null else Playback.adopt(from.tracks, start, from.title).also { (items, _) -> from.next?.let { Playback.moreOnce(items, it) } }
     }
 
-    private fun songs(parent: String, title: String, tracks: List<Track>, group: String?): List<MediaItem> {
+    // Something to play when only music was asked for: liked songs, the last ones, or Home's.
+    suspend fun any(): List<Track> = listOf("liked", "history").firstNotNullOfOrNull { id -> runCatching { list(id).tracks }.getOrNull()?.takeIf { it.isNotEmpty() } }
+        ?: Engine.ask<HomePage>("home").shelves.firstNotNullOfOrNull { it.kind.songs?.tracks?.takeIf(List<Track>::isNotEmpty) }.orEmpty()
+
+    private fun songs(parent: String, title: String, tracks: List<Track>, group: String?, next: String? = null): List<MediaItem> {
         val shown = if (Prefs.hideExplicit) tracks.filterNot { it.explicit } else tracks
-        if (shown.isNotEmpty()) songs[parent] = Songs(title, shown)
+        if (shown.isNotEmpty()) songs[parent] = Songs(title, shown, next)
         return shown.mapIndexed { i, t -> item("$parent\n$i\n${t.id}", t.title, t.artist, picture(t.thumbs), group, true) }
     }
 

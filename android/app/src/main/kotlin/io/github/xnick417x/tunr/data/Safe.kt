@@ -28,9 +28,15 @@ object Safe {
         return made.generateKey()
     }
 
-    fun seal(plain: ByteArray) = twice {
+    // A key that can't be used any more is replaced, or signing in would fail forever.
+    fun seal(plain: ByteArray) = twice { lock(plain) } ?: twice {
+        KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(NAME)
+        lock(plain)
+    }
+
+    private fun lock(plain: ByteArray): ByteArray {
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
-        c.iv + c.doFinal(plain)
+        return c.iv + c.doFinal(plain)
     }
 
     fun unseal(sealed: ByteArray) = twice {
