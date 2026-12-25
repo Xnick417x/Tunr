@@ -1,0 +1,595 @@
+package io.github.xnick417x.tunr.play
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.Uri
+import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.source.ShuffleOrder
+import io.github.xnick417x.tunr.R
+import io.github.xnick417x.tunr.data.Collection
+import io.github.xnick417x.tunr.data.Local
+import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.SavedQueue
+import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.TrackPage
+import io.github.xnick417x.tunr.data.at
+import io.github.xnick417x.tunr.engine.Engine
+import io.github.xnick417x.tunr.engine.EngineError
+import io.github.xnick417x.tunr.ui.Nav
+import io.github.xnick417x.tunr.ui.Toasts
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlin.math.pow
+
+// One place in the queue. "order" is where it was before shuffling.
+data class Entry(val track: Track, val key: Long, val order: Int, val auto: Boolean = false)
+
+@Serializable
+private data class Watch(val first: List<Double> = emptyList(), val every: Double = 40.0)
+
+// The one player of the app; the screens and the media session both use it.
+object Playback {
+    private lateinit var app: Context
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val sound = SoundProcessor()
+    private var keys = 0L
+
+    lateinit var exo: ExoPlayer
+        private set
+
+    var queue by mutableStateOf<List<Entry>>(emptyList())
+        private set
+    var index by mutableIntStateOf(0)
+        private set
+    var playing by mutableStateOf(false)
+        private set
+    var loading by mutableStateOf(false)
+        private set
+    var position by mutableLongStateOf(0L)
+        private set
+    var duration by mutableLongStateOf(0L)
+        private set
+    var from by mutableStateOf("")
+        private set
+    var sleepAt by mutableLongStateOf(0L)
+        private set
+    var sleepAtEnd by mutableStateOf(false)
+        private set
+    var problem by mutableStateOf<EngineError?>(null)
+        private set
+
+    val entry get() = queue.getOrNull(index)
+    val track get() = entry?.track
+
+    // Bumped by each new queue, so a slow answer for the old one is dropped.
+    private var round = 0
+    private var filling: Job? = null
+    private var sleeper: Job? = null
+    private var skips: List<List<Double>> = emptyList()
+    private var tries = 0
+    private var failures = 0
+    private var offline = false
+    private var heard = 0.0
+    private var heardAt = 0.0
+    private var watch: Watch? = null
+    private var watched = 0.0
+    private var watchStart = 0.0
+    private var watchBegan = 0L
+    private var reported: String? = null
+    private var noted: String? = null
+
+    fun init(context: Context) {
+        app = context.applicationContext
+        val renderers = object : DefaultRenderersFactory(app) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
+                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(sound)).build()
+        }
+        val buffers = DefaultLoadControl.Builder().setBufferDurationsMs(60_000, 180_000, 500, 1_500).build()
+        exo = ExoPlayer.Builder(app, renderers)
+            .setMediaSourceFactory(SongSource.Factory(CoroutineScope(SupervisorJob() + Dispatchers.IO)))
+            .setLoadControl(buffers)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .setSeekBackIncrementMs(10_000)
+            .setSeekForwardIncrementMs(10_000)
+            .build()
+        // Shuffling moves the songs themselves, so the player always goes in order.
+        exo.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))
+        exo.addListener(Events)
+        exo.repeatMode = Prefs.repeat
+        exo.shuffleModeEnabled = Prefs.shuffle
+        applySound()
+        restore()
+        watchNetwork()
+        scope.launch {
+            while (true) {
+                tick()
+                delay(if (playing) 200 else 500)
+            }
+        }
+    }
+
+    // What the notification, lock screen and other devices show.
+    private fun item(e: Entry): MediaItem {
+        val t = e.track
+        val meta = MediaMetadata.Builder()
+            .setTitle(t.title)
+            .setArtist(t.artist)
+            .setAlbumTitle(t.album?.name)
+            .setArtworkUri(Downloads.cover(t.id)?.let(Uri::fromFile) ?: t.thumbs.at(544)?.toUri())
+            .setDurationMs(t.duration?.times(1000L))
+            .setIsPlayable(true)
+            .setIsBrowsable(false)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+            .setExtras(Bundle().apply { putBoolean("explicit", t.explicit) })
+            .build()
+        return MediaItem.Builder().setMediaId(t.id).setUri("tunr://${t.id}/").setMediaMetadata(meta).setTag(e).build()
+    }
+
+    private fun entries(tracks: List<Track>, order: Int, auto: Boolean = false) = tracks.mapIndexed { i, t -> Entry(t, ++keys, order + i, auto) }
+
+    // Items for songs asked for from outside the app.
+    fun adopt(tracks: List<Track>): List<MediaItem> {
+        round++
+        from = ""
+        return entries(tracks, 0).map(::item)
+    }
+
+    private fun nextOrder() = (queue.maxOfOrNull { it.order } ?: -1) + 1
+
+    private fun allowed(tracks: List<Track>) = if (Prefs.hideExplicit) tracks.filterNot { it.explicit } else tracks
+
+    fun play(tracks: List<Track>, start: Int = 0, from: String = "", shuffle: Boolean = false) {
+        val first = tracks.getOrNull(start) ?: return
+        val list = if (Prefs.hideExplicit) tracks.filter { it === first || !it.explicit } else tracks
+        round++
+        filling?.cancel()
+        filling = null
+        problem = null
+        failures = 0
+        this.from = from
+        var all = entries(list, 0)
+        var at = list.indexOfFirst { it === first }.coerceAtLeast(0)
+        if (shuffle) {
+            all = all.shuffled()
+            at = 0
+        } else if (Prefs.shuffle) {
+            all = listOf(all[at]) + (all - all[at]).shuffled()
+            at = 0
+        }
+        if (shuffle && !Prefs.shuffle) {
+            // Set first, so the old queue isn't shuffled on its way out.
+            Prefs.shuffle = true
+            exo.shuffleModeEnabled = true
+        }
+        exo.setMediaItems(all.map(::item), at, 0)
+        go()
+    }
+
+    // One song, then more like it. Asked for again while it plays, it opens the player.
+    fun playSong(t: Track) {
+        if (track?.id == t.id && playing) {
+            Nav.player = true
+            return
+        }
+        play(listOf(t))
+        if (Prefs.autoplay) fill()
+    }
+
+    fun startRadio(t: Track) {
+        if (track?.id == t.id && queue.size > 1) {
+            round++
+            exo.removeMediaItems(index + 1, exo.mediaItemCount)
+            if (index > 0) exo.removeMediaItems(0, index)
+            from = app.getString(R.string.ui_radio)
+            go()
+        } else {
+            play(listOf(t), from = app.getString(R.string.ui_radio))
+        }
+        fill(force = true)
+    }
+
+    fun playMix(mix: String, title: String) {
+        val mine = ++round
+        scope.launch {
+            try {
+                val tracks = Engine.ask<List<Track>>("radio", "id" to "", "mix" to mix)
+                if (mine == round) play(allowed(tracks), from = title)
+            } catch (e: EngineError) {
+                Toasts.show(e)
+            }
+        }
+    }
+
+    // A playlist longer than its first page keeps being added while it plays.
+    fun playAll(c: Collection, start: Int = 0, shuffle: Boolean = false) {
+        play(c.tracks, start, c.title, shuffle)
+        val mine = round
+        var next = c.continuation ?: return
+        filling = scope.launch {
+            try {
+                while (true) {
+                    val p = Engine.ask<TrackPage>("playlist_more", "continuation" to next)
+                    if (mine != round) return@launch
+                    val more = entries(allowed(p.tracks), nextOrder())
+                    if (Prefs.shuffle) more.forEach { exo.addMediaItem((index + 1..exo.mediaItemCount).random(), item(it)) } else exo.addMediaItems(more.map(::item))
+                    next = p.continuation ?: return@launch
+                }
+            } catch (e: EngineError) {
+                Log.w("Tunr", "the rest of the playlist didn't load", e)
+            }
+        }
+    }
+
+    fun playNext(tracks: List<Track>) {
+        if (queue.isEmpty()) return play(tracks)
+        exo.addMediaItems(index + 1, entries(allowed(tracks), nextOrder()).map(::item))
+    }
+
+    // After what was picked, before what autoplay added.
+    fun enqueue(tracks: List<Track>) {
+        if (queue.isEmpty()) return play(tracks)
+        val at = queue.withIndex().firstOrNull { it.index > index && it.value.auto }?.index ?: exo.mediaItemCount
+        exo.addMediaItems(at, entries(allowed(tracks), nextOrder()).map(::item))
+    }
+
+    fun remove(key: Long) {
+        val i = queue.indexOfFirst { it.key == key }
+        if (i >= 0) exo.removeMediaItem(i)
+    }
+
+    fun move(key: Long, to: Int) {
+        val i = queue.indexOfFirst { it.key == key }
+        if (i >= 0 && i != to) exo.moveMediaItem(i, to.coerceIn(0, queue.lastIndex))
+    }
+
+    fun clear() {
+        round++
+        filling?.cancel()
+        filling = null
+        exo.stop()
+        exo.clearMediaItems()
+        Local.saveQueue(SavedQueue())
+    }
+
+    fun clearUpcoming() {
+        round++
+        filling?.cancel()
+        filling = null
+        if (index + 1 < exo.mediaItemCount) exo.removeMediaItems(index + 1, exo.mediaItemCount)
+    }
+
+    fun jump(i: Int) {
+        failures = 0
+        exo.seekTo(i, 0)
+        go()
+    }
+
+    private fun go() {
+        exo.prepare()
+        exo.play()
+    }
+
+    fun toggle() {
+        if (exo.isPlaying || (exo.playWhenReady && exo.playbackState == Player.STATE_BUFFERING)) return exo.pause()
+        failures = 0
+        problem = null
+        if (exo.playbackState == Player.STATE_ENDED) exo.seekToDefaultPosition(if (queue.size > 1 && index == queue.lastIndex) 0 else index)
+        go()
+    }
+
+    fun seek(ms: Long) {
+        exo.seekTo(ms)
+        position = ms
+    }
+
+    fun next() {
+        failures = 0
+        if (exo.hasNextMediaItem()) {
+            exo.seekToNextMediaItem()
+            go()
+        }
+    }
+
+    fun previous() {
+        failures = 0
+        exo.seekToPrevious()
+        go()
+    }
+
+    fun toggleShuffle() {
+        exo.shuffleModeEnabled = !exo.shuffleModeEnabled
+    }
+
+    fun cycleRepeat() {
+        exo.repeatMode = when (exo.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
+    private fun reshuffle(on: Boolean) {
+        if (queue.size < 2) return
+        val now = entry ?: return
+        if (on) {
+            val rest = queue.drop(index + 1).shuffled()
+            exo.replaceMediaItems(index + 1, queue.size, rest.map(::item))
+        } else {
+            val sorted = queue.sortedBy { it.order }
+            val at = sorted.indexOf(now)
+            exo.replaceMediaItems(index + 1, queue.size, sorted.drop(at + 1).map(::item))
+            exo.replaceMediaItems(0, index, sorted.take(at).map(::item))
+        }
+    }
+
+    fun setSpeed(speed: Float, semitones: Float) {
+        Prefs.speed = speed
+        Prefs.pitch = semitones
+        applySound()
+    }
+
+    fun applySound() {
+        exo.playbackParameters = PlaybackParameters(Prefs.speed, 2f.pow(Prefs.pitch / 12))
+        exo.skipSilenceEnabled = Prefs.skipSilence
+        val mode = Prefs.loudnessMode
+        val loud = track?.let { Streams.known[it.id]?.loudness }
+        val gain = if (mode == io.github.xnick417x.tunr.data.Loudness.Off || loud == null) 0f else (mode.offset - loud).coerceAtMost(6f)
+        sound.set(gain, Prefs.gains.takeIf { Prefs.eqOn })
+    }
+
+    fun sleep(minutes: Int) {
+        sleeper?.cancel()
+        sleepAtEnd = minutes < 0
+        exo.pauseAtEndOfMediaItems = minutes < 0
+        sleepAt = if (minutes > 0) SystemClock.elapsedRealtime() + minutes * 60_000L else 0
+        if (minutes > 0) sleeper = scope.launch {
+            delay(minutes * 60_000L)
+            exo.pause()
+            sleepAt = 0
+        }
+    }
+
+    // Songs like the last one, once the queue is about to run out.
+    private fun fill(force: Boolean = false) {
+        if (filling?.isActive == true || queue.isEmpty()) return
+        if (!force && (!Prefs.autoplay || exo.repeatMode != Player.REPEAT_MODE_OFF || queue.size - index > 2)) return
+        val seed = queue.last().track
+        val mine = round
+        filling = scope.launch {
+            try {
+                val have = queue.mapTo(HashSet()) { it.track.id }
+                val more = allowed(Engine.ask<List<Track>>("radio", "id" to seed.id)).filter { have.add(it.id) }
+                if (mine == round) exo.addMediaItems(entries(more, nextOrder(), auto = true).map(::item))
+            } catch (e: EngineError) {
+                Log.w("Tunr", "no similar songs", e)
+            }
+        }
+    }
+
+    private fun restore() {
+        val saved = Local.loadQueue() ?: return
+        if (saved.tracks.isEmpty()) return
+        from = saved.from
+        val all = saved.tracks.mapIndexed { i, t -> Entry(t, ++keys, saved.order.getOrElse(i) { i }) }
+        exo.setMediaItems(all.map(::item), saved.index.coerceIn(all.indices), saved.position)
+        position = saved.position
+    }
+
+    fun save() {
+        if (!::exo.isInitialized) return
+        Local.saveQueue(SavedQueue(queue.map { it.track }, queue.map { it.order }, index, exo.currentPosition, from))
+    }
+
+    fun like(on: Boolean? = null) {
+        val t = track ?: return
+        Likes.rate(t, if (on ?: !Likes.liked(t)) "like" else "none")
+    }
+
+    private fun watchNetwork() {
+        val net = app.getSystemService(ConnectivityManager::class.java)
+        net.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                scope.launch {
+                    if (!offline) return@launch
+                    offline = false
+                    problem = null
+                    delay(800)
+                    if (exo.playbackState == Player.STATE_IDLE && queue.isNotEmpty()) exo.prepare()
+                }
+            }
+        })
+    }
+
+    private var lastTick = 0L
+
+    private fun tick() {
+        position = exo.currentPosition
+        duration = exo.duration.takeIf { it > 0 } ?: track?.duration?.times(1000L) ?: 0
+        val now = SystemClock.elapsedRealtime()
+        val step = ((now - lastTick) / 1000.0).coerceAtMost(1.0)
+        lastTick = now
+        val t = track ?: return
+        if (!playing) return
+        val s = position / 1000.0
+        skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 }?.let { exo.seekTo((it[1] * 1000).toLong()) }
+        heardAt = s
+        val before = heard
+        heard += step
+        if (before < 10 && heard >= 10 && noted != t.id) {
+            noted = t.id
+            Local.played(t)
+        }
+        report(t, s)
+    }
+
+    // Tells YouTube Music what was heard, as its web player does.
+    private fun report(t: Track, s: Double) {
+        if (!Prefs.signedIn || !Prefs.reportPlays) return
+        if (reported != t.id) {
+            reported = t.id
+            watch = null
+            watched = 0.0
+            watchStart = s
+            watchBegan = SystemClock.elapsedRealtime()
+            scope.launch {
+                runCatching { Engine.ask<Watch>("report_play", "id" to t.id) }.onSuccess { if (reported == t.id) watch = it }
+            }
+            return
+        }
+        val w = watch ?: return
+        val due = w.first.firstOrNull { it > watched } ?: (watched + w.every)
+        if (heard >= due) {
+            flush(t.id, s, false)
+            watched = heard
+        }
+    }
+
+    private fun flush(id: String, to: Double, last: Boolean) {
+        if (watch == null || reported != id || to <= watchStart) return
+        val start = watchStart
+        watchStart = to
+        val gone = (SystemClock.elapsedRealtime() - watchBegan) / 1000.0
+        scope.launch { runCatching { Engine.call("report_time", "id" to id, "from" to start, "to" to to, "elapsed" to gone, "last" to last) } }
+    }
+
+    private fun started(t: Track?) {
+        heard = 0.0
+        tries = 0
+        skips = emptyList()
+        reported = null
+        noted = null
+        applySound()
+        Lyric.load(t)
+        t ?: return
+        Likes.look(t)
+        if (Prefs.skipNonMusic && (t.video || t.musicVideo)) scope.launch {
+            val found = runCatching { Engine.ask<List<List<Double>>>("sponsor", "id" to t.id, "duration" to (t.duration ?: 0)) }.getOrDefault(emptyList())
+            if (track?.id == t.id) skips = found
+        }
+        fill()
+    }
+
+    private fun failed(e: PlaybackException) {
+        val causes = generateSequence<Throwable>(e) { it.cause }.toList()
+        val t = track ?: return
+        val refused = causes.firstNotNullOfOrNull { it as? Refused }
+        val why = causes.firstNotNullOfOrNull { it as? EngineError }
+        val unreachable = why?.offline == true || (refused == null && why == null && causes.any { it is java.net.UnknownHostException || it is java.net.SocketException || it is java.net.SocketTimeoutException })
+        Log.w("Tunr", "can't play ${t.id}: ${refused?.message ?: why?.message ?: e.errorCodeName}", e.takeIf { refused == null && why == null })
+        if (unreachable) {
+            offline = true
+            problem = EngineError("offline", app.getString(R.string.nav_offline))
+            Toasts.show(problem!!)
+            return
+        }
+        // A new address, or another kind of stream, usually plays.
+        if (why == null && tries++ < 3) {
+            scope.launch {
+                Streams.known[t.id]?.let { s -> if (refused != null) runCatching { Engine.call("stream_refused", "id" to t.id, "source" to s.source) } }
+                Streams.forget(t.id)
+                if (track?.id == t.id) exo.prepare()
+            }
+            return
+        }
+        val told = why ?: EngineError("other", app.getString(R.string.cant_play, t.title))
+        problem = told
+        Toasts.show(told)
+        if (++failures < 3 && exo.hasNextMediaItem() && exo.playWhenReady) {
+            exo.seekToNextMediaItem()
+            exo.prepare()
+        }
+    }
+
+    private object Events : Player.Listener {
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
+            queue = List(exo.mediaItemCount) { exo.getMediaItemAt(it).localConfiguration?.tag as Entry }
+            index = exo.currentMediaItemIndex
+            save()
+        }
+
+        override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
+            reported?.let { flush(it, heardAt, true) }
+            index = exo.currentMediaItemIndex
+            position = exo.currentPosition
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) failures = 0
+            val entry = item?.localConfiguration?.tag as? Entry
+            // A queue edit around the same song isn't a new play of it.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && entry != null && entry.key == current) return
+            current = entry?.key ?: 0
+            started(entry?.track)
+            save()
+        }
+
+        private var current = 0L
+
+        override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+            position = new.positionMs
+            if (reason == Player.DISCONTINUITY_REASON_SEEK && old.mediaItemIndex == new.mediaItemIndex) watchStart = new.positionMs / 1000.0
+        }
+
+        override fun onEvents(player: Player, events: Player.Events) {
+            playing = player.isPlaying
+            loading = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
+            index = player.currentMediaItemIndex
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                problem = null
+                applySound()
+            } else {
+                save()
+            }
+        }
+
+        override fun onPlayWhenReadyChanged(on: Boolean, reason: Int) {
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                sleep(0)
+                if (exo.hasNextMediaItem()) exo.seekToNextMediaItem()
+            }
+        }
+
+        override fun onRepeatModeChanged(mode: Int) {
+            Prefs.repeat = mode
+            fill()
+        }
+
+        override fun onShuffleModeEnabledChanged(on: Boolean) {
+            if (Prefs.shuffle == on) return
+            Prefs.shuffle = on
+            reshuffle(on)
+        }
+
+        override fun onPlayerError(error: PlaybackException) = failed(error)
+    }
+}

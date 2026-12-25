@@ -1,1 +1,1 @@
--keep class io.github.xnick417x.aeri.engine.** { *; }
+-keep class io.github.xnick417x.tunr.engine.** { *; }

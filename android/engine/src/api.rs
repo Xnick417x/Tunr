@@ -423,7 +423,7 @@ mod tests {
     #[test]
     #[ignore = "asks YouTube Music"]
     fn answers_for_real() {
-        let dir = std::env::temp_dir().join("aeri-engine-test");
+        let dir = std::env::temp_dir().join("tunr-engine-test");
         start(&json!({ "dir": dir.to_str().unwrap() })).unwrap();
         let ask = |m: &str, a: Value| call(m, &a).unwrap_or_else(|e| panic!("{m}: {e:#}"));
         let home = ask("home", json!({}));

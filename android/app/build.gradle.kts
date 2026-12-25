@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.xnick417x.aeri"
+    namespace = "io.github.xnick417x.tunr"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.github.xnick417x.aeri"
+        applicationId = "io.github.xnick417x.tunr"
         minSdk = 31
         targetSdk = 36
         versionCode = 1
