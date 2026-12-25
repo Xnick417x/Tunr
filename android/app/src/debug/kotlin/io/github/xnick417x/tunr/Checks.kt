@@ -15,6 +15,7 @@ import android.webkit.WebView
 import android.widget.LinearLayout
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.engine.Engine
+import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.ui.Nav
 import io.github.xnick417x.tunr.ui.Page
 import io.github.xnick417x.tunr.ui.ui
@@ -43,6 +44,10 @@ class Checks : Activity() {
                 AppWidgetManager.getInstance(this).requestPinAppWidget(ComponentName(this, kind.java), null, null)
             }
             "page" -> page()
+            "slow" -> {
+                Streams.slowPicture = intent.getStringExtra("version")?.toLongOrNull() ?: 0
+                finish()
+            }
             "broken" -> broken(intent.getStringExtra("version") == "all")
             else -> finish()
         }

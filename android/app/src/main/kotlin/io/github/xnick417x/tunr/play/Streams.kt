@@ -52,6 +52,9 @@ object Streams {
     // Debug builds can act as if YouTube cut files off, as it does on some networks.
     @Volatile var segmentsOnly = false
 
+    // And as if each part of a picture took this long to come (ms).
+    @Volatile var slowPicture = 0L
+
     suspend fun resolve(id: String, download: Boolean, high: Boolean): Stream {
         return ask(id, download, high).also { held(it) }
     }
@@ -208,6 +211,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
 
     private fun next() {
         val to = minOf(end, at + CHUNK)
+        if (stream.source == "video" && Streams.slowPicture > 0) Thread.sleep(Streams.slowPicture)
         get("${stream.url}&range=$at-${to - 1}", null)
         left = to - at
     }
