@@ -1,6 +1,6 @@
 name: YouTube Music check
 
-# Searches, opens pages, gets a song and its lyrics once a day, and opens an issue when that fails.
+# Searches, opens pages, gets lyrics and a song once a day, and opens an issue when that fails.
 on:
   schedule:
     - cron: '23 9 * * *'
@@ -55,13 +55,17 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           cat > "$RUNNER_TEMP/ask.sh" <<'EOF'
           adb push "$RUNNER_TEMP/engine-tests" /data/local/tmp/engine-tests
+          for n in $(seq 1 30); do adb shell ping -c1 -W1 music.youtube.com > /dev/null 2>&1 && break; sleep 1; done
           for n in 1 2 3; do
-            [ "$n" = 1 ] || sleep 240
+            [ "$n" = 1 ] || sleep 60
             adb shell "cd /data/local/tmp && chmod 755 engine-tests && TMPDIR=/data/local/tmp HOME=/data/local/tmp ./engine-tests answers_for_real --ignored --nocapture" > said.txt 2>&1 && r=fine || r=broken
             echo "::group::Try $n: $r"; cut -c1-300 said.txt; echo "::endgroup::"
-            [ "$r" = fine ] && break
+            grep -qE '^resolve: .*checking this connection' said.txt && r=partly
+            [ "$r" = broken ] || break
           done
-          grep -q '1 passed' said.txt || r=broken
+          [ "$r" != fine ] || grep -q '1 passed' said.txt || r=broken
+          # Getting the song comes last, so everything before it worked.
+          [ "$r" != partly ] || echo "::notice::All of it works but getting a song, which YouTube refuses GitHub's servers."
           # YouTube turns some of GitHub's own addresses away, which says nothing about Tunr.
           if [ "$r" = broken ] && grep -qiE 'checking this connection|not a bot|LOGIN_REQUIRED' said.txt; then
             echo "::warning::YouTube didn't answer GitHub's servers, so this says nothing about Tunr."
@@ -85,7 +89,7 @@ jobs:
           RESULT: ${{ steps.ask.outputs.result }}
         run: |
           open=$(gh issue list --label youtube --state open --json number --jq '.[0].number // empty')
-          if [ "$RESULT" = fine ] && [ -n "$open" ]; then gh issue close "$open" --comment "The check passes again: $RUN"; fi
+          if [[ "$RESULT" = fine || "$RESULT" = partly ]] && [ -n "$open" ]; then gh issue close "$open" --comment "The check passes again: $RUN"; fi
           if [ "$RESULT" = broken ] && [ -z "$open" ]; then
             {
               echo "The daily check failed three times in a row, so something in Tunr may have stopped working: $RUN"
