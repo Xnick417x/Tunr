@@ -77,20 +77,46 @@ jobs:
           retention-days: 30
 
   engine-tests:
-    name: Engine tests
+    name: Engine tests on Android
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: android/engine
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: android/engine
-      - run: sudo apt-get update -q && sudo apt-get install -yq libclang-dev
-      - run: cargo test --locked
+          cache-on-failure: true
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libclang-dev
+          cargo install cargo-ndk --version 4.1.2 --locked
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          fi
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build
+        working-directory: android/engine
+        run: |
+          cargo ndk -t x86_64 -P 31 test --no-run --locked --lib
+          find target/x86_64-linux-android/debug/deps -name 'tunr_android-*' -type f -executable ! -name '*.*' -exec ls -t {} + | head -1 | xargs -I{} cp {} "$RUNNER_TEMP/engine-tests"
+          file "$RUNNER_TEMP/engine-tests"
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          cores: 4
+          script: |
+            adb push "$RUNNER_TEMP/engine-tests" /data/local/tmp/engine-tests
+            adb shell "cd /data/local/tmp && chmod 755 engine-tests && TMPDIR=/data/local/tmp HOME=/data/local/tmp ./engine-tests"
 
   app:
     name: App lint and tests

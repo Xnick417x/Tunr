@@ -22,7 +22,7 @@ For anything large, open an issue before you start.
 See [Building from source](README.md#building-from-source). Then:
 
 - For the app, `./gradlew assembleDebug lintDebug testDebugUnitTest` in `android/` has to pass.
-- For the engine, `cargo ndk -t arm64-v8a -P 31 clippy --release --locked -- -D warnings` in `android/engine/` has to pass, and so does `cargo test --locked`. GitHub checks all of this on every pull request.
+- For the engine, `cargo ndk -t arm64-v8a -P 31 clippy --release --locked -- -D warnings` in `android/engine/` has to pass. GitHub also runs the engine's tests on an Android emulator, and checks all of this on every pull request.
 - Run the app on a phone and try what you changed. Say in the pull request what you tried.
 
 ## Writing the change
