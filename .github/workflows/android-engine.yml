@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -105,7 +105,9 @@ jobs:
         working-directory: android/engine
         run: |
           cargo ndk -t x86_64 -P 31 test --no-run --locked --lib
-          find target/x86_64-linux-android/debug/deps -name 'tunr_android-*' -type f -executable ! -name '*.*' -exec ls -t {} + | head -1 | xargs -I{} cp {} "$RUNNER_TEMP/engine-tests"
+          find target/x86_64-linux-android -type f -executable -name 'tunr_android*' ! -name '*.*' | tee found.txt
+          [ -s found.txt ] || { echo "::error::No test program was built"; find target/x86_64-linux-android -type f -executable | head -40; exit 1; }
+          cp "$(head -1 found.txt)" "$RUNNER_TEMP/engine-tests"
           file "$RUNNER_TEMP/engine-tests"
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
