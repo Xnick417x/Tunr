@@ -43,7 +43,11 @@ android {
     sourceSets["main"].assets.directories += "../../assets/fonts"
     androidResources { ignoreAssetsPattern = "!*.txt:!*.md" }
 
-    lint { checkReleaseBuilds = false }
+    lint {
+        checkReleaseBuilds = false
+        // Missing translations show in English, and Media3's opt-in is given below for the whole app.
+        disable += listOf("MissingTranslation", "UnsafeOptInUsageError")
+    }
 }
 
 kotlin {

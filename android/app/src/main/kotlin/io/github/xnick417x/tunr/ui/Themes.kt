@@ -1,7 +1,6 @@
 package io.github.xnick417x.tunr.ui
 
 import android.content.res.AssetManager
-import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +34,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -163,7 +163,7 @@ object Themes {
     @Composable
     fun accent(t: Theme = now): Color = when (t.accent) {
         "cover" -> Look.art.accent
-        "system" -> if (Build.VERSION.SDK_INT >= 31) Color(LocalContext.current.getColor(android.R.color.system_accent1_300)) else Look.art.accent
+        "system" -> colorResource(android.R.color.system_accent1_300)
         else -> remember(t.accent) { Color(0xFF000000 or t.accent.removePrefix("#").toLong(16)) }
     }
 }

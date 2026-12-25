@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
@@ -61,7 +62,6 @@ import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Playback
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -183,7 +183,7 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
         }
         val extra = style.copy(fontSize = size * 0.55f, lineHeight = size * 0.72f, fontWeight = FontWeight.Medium, color = Ink.text.copy(alpha = 0.65f))
         line.romanization?.takeIf { Prefs.romanize && it.isNotBlank() && it != line.text }?.let { androidx.compose.foundation.text.BasicText(it, Modifier.padding(top = 4.dp), extra) }
-        val mine = Locale.getDefault().language
+        val mine = LocalConfiguration.current.locales[0].language
         line.translations.find { it.size == 2 && it[0].startsWith(mine) && l.language?.startsWith(mine) != true }?.takeIf { Prefs.translate }?.let {
             androidx.compose.foundation.text.BasicText(it[1], Modifier.padding(top = 4.dp), extra)
         }

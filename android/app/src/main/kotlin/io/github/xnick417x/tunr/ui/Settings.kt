@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -94,6 +95,7 @@ object Session {
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
+    val resources = LocalResources.current
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
         item { TopLine(stringResource(R.string.settings_title)) }
@@ -183,12 +185,12 @@ fun SettingsScreen() {
                     }
                     tell("clear_cache")
                     used = measure()
-                    Toasts.show(context.getString(R.string.settings_cache_cleared, android.text.format.Formatter.formatShortFileSize(context, (before - used).coerceAtLeast(0))))
+                    Toasts.show(resources.getString(R.string.settings_cache_cleared, android.text.format.Formatter.formatShortFileSize(context, (before - used).coerceAtLeast(0))))
                 }
             }
         }
         section(R.string.settings_about) {
-            Action(Glyph.Info, "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", stringResource(R.string.about_app)) { open("https://github.com/Xnick417x/ytm-rs") }
+            Action(Glyph.Info, "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", stringResource(R.string.about_app)) { open("https://github.com/Xnick417x/Tunr") }
             Action(Glyph.MicVocal, stringResource(R.string.settings_lyrics), stringResource(R.string.settings_about_lyrics_sources)) { open("https://better-lyrics.boidu.dev") }
         }
     }
