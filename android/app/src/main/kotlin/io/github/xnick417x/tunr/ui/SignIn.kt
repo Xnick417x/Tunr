@@ -6,8 +6,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -52,7 +54,10 @@ fun SignInScreen() {
     }
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
     androidx.activity.compose.BackHandler(!working && web?.canGoBack() == true) { web?.goBack() }
-    Column(Modifier.fillMaxSize().padding(LocalRoom.current).imePadding()) {
+    // The keyboard covers the bars, so only the taller of the two takes room.
+    val room = LocalRoom.current
+    val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    Column(Modifier.fillMaxSize().padding(top = room.calculateTopPadding(), bottom = maxOf(room.calculateBottomPadding(), keyboard))) {
         TopLine(stringResource(R.string.login_youtube))
         Box(Modifier.weight(1f)) {
             AndroidView({ context ->
