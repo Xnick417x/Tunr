@@ -70,10 +70,15 @@ jobs:
       - name: Clippy
         run: cargo ndk -t arm64-v8a -P 31 clippy --release --locked -- -D warnings
 
+      - name: Licenses for the credits screen
+        run: python3 ../licenses.py > out/arm64-v8a/licenses.json
+
       - uses: actions/upload-artifact@v4
         with:
           name: engine-${{ github.sha }}
-          path: android/engine/out/arm64-v8a/libtunr_android.so
+          path: |
+            android/engine/out/arm64-v8a/libtunr_android.so
+            android/engine/out/arm64-v8a/licenses.json
           retention-days: 30
 
   engine-tests:

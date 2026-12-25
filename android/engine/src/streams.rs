@@ -181,6 +181,19 @@ impl Streams {
         ok
     }
 
+    // As a file, or in parts where files are cut off or the app found its file refused.
+    pub async fn video(&self, api: &Api, id: &str, height: u64, segments: bool) -> anyhow::Result<Value> {
+        let v = ask(api, |http, vd| async move { innertube::video_stream(&http, id, &vd, height).await }).await?;
+        let mut found = json!({ "source": "video", "url": v.url, "size": v.size, "itag": v.itag, "width": v.width, "height": v.height, "user_agent": v.user_agent });
+        if (segments || self.prefer_hls.load(Relaxed) || v.size.is_none())
+            && let Some(master) = &v.hls
+        {
+            let parts = innertube::hls_video(&crate::proxy::http(), master, &v.user_agent, v.height).await?;
+            found["segments"] = json!(parts);
+        }
+        Ok(found)
+    }
+
     async fn hls(&self, api: &Api, id: &str) -> anyhow::Result<Value> {
         let s = ask(api, |http, vd| async move { innertube::hls_audio(&http, id, &vd).await }).await?;
         Ok(json!({

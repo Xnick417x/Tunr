@@ -1,7 +1,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::OnceLock;
 
-use jni::objects::{GlobalRef, JClass, JObject, JString};
+use jni::objects::{GlobalRef, JByteArray, JClass, JObject, JString, JValue};
 use jni::sys::jstring;
 use jni::{JNIEnv, JavaVM};
 use serde_json::{Value, json};
@@ -20,6 +20,29 @@ pub fn turnstile() -> anyhow::Result<String> {
     let token = token?;
     anyhow::ensure!(!token.is_null(), "the lyrics check gave no token");
     Ok(env.get_string(&JString::from(token))?.into())
+}
+
+// The phone's keystore holds the key, so only the app can use it.
+pub fn seal(secret: &[u8]) -> anyhow::Result<Vec<u8>> {
+    crypt("seal", secret)
+}
+
+pub fn unseal(sealed: &[u8]) -> anyhow::Result<Vec<u8>> {
+    crypt("unseal", sealed)
+}
+
+fn crypt(method: &str, bytes: &[u8]) -> anyhow::Result<Vec<u8>> {
+    let (vm, host) = HOST.get().ok_or_else(|| anyhow::anyhow!("the app isn't ready"))?;
+    let mut env = vm.attach_current_thread()?;
+    let given = env.byte_array_from_slice(bytes)?;
+    let made = env.call_method(host, method, "([B)[B", &[JValue::Object(&given)]).and_then(|v| v.l());
+    if env.exception_check()? {
+        env.exception_clear()?;
+        anyhow::bail!("the phone's keystore refused to {method}");
+    }
+    let made = made?;
+    anyhow::ensure!(!made.is_null(), "the phone's keystore couldn't {method}");
+    Ok(env.convert_byte_array(JByteArray::from(made))?)
 }
 
 fn text(env: &mut JNIEnv, s: &JString) -> String {
