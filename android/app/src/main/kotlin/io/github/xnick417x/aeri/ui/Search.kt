@@ -1,6 +1,8 @@
 package io.github.xnick417x.aeri.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,9 +32,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -74,12 +82,21 @@ private val FILTERS = listOf(null, "songs", "videos", "albums", "artists", "play
 
 @Composable
 fun SearchScreen() {
-    val focus = LocalFocusManager.current
     val field = remember { FocusRequester() }
     var typing by remember { mutableStateOf(false) }
     val link = Regex("^https?://\\S+$")
+    val keyboard = LocalSoftwareKeyboardController.current
+    val touch = remember { MutableInteractionSource() }
+    LaunchedEffect(touch) { touch.interactions.collect { if (it is PressInteraction.Press) typing = true } }
+    val rest = remember { FocusRequester() }
+    // Focus must land somewhere: left to Android, it returns to the field with its keyboard.
+    fun leave() {
+        typing = false
+        rest.requestFocus()
+        keyboard?.hide()
+    }
     fun go(words: String) {
-        focus.clearFocus()
+        leave()
         if (link.matches(words.trim())) return openLink(words.trim())
         Searching.run(words)
     }
@@ -87,10 +104,13 @@ fun SearchScreen() {
     val again = Nav.toTop
     var seen by remember { mutableIntStateOf(again) }
     LaunchedEffect(again) {
-        if (seen != again) field.requestFocus()
+        if (seen != again) {
+            typing = true
+            field.requestFocus()
+        }
         seen = again
     }
-    Column(Modifier.fillMaxSize().padding(top = LocalRoom.current.calculateTopPadding())) {
+    Column(Modifier.focusRequester(rest).focusTarget().fillMaxSize().padding(top = LocalRoom.current.calculateTopPadding())) {
         val label = stringResource(R.string.nav_search_music)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(46.dp).clip(CircleShape).background(Ink.fillStrong).padding(start = 16.dp, end = 4.dp),
@@ -101,11 +121,19 @@ fun SearchScreen() {
                 if (Searching.text.text.isEmpty()) T(label, color = Ink.dim, size = 15.sp)
                 BasicTextField(
                     Searching.text,
-                    { Searching.text = it },
-                    Modifier.fillMaxWidth().focusRequester(field).onFocusChanged { typing = it.isFocused }.semantics { contentDescription = label },
+                    {
+                        if (it.text != Searching.text.text) typing = true
+                        Searching.text = it
+                    },
+                    Modifier.fillMaxWidth().focusRequester(field).onPreviewKeyEvent { e ->
+                        val enter = e.key == Key.Enter || e.key == Key.NumPadEnter
+                        if (enter && e.type == KeyEventType.KeyDown) go(Searching.text.text)
+                        enter
+                    }.onFocusChanged { if (!it.isFocused) typing = false }.semantics { contentDescription = label },
                     textStyle = TextStyle(color = Ink.text, fontSize = 15.sp, fontFamily = Fonts.inter),
                     cursorBrush = SolidColor(LocalAccent.current),
                     singleLine = true,
+                    interactionSource = touch,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { go(Searching.text.text) }),
                 )
@@ -113,13 +141,14 @@ fun SearchScreen() {
             if (Searching.text.text.isNotEmpty()) IconButton(Glyph.X, stringResource(R.string.nav_clear_search), size = 38.dp, icon = 17.dp) {
                 Searching.text = TextFieldValue()
                 Searching.query = ""
+                typing = true
                 field.requestFocus()
             }
         }
         if (typing || Searching.query.isEmpty()) Suggest { go(it) } else Results()
     }
     androidx.activity.compose.BackHandler(typing && Searching.query.isNotEmpty()) {
-        focus.clearFocus()
+        leave()
         Searching.text = TextFieldValue(Searching.query)
     }
 }

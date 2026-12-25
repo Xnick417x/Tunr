@@ -10,8 +10,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -356,9 +359,15 @@ private fun QueueRow(e: Entry, modifier: Modifier, current: Boolean, onHold: () 
         IconButton(Glyph.X, stringResource(R.string.ui_remove_queue), size = 38.dp, icon = 15.dp, color = Ink.faint) { Playback.remove(e.key) }
         Box(
             Modifier.size(40.dp).pointerInput(e.key) {
-                detectVerticalDragGestures({ hold() }, { drop() }, { drop() }) { c, d ->
-                    c.consume()
-                    drag(d)
+                awaitEachGesture {
+                    // Taken at once, so the row behind doesn't see a tap or a long press.
+                    val down = awaitFirstDown().also { it.consume() }
+                    hold()
+                    verticalDrag(down.id) {
+                        drag(it.positionChange().y)
+                        it.consume()
+                    }
+                    drop()
                 }
             },
             Alignment.Center,

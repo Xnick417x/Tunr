@@ -18,6 +18,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.xnick417x.aeri.play.Playback
 import io.github.xnick417x.aeri.play.PlayerService
+import io.github.xnick417x.aeri.play.Streams
 import io.github.xnick417x.aeri.ui.Aeri
 import io.github.xnick417x.aeri.ui.Fonts
 import io.github.xnick417x.aeri.ui.Look
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun opened(i: Intent) {
+        if (BuildConfig.DEBUG && i.hasExtra("segments")) Streams.segmentsOnly = i.getBooleanExtra("segments", false)
         if (i.getBooleanExtra(PLAYER, false)) Nav.player = true
         when (i.action) {
             Intent.ACTION_VIEW -> i.dataString?.let(::openLink)

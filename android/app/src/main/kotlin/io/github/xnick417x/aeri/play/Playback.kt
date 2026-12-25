@@ -185,7 +185,11 @@ object Playback {
             all = listOf(all[at]) + (all - all[at]).shuffled()
             at = 0
         }
-        if (shuffle && !Prefs.shuffle) exo.shuffleModeEnabled = true
+        if (shuffle && !Prefs.shuffle) {
+            // Set first, so the old queue isn't shuffled on its way out.
+            Prefs.shuffle = true
+            exo.shuffleModeEnabled = true
+        }
         exo.setMediaItems(all.map(::item), at, 0)
         go()
     }

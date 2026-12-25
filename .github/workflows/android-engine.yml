@@ -47,6 +47,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+          components: clippy
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -67,6 +68,9 @@ jobs:
           cargo ndk -t arm64-v8a -P 31 -o out build --release --locked
           file out/arm64-v8a/libaeri_android.so
           test -f out/arm64-v8a/libaeri_android.so
+
+      - name: Clippy
+        run: cargo ndk -t arm64-v8a -P 31 clippy --release --locked -- -D warnings
 
       - uses: actions/upload-artifact@v4
         with:

@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -83,15 +84,17 @@ fun Aeri() {
                 Nav.player = open
                 up.animateTo(if (open) 0f else 1f, spring(0.92f, 380f), v / height)
             })
-            Box(Modifier.fillMaxSize().behindGlass(whole)) {
-                Box(Modifier.fillMaxSize().behindGlass(behind)) {
+            Box(Modifier.fillMaxSize().behindGlass(whole).hidden(Sheets.now != null)) {
+                Box(Modifier.fillMaxSize().behindGlass(behind).hidden(Nav.player)) {
                     ArtBackground(0.42f, false, Modifier.fillMaxSize())
                     Pages(track != null)
                 }
                 CompositionLocalProvider(LocalBackdrop provides behind) {
+                    val top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
+                    Box(Modifier.fillMaxWidth().height(top + 10.dp).background(Brush.verticalGradient(0f to Ink.bg.copy(alpha = 0.85f), 0.6f to Ink.bg.copy(alpha = 0.6f), 1f to Color.Transparent)))
                     // Keeps the system's buttons readable over what scrolls under them.
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(110.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Ink.bg.copy(alpha = 0.75f)))))
-                    if (up.value > 0f) Bars(track != null, lift, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = ((up.value - 0.6f) / 0.4f).coerceIn(0f, 1f) })
+                    if (up.value > 0f) Bars(track != null, lift, Modifier.align(Alignment.BottomCenter).hidden(Nav.player).graphicsLayer { alpha = ((up.value - 0.6f) / 0.4f).coerceIn(0f, 1f) })
                 }
                 if (track != null && up.value < 1f) Box(Modifier.fillMaxSize().graphicsLayer { translationY = up.value * size.height }.then(lift)) {
                     CompositionLocalProvider(LocalRoom provides PaddingValues()) { NowPlaying(Nav.player) }
@@ -102,6 +105,9 @@ fun Aeri() {
         }
     }
 }
+
+// What is covered isn't read out by screen readers.
+private fun Modifier.hidden(on: Boolean) = if (on) clearAndSetSemantics {} else this
 
 @Composable
 private fun Pages(mini: Boolean) {

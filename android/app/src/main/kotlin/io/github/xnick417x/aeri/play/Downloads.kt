@@ -149,7 +149,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val dir = Downloads.folder(id)
         var s: Stream? = null
         for (attempt in 0..2) {
-            val found = Engine.ask<Stream>("resolve", "id" to id, "download" to true, "high" to true)
+            val found = Streams.resolve(id, true, true)
             try {
                 sound(d, found, dir)
                 s = found

@@ -49,8 +49,11 @@ mod ytm;
 #[path = "../../../src/ytmapi.rs"]
 mod ytmapi;
 
+#[warn(clippy::all)]
 mod api;
+#[warn(clippy::all)]
 mod bridge;
+#[warn(clippy::all)]
 mod streams;
 
 pub fn unix_ms() -> u64 {

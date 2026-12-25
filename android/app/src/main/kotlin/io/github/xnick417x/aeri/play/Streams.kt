@@ -44,6 +44,16 @@ object Streams {
         private set
     private lateinit var kept: File
 
+    // Debug builds can act as if YouTube cut files off, as it does on some networks.
+    @Volatile var segmentsOnly = false
+
+    suspend fun resolve(id: String, download: Boolean, high: Boolean): Stream {
+        val s = Engine.ask<Stream>("resolve", "id" to id, "download" to download, "high" to high)
+        if (!segmentsOnly || s.segments.isNotEmpty()) return s
+        Engine.call("stream_refused", "id" to id, "source" to s.source)
+        return Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
+    }
+
     // The last stream each song got, for its loudness and for telling who refused it.
     val known = ConcurrentHashMap<String, Stream>()
 
@@ -58,7 +68,7 @@ object Streams {
         val old = runCatching { json.decodeFromString(Stream.serializer(), kept.resolve("$id.json").readText()) }.getOrNull()
         if (old != null && whole(id, old)) return old.also { known[id] = it }
         val s = try {
-            Engine.ask<Stream>("resolve", "id" to id, "high" to Prefs.highQuality)
+            resolve(id, false, Prefs.highQuality)
         } catch (e: EngineError) {
             // The part heard before still plays without a connection.
             if (e.offline && old != null) old else throw e

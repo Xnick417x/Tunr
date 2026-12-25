@@ -228,7 +228,8 @@ private fun ArtistHead(a: ArtistPage, load: Load<ArtistPage>) = Box {
                 if (list == null) Playback.play(a.top.shown(), from = a.name, shuffle = true)
                 else act { Playback.playAll(Engine.ask<Collection>("playlist", "id" to list).copy(title = a.name), shuffle = true) }
             }
-            a.mix?.let { mix -> Pill(stringResource(R.string.ui_radio), glyph = Glyph.Radio) { Playback.playMix(mix, a.name) } }
+            val first = a.top.shown().firstOrNull()
+            if (a.mix != null || first != null) Pill(stringResource(R.string.ui_radio), glyph = Glyph.Radio) { if (a.mix != null) Playback.playMix(a.mix, a.name) else Playback.startRadio(first!!) }
             val channel = a.channelId
             if (channel != null && Prefs.signedIn) Pill(stringResource(if (a.subscribed) R.string.ui_subscribed else R.string.ui_subscribe)) {
                 act {
