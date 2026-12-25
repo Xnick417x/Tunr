@@ -1,0 +1,63 @@
+name: Aeri's updates
+
+# Opens an issue when Aeri changes code that Tunr is built from. It only tells, and changes nothing.
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  push:
+    branches-ignore: [main]
+    paths: [.github/workflows/aeri.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: aeri
+
+jobs:
+  look:
+    name: Look for changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OWNER: ${{ github.repository_owner }}
+      REAL: ${{ github.ref == 'refs/heads/Master' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Compare
+        run: |
+          git fetch -q --no-tags https://github.com/grapedjuice/ytm-rs main
+          theirs=$(git rev-parse FETCH_HEAD)
+          base=$(git merge-base HEAD "$theirs")
+          # The files the engine compiles, and the ones its own code follows.
+          mapfile -t files < <(grep -oE '\.\./\.\./\.\./src/[a-z_]+\.rs' android/engine/src/lib.rs | sed 's|\.\./||g' | sort -u)
+          files+=(src/backend.rs src/tv.rs src/hls.rs assets/ejs)
+          git log --no-merges --format='%h %as %s' "$base..$theirs" -- "${files[@]}" > changes.txt
+          echo "Tunr has Aeri up to $base; $(wc -l < changes.txt) newer changes touch its files:"
+          cat changes.txt
+          [ "$REAL" = true ] || { echo "Not on Master: no issue is opened."; exit 0; }
+          open=$(gh issue list --label aeri --state open --json number --jq '.[0].number // empty')
+          if [ ! -s changes.txt ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "Tunr has all of these now."
+            exit 0
+          fi
+          newest=$(head -1 changes.txt | cut -d' ' -f1)
+          told=$(gh issue list --label aeri --state all --limit 20 --json body,comments --jq '.[] | .body, .comments[].body')
+          if grep -qF "newest: $newest" <<< "$told"; then echo "Already told."; exit 0; fi
+          {
+            echo "Aeri changed code that Tunr is built from. Titles that start with Playback, Sign-in, Network or Lyrics may be fixes Tunr needs too."
+            echo
+            echo '```'
+            sed 's/ (#[0-9]*)//g; s/`//g' changes.txt | head -60
+            echo '```'
+            echo
+            echo "newest: $newest"
+          } > told.md
+          gh label create aeri --description "Aeri changed code that Tunr uses" --color 8250df 2>/dev/null || true
+          if [ -n "$open" ]; then gh issue comment "$open" --body-file told.md
+          else gh issue create --title "Aeri has updates for Tunr" --label aeri --assignee "$OWNER" --body-file told.md; fi

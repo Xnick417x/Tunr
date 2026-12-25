@@ -129,7 +129,7 @@ Tunr has no ads, no analytics and no server of its own. It talks to YouTube Musi
 
 ## Good to know
 
-- Tunr is unofficial and isn't connected to YouTube or Google. When YouTube Music changes something, playback, sign-in or lyrics can stop working until it's fixed.
+- Tunr is an unofficial app and isn't affiliated with YouTube or Google. If a change at YouTube Music breaks something, we'll fix it as quickly as we can, and Tunr will tell you when the update is ready.
 - Android Auto only lists apps from outside Google Play after you turn on **Unknown sources** in its developer settings.
 - Some songs need an account, and songs only for Premium members need YouTube Premium.
 

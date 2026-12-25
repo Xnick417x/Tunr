@@ -9,7 +9,7 @@ Tunr has no accounts of its own, no ads and no analytics, and sends nothing abou
 - **Google Translate** (`translate.googleapis.com`, `clients5.google.com`): receives lyric lines that Better Lyrics couldn't translate or romanize.
 - **SponsorBlock** (`sponsor.ajay.app`), while **Skip non-music parts** is on: receives the first four characters of a hash of the video's ID. It never sees which video is playing.
 
-- **GitHub** (`api.github.com`), while **Check for updates** is on: is asked once a day for the newest version's number. Nothing about you is sent.
+- **GitHub** (`api.github.com`, `raw.githubusercontent.com`), while **Check for updates** is on: is asked once a day for the newest version's number and for small fixes, and up to once an hour while songs don't play. The fixes are settings signed by Tunr's developer, never code. Nothing about you is sent.
 
 ## Crash reports
 

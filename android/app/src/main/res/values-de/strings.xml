@@ -62,7 +62,7 @@
     <string name="back_10">10 Sekunden zurück</string>
     <string name="ahead_30">30 Sekunden vor</string>
     <string name="check_updates">Nach Updates suchen</string>
-    <string name="check_updates_desc">Fragt GitHub einmal am Tag nach einer neueren Version. Über dich wird nichts gesendet.</string>
+    <string name="check_updates_desc">Fragt GitHub einmal am Tag nach neueren Versionen und kleinen Korrekturen. Über dich wird nichts gesendet.</string>
     <string name="update_ready">Tunr %1$s ist da</string>
     <string name="report">Melden</string>
     <string name="report_problem">Problem melden</string>

@@ -62,7 +62,7 @@
     <string name="back_10">Indietro di 10 secondi</string>
     <string name="ahead_30">Avanti di 30 secondi</string>
     <string name="check_updates">Controlla aggiornamenti</string>
-    <string name="check_updates_desc">Chiede a GitHub una volta al giorno se c\'è una nuova versione. Non viene inviato nulla su di te.</string>
+    <string name="check_updates_desc">Chiede a GitHub una volta al giorno se ci sono nuove versioni e piccole correzioni. Non viene inviato nulla su di te.</string>
     <string name="update_ready">È uscito Tunr %1$s</string>
     <string name="report">Segnala</string>
     <string name="report_problem">Segnala un problema</string>

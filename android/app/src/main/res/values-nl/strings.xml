@@ -62,7 +62,7 @@
     <string name="back_10">10 seconden terug</string>
     <string name="ahead_30">30 seconden vooruit</string>
     <string name="check_updates">Controleren op updates</string>
-    <string name="check_updates_desc">Vraagt GitHub één keer per dag of er een nieuwere versie is. Er wordt niets over jou verstuurd.</string>
+    <string name="check_updates_desc">Vraagt GitHub één keer per dag of er nieuwere versies en kleine correcties zijn. Er wordt niets over jou verstuurd.</string>
     <string name="update_ready">Tunr %1$s is uit</string>
     <string name="report">Melden</string>
     <string name="report_problem">Een probleem melden</string>

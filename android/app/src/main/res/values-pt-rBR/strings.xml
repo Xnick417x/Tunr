@@ -62,7 +62,7 @@
     <string name="back_10">Voltar 10 segundos</string>
     <string name="ahead_30">Avançar 30 segundos</string>
     <string name="check_updates">Verificar atualizações</string>
-    <string name="check_updates_desc">Pergunta ao GitHub uma vez por dia se há uma versão mais nova. Nada sobre você é enviado.</string>
+    <string name="check_updates_desc">Pergunta ao GitHub uma vez por dia se há versões mais novas e pequenas correções. Nada sobre você é enviado.</string>
     <string name="update_ready">Saiu o Tunr %1$s</string>
     <string name="report">Relatar</string>
     <string name="report_problem">Relatar um problema</string>

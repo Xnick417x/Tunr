@@ -101,6 +101,17 @@ class CoreTest {
     }
 
     @Test
+    fun `only fixes signed by Tunr are taken`() {
+        val signature = "MEYCIQCdIdaN62kgS3l3YFJfaJv36ueFnN/EXT6TbOLwfICXxQIhAJ4mRgbLOKT80TciRHgU5XWXtO5yWDJs/MDi+xq96F7+"
+        val said = """{"serial":1,"below":0,"clients":[]}"""
+        assertEquals(1, Fixes.read("$signature\n$said\n")?.serial)
+        assertEquals(null, Fixes.read("$signature\n${said.replace("1", "2")}"))
+        assertEquals(null, Fixes.read("AAAA\n$said"))
+        assertEquals(null, Fixes.read(said))
+        assertEquals(null, Fixes.read(""))
+    }
+
+    @Test
     fun `a crash report holds no addresses`() {
         val said = Crash.clean("can't load https://a.test/videoplayback?key=SECRET now, tunr://abc/ for me@mail.test")
         assertEquals("can't load [address] now, [address] for [email]", said)

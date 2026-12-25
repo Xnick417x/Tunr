@@ -4,7 +4,7 @@ use std::sync::{Mutex, OnceLock};
 use serde_json::{Value, json};
 
 use crate::backend::{ArtistReleaseLoad, ArtistReleaseSource, Collection};
-use crate::innertube::Want;
+use crate::innertube::{Client, Want};
 use crate::link::Link;
 use crate::model::Track;
 use crate::streams::Streams;
@@ -111,6 +111,17 @@ fn collection(c: &Collection, next: Option<String>) -> Value {
     })
 }
 
+// One of the app's fixes: how to introduce ourselves to YouTube's player.
+fn client(v: &Value) -> Option<Client> {
+    let s = |key: &str| opt(v, key).filter(|s| s.len() <= 300 && !s.contains(['\r', '\n']));
+    // These live as long as the app; a handful of short words, once in a while.
+    let keep = |s: &str| -> &'static str { Box::leak(s.to_owned().into_boxed_str()) };
+    Some(Client {
+        name: keep(s("name")?), id: keep(s("id")?), version: keep(s("version")?), ua: keep(s("ua")?), make: keep(s("make")?),
+        model: keep(s("model")?), os: keep(s("os")?), os_version: keep(s("os_version")?), sdk: v["sdk"].as_u64(),
+    })
+}
+
 fn target(t: Option<crate::model::Target>) -> Value {
     t.map_or(Value::Null, |t| json!({ "target": t }))
 }
@@ -119,6 +130,9 @@ impl Engine {
     fn settings(&self, args: &Value) {
         if let Some(on) = args["restricted"].as_bool() {
             self.api.set_restricted(on);
+        }
+        if let Some(given) = args["clients"].as_array() {
+            crate::innertube::swap(given.iter().filter_map(client).collect());
         }
         if let Some(on) = args["podcasts"].as_bool() {
             ytm::set_podcasts(on);
@@ -432,6 +446,17 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fixes_take_a_clients_place_or_add_one() {
+        let one = |name: &str| json!({ "name": name, "id": "1", "version": "2", "ua": "Test/1", "make": "m", "model": "m", "os": "o", "os_version": "3" });
+        let was = crate::innertube::ua();
+        crate::innertube::swap([one("VISIONOS"), one("OTHER"), json!({ "name": "HALF" })].iter().filter_map(client).collect());
+        assert_eq!(crate::innertube::ua(), "Test/1");
+        assert_eq!(crate::innertube::added().iter().map(|c| c.name).collect::<Vec<_>>(), ["OTHER"]);
+        crate::innertube::swap(Vec::new());
+        assert_eq!((crate::innertube::ua(), crate::innertube::added().len()), (was, 0));
+    }
 
     #[test]
     #[ignore = "asks YouTube Music"]

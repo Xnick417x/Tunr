@@ -62,7 +62,7 @@
     <string name="back_10">10 秒戻る</string>
     <string name="ahead_30">30 秒進む</string>
     <string name="check_updates">アップデートを確認</string>
-    <string name="check_updates_desc">新しいバージョンがあるか、1 日 1 回 GitHub に確認します。あなたに関する情報は送信されません。</string>
+    <string name="check_updates_desc">新しいバージョンや小さな修正があるか、1 日 1 回 GitHub に確認します。あなたに関する情報は送信されません。</string>
     <string name="update_ready">Tunr %1$s が公開されました</string>
     <string name="report">報告</string>
     <string name="report_problem">問題を報告</string>

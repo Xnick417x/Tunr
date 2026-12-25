@@ -62,7 +62,7 @@
     <string name="back_10">Mundur 10 detik</string>
     <string name="ahead_30">Maju 30 detik</string>
     <string name="check_updates">Periksa pembaruan</string>
-    <string name="check_updates_desc">Bertanya ke GitHub sekali sehari apakah ada versi baru. Tidak ada data tentang Anda yang dikirim.</string>
+    <string name="check_updates_desc">Bertanya ke GitHub sekali sehari apakah ada versi baru dan perbaikan kecil. Tidak ada data tentang Anda yang dikirim.</string>
     <string name="update_ready">Tunr %1$s sudah rilis</string>
     <string name="report">Laporkan</string>
     <string name="report_problem">Laporkan masalah</string>

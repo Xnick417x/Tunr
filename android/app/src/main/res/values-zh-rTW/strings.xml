@@ -62,7 +62,7 @@
     <string name="back_10">倒轉 10 秒</string>
     <string name="ahead_30">快轉 30 秒</string>
     <string name="check_updates">檢查更新</string>
-    <string name="check_updates_desc">每天向 GitHub 詢問一次是否有新版本。不會傳送任何與你有關的資訊。</string>
+    <string name="check_updates_desc">每天向 GitHub 詢問一次是否有新版本和小修正。不會傳送任何與你有關的資訊。</string>
     <string name="update_ready">Tunr %1$s 已推出</string>
     <string name="report">回報</string>
     <string name="report_problem">回報問題</string>

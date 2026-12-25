@@ -1,0 +1,82 @@
+name: YouTube Music check
+
+# Searches, opens pages, gets a song and its lyrics once a day, and opens an issue when that fails.
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  push:
+    branches-ignore: [main]
+    paths: [.github/workflows/youtube.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: youtube-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Ask YouTube Music
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OWNER: ${{ github.repository_owner }}
+      REAL: ${{ github.ref == 'refs/heads/Master' }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android/engine
+      - name: Build
+        working-directory: android/engine
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libclang-dev
+          cargo test --lib --no-run --locked
+      - name: Ask, up to three times
+        id: ask
+        working-directory: android/engine
+        run: |
+          for n in 1 2 3; do
+            [ "$n" = 1 ] || sleep 240
+            if cargo test --lib --locked answers_for_real -- --ignored --nocapture > said.txt 2>&1; then
+              cut -c1-300 said.txt
+              echo "result=fine" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::group::Try $n"; cut -c1-300 said.txt; echo "::endgroup::"
+          done
+          # YouTube turns some of GitHub's own addresses away, which says nothing about Tunr.
+          if grep -qiE 'checking this connection|not a bot|LOGIN_REQUIRED' said.txt; then
+            echo "::warning::YouTube didn't answer GitHub's servers, so this says nothing about Tunr."
+            echo "result=unknown" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=broken" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Tell
+        if: env.REAL == 'true'
+        env:
+          RESULT: ${{ steps.ask.outputs.result }}
+        run: |
+          open=$(gh issue list --label youtube --state open --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = fine ] && [ -n "$open" ]; then gh issue close "$open" --comment "The check passes again: $RUN"; fi
+          if [ "$RESULT" = broken ] && [ -z "$open" ]; then
+            {
+              echo "The daily check failed three times in a row, so something in Tunr may have stopped working: $RUN"
+              echo
+              echo '```'
+              grep -aE "panicked|^[a-z_]+: |assertion|error" -A2 android/engine/said.txt | sed 's/`//g' | cut -c1-240 | tail -20
+              echo '```'
+            } > told.md
+            gh label create youtube --description "The daily check failed" --color d1242f 2>/dev/null || true
+            gh issue create --title "The daily YouTube Music check failed" --label youtube --assignee "$OWNER" --body-file told.md
+          fi
+      - name: Result
+        if: steps.ask.outputs.result == 'broken'
+        run: exit 1

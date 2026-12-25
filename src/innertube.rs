@@ -122,6 +122,12 @@ pub async fn ios_producer_audio_stream(http: &reqwest::Client, video_id: &str, v
     pick_audio(&resp, video_id, Want::Aac, "iOS Producer")
 }
 
+/// [`audio_stream`] as one of the clients `added`.
+pub async fn audio_stream_as(http: &reqwest::Client, video_id: &str, visitor_data: &str, want: Want, client: &Client) -> anyhow::Result<Stream> {
+    let resp = player_with(http, video_id, visitor_data, client).await?;
+    pick_audio(&resp, video_id, want, client.name)
+}
+
 fn pick_audio(resp: &Value, video_id: &str, want: Want, client_label: &str) -> anyhow::Result<Stream> {
     // Opus in WebM (251) when it's wanted; AAC-LC in MP4 (140), HE-AAC (139) as fallbacks.
     let formats = resp["streamingData"]["adaptiveFormats"].as_array().map(Vec::as_slice).unwrap_or_default();
@@ -305,33 +311,63 @@ fn hls_video_variant(master: &str, height: u32) -> Option<(String, u32)> {
 
 /// A client the player is asked as, with the profile yt-dlp uses for it
 /// (`yt_dlp/extractor/youtube/_base.py`).
-struct Client {
-    name: &'static str,
+#[derive(Clone, Debug, PartialEq)]
+pub struct Client {
+    pub name: &'static str,
     /// `X-YouTube-Client-Name`.
-    id: &'static str,
-    version: &'static str,
-    ua: &'static str,
-    model: &'static str,
-    os: &'static str,
-    os_version: &'static str,
+    pub id: &'static str,
+    pub version: &'static str,
+    pub ua: &'static str,
+    pub make: &'static str,
+    pub model: &'static str,
+    pub os: &'static str,
+    pub os_version: &'static str,
+    /// Android's API level, which only its clients give.
+    pub sdk: Option<u64>,
 }
 
-const VISIONOS: Client = Client { name: "VISIONOS", id: "101", version: "1.02", ua: UA, model: "RealityDevice17,1", os: "visionOS", os_version: "26.5.23O471" };
+/// Profiles to use in place of the ones built in here, by name (the Android app's fixes).
+static SWAPPED: std::sync::RwLock<Vec<Client>> = std::sync::RwLock::new(Vec::new());
+
+pub fn swap(clients: Vec<Client>) {
+    *SWAPPED.write().unwrap() = clients;
+}
+
+/// The clients of `swap` that take no built-in one's place: more to ask for a song.
+pub fn added() -> Vec<Client> {
+    SWAPPED.read().unwrap().iter().filter(|c| ![VISIONOS.name, IOS_PRODUCER.name].contains(&c.name)).cloned().collect()
+}
+
+fn current(client: &Client) -> Client {
+    SWAPPED.read().unwrap().iter().find(|c| c.name == client.name).unwrap_or(client).clone()
+}
+
+/// The user agent the visionOS client's streams are fetched as.
+pub fn ua() -> &'static str {
+    current(&VISIONOS).ua
+}
+
+pub fn ios_producer_ua() -> &'static str {
+    current(&IOS_PRODUCER).ua
+}
+
+const VISIONOS: Client = Client { name: "VISIONOS", id: "101", version: "1.02", ua: UA, make: "Apple", model: "RealityDevice17,1", os: "visionOS", os_version: "26.5.23O471", sdk: None };
 
 /// What plays Made for Kids songs, which visionOS says aren't available (#497): direct
 /// AAC files, with no PO token or cipher.
-const IOS_PRODUCER: Client = Client { name: "IOS_PRODUCER", id: "92", version: "0.147.945", ua: IOS_PRODUCER_UA, model: "iPhone16,2", os: "iPhone", os_version: "18.3.2.22D82" };
+const IOS_PRODUCER: Client = Client { name: "IOS_PRODUCER", id: "92", version: "0.147.945", ua: IOS_PRODUCER_UA, make: "Apple", model: "iPhone16,2", os: "iPhone", os_version: "18.3.2.22D82", sdk: None };
 
 async fn player(http: &reqwest::Client, video_id: &str, visitor_data: &str) -> anyhow::Result<Value> {
     player_with(http, video_id, visitor_data, &VISIONOS).await
 }
 
 async fn player_with(http: &reqwest::Client, video_id: &str, visitor_data: &str, client: &Client) -> anyhow::Result<Value> {
-    let body = json!({
+    let client = &current(client);
+    let mut body = json!({
         "context": {"client": {
             "clientName": client.name,
             "clientVersion": client.version,
-            "deviceMake": "Apple",
+            "deviceMake": client.make,
             "deviceModel": client.model,
             "userAgent": client.ua,
             "osName": client.os,
@@ -345,6 +381,9 @@ async fn player_with(http: &reqwest::Client, video_id: &str, visitor_data: &str,
         "contentCheckOk": true,
         "racyCheckOk": true,
     });
+    if let Some(sdk) = client.sdk {
+        body["context"]["client"]["androidSdkVersion"] = sdk.into();
+    }
     let sent = http
         .post("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
         .header("User-Agent", client.ua)
