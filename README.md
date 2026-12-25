@@ -49,7 +49,7 @@
 - **Sound**: 10-band equalizer, volume leveling, speed and pitch, and skipping silence.
 - **Skips what isn't music** in music videos, using [SponsorBlock](https://sponsor.ajay.app).
 - **Sleep timer**: after 5 to 90 minutes, or at the end of the song.
-- **Home screen widget** with the playing song and its buttons, in two sizes.
+- **Two home screen widgets**, 4x2 and 2x2, with the playing song and its buttons. Both can be resized.
 - **Android Auto**: your lists, search and playback in the car. See [Good to know](#good-to-know).
 - **YouTube Music links** open in Tunr, and can be shared to it.
 - **23 languages**: most text comes from Aeri's translations. The phone app's own text was translated by AI, so corrections are welcome.

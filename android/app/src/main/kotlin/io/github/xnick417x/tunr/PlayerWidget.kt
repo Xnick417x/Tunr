@@ -35,8 +35,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-// The home screen widget: the playing song over its blurred cover, with the main buttons.
-class PlayerWidget : AppWidgetProvider() {
+// The wide home screen widget: the playing song over its blurred cover, with the main buttons.
+open class PlayerWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val wait = goAsync()
         ui.launch {
@@ -83,20 +83,23 @@ class PlayerWidget : AppWidgetProvider() {
 
         private suspend fun draw(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
-            val me = ComponentName(context, PlayerWidget::class.java)
-            if (manager.getAppWidgetIds(me).isEmpty()) return
+            val wide = ComponentName(context, PlayerWidget::class.java).takeIf { manager.getAppWidgetIds(it).isNotEmpty() }
+            val square = ComponentName(context, SquareWidget::class.java).takeIf { manager.getAppWidgetIds(it).isNotEmpty() }
+            if (wide == null && square == null) return
             val n = now()
             val art = n.track?.let { pictures(context, it) }
             fun made(layout: Int) = RemoteViews(context.packageName, layout).apply { fill(context, n, art) }
+            if (square != null) manager.updateAppWidget(square, made(R.layout.widget_square))
+            if (wide == null) return
             // The narrowest has no room for words next to the buttons.
             val narrow = made(R.layout.widget_small).apply { for (id in listOf(R.id.title, R.id.artist)) setViewVisibility(id, View.GONE) }
-            manager.updateAppWidget(me, RemoteViews(mapOf(SizeF(120f, 40f) to narrow, SizeF(230f, 40f) to made(R.layout.widget_small), SizeF(220f, 110f) to made(R.layout.widget_large))))
+            manager.updateAppWidget(wide, RemoteViews(mapOf(SizeF(120f, 40f) to narrow, SizeF(230f, 40f) to made(R.layout.widget_small), SizeF(220f, 110f) to made(R.layout.widget_large))))
         }
 
         private suspend fun pictures(context: Context, t: Track): Pair<Bitmap?, Bitmap> {
             shown?.takeIf { it.first == t.id }?.let { return it.second to it.third }
-            val from = Downloads.cover(t.id) ?: t.thumbs.at(320)
-            val got = from?.let { SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(it).size(320).allowHardware(false).build()) }
+            val from = Downloads.cover(t.id) ?: t.thumbs.at(480)
+            val got = from?.let { SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(it).size(480).allowHardware(false).build()) }
             val cover = (got as? SuccessResult)?.image?.toBitmap() ?: return null to Art.idle.backdrop
             val behind = withContext(Dispatchers.Default) { Art.of(cover).backdrop }
             shown = Triple(t.id, cover, behind)
@@ -109,6 +112,8 @@ class PlayerWidget : AppWidgetProvider() {
             setTextViewText(R.id.artist, t?.artist ?: context.getString(R.string.app_name))
             setImageViewBitmap(R.id.behind, art?.second ?: Art.idle.backdrop)
             if (art?.first != null) setImageViewBitmap(R.id.cover, art.first) else setImageViewResource(R.id.cover, R.drawable.ic_logo)
+            if (art?.first != null) setImageViewBitmap(R.id.photo, art.first)
+            setViewVisibility(R.id.photo, if (art?.first != null) View.VISIBLE else View.GONE)
             setImageViewResource(R.id.play, if (n.playing) R.drawable.ic_pause else R.drawable.ic_play)
             setContentDescription(R.id.play, context.getString(if (n.playing) R.string.ui_pause else R.string.ui_play))
             setImageViewResource(R.id.like, if (n.liked) R.drawable.ic_heart_full else R.drawable.ic_heart)
@@ -125,3 +130,6 @@ class PlayerWidget : AppWidgetProvider() {
         }
     }
 }
+
+// The small square one: the cover itself, with the buttons over its lower edge.
+class SquareWidget : PlayerWidget()

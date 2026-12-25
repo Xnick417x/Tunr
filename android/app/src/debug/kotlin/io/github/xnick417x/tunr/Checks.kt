@@ -34,6 +34,10 @@ class Checks : Activity() {
                 Prefs.updatesAt = System.currentTimeMillis()
                 finish()
             }
+            "pin" -> {
+                val kind = if (intent.getStringExtra("version") == "2") SquareWidget::class else PlayerWidget::class
+                AppWidgetManager.getInstance(this).requestPinAppWidget(ComponentName(this, kind.java), null, null)
+            }
             "page" -> page()
             else -> finish()
         }
@@ -49,9 +53,9 @@ class Checks : Activity() {
             setBackgroundColor(Color.rgb(70, 90, 120))
             setPadding((16 * dp).toInt(), (80 * dp).toInt(), 0, 0)
         }
-        for ((w, h) in listOf(330 to 150, 330 to 64, 180 to 64)) {
+        for ((w, h, kind) in listOf(Triple(330, 150, PlayerWidget::class), Triple(330, 64, PlayerWidget::class), Triple(180, 64, PlayerWidget::class), Triple(160, 170, SquareWidget::class))) {
             val id = host.allocateAppWidgetId()
-            if (!manager.bindAppWidgetIdIfAllowed(id, ComponentName(this, PlayerWidget::class.java))) Log.w("TunrCheck", "not allowed to show widgets")
+            if (!manager.bindAppWidgetIdIfAllowed(id, ComponentName(this, kind.java))) Log.w("TunrCheck", "not allowed to show widgets")
             val view = host.createView(applicationContext, id, manager.getAppWidgetInfo(id) ?: continue)
             view.setPadding(0, 0, 0, 0)
             view.updateAppWidgetSize(Bundle(), listOf(SizeF(w.toFloat(), h.toFloat())))
@@ -76,6 +80,15 @@ class Checks : Activity() {
     }
 
     private fun web(v: View): WebView? = v as? WebView ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { web(g.getChildAt(it)) } }
+
+    private var asked = false
+
+    // The launcher's question about a widget is over.
+    override fun onResume() {
+        super.onResume()
+        if (asked) finish()
+        asked = intent.getStringExtra("what") == "pin"
+    }
 
     override fun onDestroy() {
         host?.deleteHost()
