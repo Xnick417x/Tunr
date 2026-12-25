@@ -1,0 +1,8 @@
+The first release of Tunr:
+- Background playback with lock screen and headphone controls
+- Lyrics that follow the song
+- Music videos and podcasts
+- 42 themes, light and dark
+- Downloads, equalizer, speed and pitch, sleep timer
+- Two home screen widgets and Android Auto
+- 23 languages
