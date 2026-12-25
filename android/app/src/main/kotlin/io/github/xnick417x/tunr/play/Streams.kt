@@ -52,6 +52,9 @@ object Streams {
     // Debug builds can act as if YouTube cut files off, as it does on some networks.
     @Volatile var segmentsOnly = false
 
+    // Or as if it refused files past their first part, as it does on others.
+    @Volatile var cutFiles = false
+
     // And as if each part of a picture took this long to come (ms).
     @Volatile var slowPicture = 0L
 
@@ -182,6 +185,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
     private var at = 0L
     private var end = 0L
     private var left = 0L
+    private var started = false
 
     override fun open(spec: DataSpec): Long {
         this.spec = spec
@@ -192,7 +196,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
             end = if (spec.length == C.LENGTH_UNSET.toLong()) stream.size else minOf(stream.size, at + spec.length)
             left = 0
             if (at < end) next()
-            transferStarted(spec)
+            begun(spec)
             return end - at
         }
         val url = if (stream.segments.isEmpty()) stream.url!! else stream.segments[spec.uri.lastPathSegment!!.substringBefore('.').toInt()][1].content
@@ -205,12 +209,18 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
             else -> Long.MAX_VALUE
         }
         end = -1
-        transferStarted(spec)
+        begun(spec)
         return if (left == Long.MAX_VALUE) C.LENGTH_UNSET.toLong() else left
+    }
+
+    private fun begun(spec: DataSpec) {
+        started = true
+        transferStarted(spec)
     }
 
     private fun next() {
         val to = minOf(end, at + CHUNK)
+        if (Streams.cutFiles && stream.source == "file" && at >= CHUNK) throw Refused(403)
         if (stream.source == "video" && Streams.slowPicture > 0) Thread.sleep(Streams.slowPicture)
         get("${stream.url}&range=$at-${to - 1}", null)
         left = to - at
@@ -253,8 +263,10 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
         response?.close()
         response = null
         body = null
-        if (spec != null) {
-            spec = null
+        spec = null
+        // A refused one never started, and saying it ended would hide the refusal.
+        if (started) {
+            started = false
             transferEnded()
         }
     }

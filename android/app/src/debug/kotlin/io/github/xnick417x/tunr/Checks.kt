@@ -44,6 +44,10 @@ class Checks : Activity() {
                 AppWidgetManager.getInstance(this).requestPinAppWidget(ComponentName(this, kind.java), null, null)
             }
             "page" -> page()
+            "cut" -> {
+                Streams.cutFiles = intent.getStringExtra("version") == "1"
+                finish()
+            }
             "slow" -> {
                 Streams.slowPicture = intent.getStringExtra("version")?.toLongOrNull() ?: 0
                 finish()

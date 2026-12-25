@@ -1,5 +1,6 @@
 - Songs and videos that need an account play when you're signed in, without Premium
 - Music videos keep up with the song on slow connections
+- Fixed: songs could be skipped after jumping ahead on some networks
 - Bass boost, next to speed and pitch
 - More songs have lyrics that follow along
 - More ways to get a song when YouTube changes something, and small fixes without a new version
