@@ -42,6 +42,8 @@ mod sponsorblock;
 mod themes_site;
 #[path = "shim/turnstile.rs"]
 mod turnstile;
+#[path = "../../../src/tv.rs"]
+mod tv;
 #[path = "../../../src/vault.rs"]
 mod plain_vault;
 #[path = "shim/vault.rs"]

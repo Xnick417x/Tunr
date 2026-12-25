@@ -8,11 +8,16 @@ use serde_json::{Value, json};
 use crate::innertube::{self, Stream, Want};
 use crate::jsc::{Script, Solver};
 use crate::proxy::Over;
+use crate::tv;
 use crate::webmusic::{self, Session};
 use crate::ytmapi::Api;
 
 // How long a source that refused a song is passed over for it.
 const PASS_OVER: Duration = Duration::from_secs(30 * 60);
+// Its player script is prepared within this too, a few seconds for each new version.
+const TV_LIMIT: Duration = Duration::from_secs(30);
+// The longest a song is waited for that YouTube holds back.
+const MAX_HOLD: f64 = 45.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Source {
@@ -20,6 +25,8 @@ pub enum Source {
     Hls,
     File,
     Kids,
+    // YouTube's TV app, signed in.
+    Tv,
     // A client the app's fixes added.
     Added,
 }
@@ -31,12 +38,13 @@ impl Source {
             Source::Hls => "hls",
             Source::File => "file",
             Source::Kids => "kids",
+            Source::Tv => "tv",
             Source::Added => "added",
         }
     }
 
     fn from_key(key: &str) -> Option<Self> {
-        [Source::Premium, Source::Hls, Source::File, Source::Kids, Source::Added].into_iter().find(|s| s.key() == key)
+        [Source::Premium, Source::Hls, Source::File, Source::Kids, Source::Tv, Source::Added].into_iter().find(|s| s.key() == key)
     }
 }
 
@@ -48,11 +56,12 @@ pub struct Streams {
     prefer_hls: AtomicBool,
     // The account asked about, and whether it has Premium.
     premium: tokio::sync::Mutex<Option<(u64, bool, Instant)>>,
+    tv: Mutex<tv::Record>,
 }
 
 impl Streams {
     pub fn new(dir: &std::path::Path) -> Self {
-        Self { solver: Solver::new(dir), refused: Default::default(), files: Default::default(), prefer_hls: Default::default(), premium: Default::default() }
+        Self { solver: Solver::new(dir), refused: Default::default(), files: Default::default(), prefer_hls: Default::default(), premium: Default::default(), tv: Default::default() }
     }
 
     // The player told us googlevideo turned this source down for the song.
@@ -93,9 +102,9 @@ impl Streams {
     // Prepares the solver ahead of the first song, when the account can use it.
     pub async fn warm(&self, api: &Api) {
         let Some(session) = api.account() else { return };
-        if !self.solver.ready(Script::Web)
-            && self.is_premium(api, &session).await
-            && let Err(e) = self.solver.warm(&crate::proxy::http(), Script::Web).await
+        let script = if self.is_premium(api, &session).await { Script::Web } else { Script::Tv };
+        if !self.solver.ready(script)
+            && let Err(e) = self.solver.warm(&crate::proxy::http(), script).await
         {
             log::warn!("solver warm-up failed: {e:#}");
         }
@@ -169,18 +178,14 @@ impl Streams {
                         anyhow::ensure!(!bot_check(&e), "YouTube is checking this connection. Sign in, or try another network.");
                         anyhow::bail!("Sign in to play this song");
                     };
-                    if let Some(e) = signed_in_error {
-                        return Err(e);
-                    }
-                    return s.audio_stream(&http, &self.solver, id, want).await.map(signed_in);
+                    return self.account(api, s, id, want, signed_in_error).await;
                 }
                 Err(e) if !not_available(&e) => return Err(e),
                 Err(e) => {
                     if let Some(s) = &session
-                        && signed_in_error.is_none()
-                        && let Ok(audio) = s.audio_stream(&http, &self.solver, id, want).await
+                        && let Ok(v) = self.account(api, s, id, want, signed_in_error).await
                     {
-                        return Ok(signed_in(audio));
+                        return Ok(v);
                     }
                     let vd = api.visitor_data(false).await?;
                     return match innertube::ios_producer_audio_stream(&http, id, &vd).await {
@@ -196,6 +201,55 @@ impl Streams {
         anyhow::ensure!(!self.passed_over(id, Source::Kids), "YouTube refused this song's stream. Try again later.");
         let vd = api.visitor_data(false).await?;
         Ok(file(innertube::ios_producer_audio_stream(&http, id, &vd).await?, innertube::ios_producer_ua(), Source::Kids))
+    }
+
+    // A song only an account gets. The web player's streams need Premium, the TV app's don't.
+    async fn account(&self, api: &Api, s: &Session, id: &str, want: Want, web_error: Option<anyhow::Error>) -> anyhow::Result<Value> {
+        let web_first = web_error.is_none() && self.is_premium(api, s).await;
+        let web_failed = web_error.is_some();
+        let mut last = web_error;
+        for source in if web_first { [Source::Premium, Source::Tv] } else { [Source::Tv, Source::Premium] } {
+            if self.passed_over(id, source) || (source == Source::Premium && web_failed) {
+                continue;
+            }
+            let got = match source {
+                Source::Tv => self.tv(api, s, id, want).await,
+                _ => s.audio_stream(&crate::proxy::http(), &self.solver, id, want).await.map(signed_in),
+            };
+            match got {
+                Ok(v) => return Ok(v),
+                Err(e) => {
+                    log::warn!("{id}: {source:?} failed ({e:#})");
+                    last = Some(e);
+                }
+            }
+        }
+        Err(last.unwrap_or_else(|| anyhow::anyhow!("YouTube refused this song's stream. Try again later.")))
+    }
+
+    async fn tv(&self, api: &Api, s: &Session, id: &str, want: Want) -> anyhow::Result<Value> {
+        anyhow::ensure!(!self.tv.lock().unwrap().resting(Instant::now()), "turned away too often, asked again later");
+        let asked = Instant::now();
+        let ask = async {
+            let http = crate::proxy::http();
+            let player = self.solver.player(&http, Script::Tv).await?;
+            let visitor = match &s.visitor_data {
+                Some(v) => v.clone(),
+                None => api.visitor_data(false).await?,
+            };
+            tv::audio_stream(&http, s, &visitor, &self.solver, &player, id, want).await
+        };
+        let found = tokio::time::timeout(TV_LIMIT, ask).await.unwrap_or_else(|_| Err(tv::TimedOut(TV_LIMIT).into()));
+        match &found {
+            Ok(_) => self.tv.lock().unwrap().worked(asked),
+            Err(e) if tv::turned_away(e) => self.tv.lock().unwrap().refused(false, Instant::now()),
+            Err(_) => {}
+        }
+        let found = found?;
+        let hold = hold(found.available_at, crate::unix_ms() as f64 / 1000.0)?;
+        let mut v = file(found.stream, found.user_agent, Source::Tv);
+        v["wait_ms"] = json!(hold);
+        Ok(v)
     }
 
     // Some networks cut file streams off after 1 MiB, so that is asked for first.
@@ -246,6 +300,13 @@ fn file(s: Stream, ua: &str, source: Source) -> Value {
         "source": source.key(), "url": s.url, "size": s.size, "duration_ms": s.duration_ms, "loudness_db": s.loudness_db,
         "opus": s.opus, "itag": s.itag, "bitrate": s.bitrate, "user_agent": ua,
     })
+}
+
+// How long until a stream may be fetched (ms): the app waits, so a skipped song stops it.
+fn hold(available_at: Option<f64>, now: f64) -> anyhow::Result<u64> {
+    let secs = available_at.map_or(0.0, |at| (at - now).max(0.0));
+    anyhow::ensure!(secs <= MAX_HOLD, "YouTube holds this song back for {secs:.0} s");
+    Ok((secs * 1000.0) as u64)
 }
 
 fn signed_in(audio: webmusic::Audio) -> Value {
@@ -311,5 +372,25 @@ fn ipv6_may_help(e: &anyhow::Error) -> bool {
         Some(Over::V4) => connection_refused(e) || not_available(e),
         Some(Over::Unknown) => connection_refused(e),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_held_back_song_is_waited_for_but_not_forever() {
+        assert_eq!(hold(None, 100.0).unwrap(), 0);
+        assert_eq!(hold(Some(90.0), 100.0).unwrap(), 0);
+        assert_eq!(hold(Some(105.5), 100.0).unwrap(), 5500);
+        assert!(hold(Some(146.0), 100.0).is_err());
+    }
+
+    #[test]
+    fn every_source_is_known_by_its_key() {
+        for s in [Source::Premium, Source::Hls, Source::File, Source::Kids, Source::Tv, Source::Added] {
+            assert_eq!(Source::from_key(s.key()), Some(s));
+        }
     }
 }
