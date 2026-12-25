@@ -1,0 +1,1 @@
+-keep class io.github.xnick417x.aeri.engine.** { *; }

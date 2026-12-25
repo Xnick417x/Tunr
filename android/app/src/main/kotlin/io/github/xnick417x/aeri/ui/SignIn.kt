@@ -1,0 +1,73 @@
+package io.github.xnick417x.aeri.ui
+
+import android.annotation.SuppressLint
+import android.webkit.CookieManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.viewinterop.AndroidView
+import io.github.xnick417x.aeri.R
+import io.github.xnick417x.aeri.engine.EngineError
+import kotlinx.coroutines.launch
+
+private const val START = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
+
+// Google's own page; only the session it ends with is kept, on this phone.
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun SignInScreen() {
+    var working by remember { mutableStateOf(false) }
+    var web by remember { mutableStateOf<WebView?>(null) }
+    val done = stringResource(R.string.signed_in)
+    fun look(url: String?) {
+        if (working || url?.startsWith("https://music.youtube.com") != true) return
+        val cookie = CookieManager.getInstance().getCookie("https://music.youtube.com") ?: return
+        if ("SAPISID=" !in cookie) return
+        working = true
+        ui.launch {
+            try {
+                Session.signIn(cookie)
+                Toasts.show(done)
+                if (Nav.page == Page.SignIn) Nav.back()
+            } catch (e: EngineError) {
+                Toasts.show(e)
+                working = false
+            }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { web?.destroy() } }
+    androidx.activity.compose.BackHandler(!working && web?.canGoBack() == true) { web?.goBack() }
+    Column(Modifier.fillMaxSize().padding(LocalRoom.current).imePadding()) {
+        TopLine(stringResource(R.string.login_youtube))
+        Box(Modifier.weight(1f)) {
+            AndroidView({ context ->
+                WebView(context).apply {
+                    web = this
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    // Google turns away pages that say they're inside an app.
+                    settings.userAgentString = settings.userAgentString.replace("; wv", "").replace(Regex(" Version/\\S+"), "")
+                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView, url: String) = look(url)
+                    }
+                    loadUrl(START)
+                }
+            }, Modifier.fillMaxSize())
+            if (working) Box(Modifier.fillMaxSize(), Alignment.Center) { Spinner() }
+        }
+    }
+}

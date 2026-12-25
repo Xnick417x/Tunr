@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Aeri</string>
+    <string name="nav_home">Home</string>
+    <string name="search">Search</string>
+    <string name="all">All</string>
+    <string name="plays">%1$s plays</string>
+    <string name="subscribers">%1$s subscribers</string>
+    <string name="monthly_audience">%1$s monthly audience</string>
+    <string name="cant_play">Can\'t play %1$s</string>
+    <string name="download_failed">The download didn\'t finish</string>
+    <string name="remove_download">Remove download</string>
+    <string name="remove_downloads">Remove the downloads of %1$s from this phone?</string>
+    <string name="no_likes">Songs you like show up here</string>
+    <string name="no_history">Songs you play show up here</string>
+    <string name="no_downloads">Songs you download show up here and play without a connection</string>
+    <string name="clear">Clear</string>
+    <string name="clear_history">Clear history</string>
+    <string name="clear_history_ask">Clear the songs played on this phone?</string>
+    <string name="remove_from_history">Remove from history</string>
+    <string name="added_to_queue">Added to queue</string>
+    <string name="plays_next">Plays next</string>
+    <string name="added_to_playlist">Added to %1$s</string>
+    <string name="already_in_playlist">Already in %1$s</string>
+    <string name="add_anyway">Add anyway</string>
+    <string name="delete_playlist">Delete %1$s? This can\'t be undone.</string>
+    <string name="description">Description</string>
+    <string name="pitch">Pitch</string>
+    <string name="speed_desc">Play songs faster or slower, or in another key</string>
+    <string name="skip_silence">Skip silence</string>
+    <string name="skip_silence_desc">Jump over quiet stretches in songs</string>
+    <string name="volume_leveling">Volume leveling</string>
+    <string name="level_off">Off</string>
+    <string name="level_quiet">Quiet</string>
+    <string name="level_normal">Normal</string>
+    <string name="level_loud">Loud</string>
+    <string name="lyrics_size">Lyrics size</string>
+    <string name="show_translation">Show translations</string>
+    <string name="show_romanization">Show romanization</string>
+    <string name="keep_screen_on">Keep the screen on with lyrics</string>
+    <string name="moving_background">Moving background</string>
+    <string name="moving_background_desc">The cover\'s colors drift slowly behind the player</string>
+    <string name="stop_with_app">Stop when the app is closed</string>
+    <string name="stop_with_app_desc">Pause when Aeri is swiped away from recent apps</string>
+    <string name="download_mobile">Download over mobile data</string>
+    <string name="cache_limit">Space for played songs</string>
+    <string name="cache_limit_desc">Songs you\'ve played load at once and use no data. Applies from the next start.</string>
+    <string name="clear_cache">Clear cache</string>
+    <string name="switch_channel">Switch channel</string>
+    <string name="report_plays">Keep YouTube Music history</string>
+    <string name="report_plays_desc">Songs you play count toward your history and recommendations</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_ask">Sign out of YouTube Music on this phone?</string>
+    <string name="signed_in">Signed in</string>
+    <string name="about_app">A fast YouTube Music client. Free software under the GPL-3.0.</string>
+</resources>

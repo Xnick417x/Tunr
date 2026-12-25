@@ -1,0 +1,82 @@
+package io.github.xnick417x.aeri.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
+
+enum class Loudness(val offset: Float) { Off(0f), Quiet(-5f), Normal(0f), Loud(3f) }
+
+// Settings as Compose state, written through to the phone at once.
+object Prefs {
+    private lateinit var sp: SharedPreferences
+
+    fun init(context: Context) {
+        sp = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    }
+
+    var signedIn by pref(false)
+    var accountName by pref("")
+    var accountPhoto by pref("")
+    var premium by pref(false)
+
+    var autoplay by pref(true)
+    var highQuality by pref(true)
+    var skipSilence by pref(false)
+    var skipNonMusic by pref(true)
+    var hideExplicit by pref(false)
+    var hideVideos by pref(false)
+    var reportPlays by pref(true)
+    var loudness by pref(Loudness.Normal.name)
+    var speed by pref(1f)
+    var pitch by pref(0f)
+    var repeat by pref(0)
+    var shuffle by pref(false)
+    var stopWithApp by pref(false)
+
+    var eqOn by pref(false)
+    var eq by pref(List(10) { "0" }.joinToString(","))
+
+    var movingBackground by pref(true)
+    var translate by pref(true)
+    var romanize by pref(true)
+    var lyricSize by pref(1f)
+    var keepScreenOn by pref(true)
+
+    var cacheMb by pref(1024)
+    var downloadMobile by pref(true)
+    var chartCountry by pref("ZZ")
+
+    val gains get() = eq.split(',').map { it.toFloatOrNull() ?: 0f }.let { g -> FloatArray(10) { g.getOrElse(it) { 0f } } }
+    val loudnessMode get() = Loudness.entries.find { it.name == loudness } ?: Loudness.Normal
+
+    private fun <T : Any> pref(default: T) = object : ReadWriteProperty<Prefs, T> {
+        private var loaded = false
+        private var state by mutableStateOf(default)
+
+        @Suppress("UNCHECKED_CAST")
+        override fun getValue(thisRef: Prefs, property: KProperty<*>): T {
+            if (!loaded) {
+                loaded = true
+                (sp.all[property.name] as? T)?.let { if (it != state) state = it }
+            }
+            return state
+        }
+
+        override fun setValue(thisRef: Prefs, property: KProperty<*>, value: T) {
+            loaded = true
+            state = value
+            sp.edit().apply {
+                when (value) {
+                    is Boolean -> putBoolean(property.name, value)
+                    is Int -> putInt(property.name, value)
+                    is Float -> putFloat(property.name, value)
+                    else -> putString(property.name, value.toString())
+                }
+            }.apply()
+        }
+    }
+}
