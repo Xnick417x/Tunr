@@ -1,52 +1,27 @@
-# Translating Aeri
+# Translating Tunr
 
-Thanks for helping! The app's own text (its buttons, menus, settings and notices) lives in `locales/`, one folder per language. English, in `locales/en-US/`, is the source.
+Tunr's text comes from two places.
 
-The desktop interface has catalogs for Settings, navigation, playback, dialogs, comments,
-Listen together, Spotify transfer, and other app messages.
+## Text shared with Aeri
 
-## How to translate
+Most of it, in 23 languages, is written by the translators of [Aeri](https://github.com/grapedjuice/ytm-rs), in `locales/`. Please send corrections to these [to Aeri](https://github.com/grapedjuice/ytm-rs/blob/main/TRANSLATING.md). Both apps then get them.
 
-1. Copy `locales/en-US/` to a folder named after your language, for example `locales/pt-BR/`, `locales/es-ES/` or `locales/id-ID/`. If the folder is already there, open it.
-2. In `app.ftl`, set `language-name` to your language's name in itself (`Português`, `Español`, `Bahasa Indonesia`).
-3. Translate the text after each `=`. Leave the id before it (`settings-keep-on-top`) as it is.
-4. Open a pull request. One file at a time is fine.
+After a change in `locales/`, this puts it into the app:
 
-A browser-based way to translate, with no Git needed, is coming.
-
-## What the files look like
-
-```
-settings-keep-on-top = Keep on top
-settings-keep-on-top-desc = The mini player stays above other windows.
-
-likes-removed = { $count ->
-    [one] Removed { $count } like
-   *[other] Removed { $count } likes
-}
+```sh
+python3 android/strings.py
 ```
 
-- Lines starting with `#` are notes for you; they don't need translating.
-- `{ $count }`, `{ $name }` and the like are filled in by the app. Keep them as they are; you can move them anywhere in the sentence.
-- Lines with `[one]` and `*[other]` pick a wording by number. Give the forms your language uses: Indonesian needs only `*[other]`; Arabic uses `[zero]`, `[one]`, `[two]`, `[few]`, `[many]` and `*[other]`. Keep the `*` on the last one. The [Fluent guide](https://projectfluent.org/fluent/guide/selectors.html) has more.
-- Anything you haven't translated yet shows in English, so a partly done language still works.
+It writes the `shared.xml` files, so don't edit those by hand.
 
-## Tips
+## Text only Tunr has
 
-- Keep it short. Buttons and row titles have limited room, so a shorter word that means the same thing is better.
-- Use the words your language's other apps use for things like "queue", "playlist" and "shuffle".
-- Song titles, artist names and YouTube Music's shelves ("Quick picks") come from YouTube Music, not the app, so you won't find them here.
+This is in `android/app/src/main/res/values/strings.xml`, and is only in English so far. To translate it:
 
-## Trying your translation
+1. Copy the file into the folder of your language, such as `values-de/strings.xml` or `values-pt-rBR/strings.xml`.
+2. Remove the lines marked `translatable="false"`, and translate the text between the tags.
+3. Keep `%1$s` and `%2$s` as they are. The app fills them in, and you can move them within the sentence.
+4. Write an apostrophe as `\'`.
+5. Open a pull request. A file with only some of the lines is fine: the rest shows in English.
 
-You need [Rust](https://rustup.rs) to build the app from source:
-
-```
-cargo run
-```
-
-Then pick your language in **Settings › General › Language** and restart. `LANGUAGES` in `src/i18n.rs` sets the order in both the interface and lyrics language pickers. Each entry pairs a catalog locale with the lyrics translation service's language code.
-
-`cargo test i18n` checks that every file reads correctly.
-
-To check the app has room for longer text, start it with `YTM_PSEUDO_LOCALE=1`: every translated message shows stretched and bracketed, like `[Ķééƥ ŏñ ţŏƥ ~~~~]`. Text still in plain English isn't translatable yet; text cut off has too little room. Both are worth an issue.
+Keep it short, because phones have little room. Song titles and names of shelves, such as "Quick picks", come from YouTube Music.

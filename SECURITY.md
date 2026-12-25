@@ -1,18 +1,13 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Supported versions
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.3.x   | :white_check_mark: |
-| < 0.3   | :x:                |
+Tunr has no release yet. Fixes go into the newest code.
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-Please don't report security vulnerabilities through public GitHub issues, discussions or pull requests.
+Please don't describe a security problem in a public issue. Report it through GitHub's [private vulnerability reporting](https://github.com/Xnick417x/ytm-rs/security/advisories/new).
 
-Instead, report them through GitHub's [private vulnerability reporting](https://github.com/grapedjuice/ytm-rs/security/advisories/new). You can find out more about the process [here](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability).
+If the problem is in the code Tunr shares with [Aeri](https://github.com/grapedjuice/ytm-rs), the folders outside `android/`, please [tell Aeri](https://github.com/grapedjuice/ytm-rs/security/advisories/new) too.
 
-You should get a reply within 7 days. If the vulnerability is accepted, a fix will be released and a security advisory published, crediting you unless you ask not to be. If it's declined, you'll be told why.
-
-Please don't disclose the vulnerability publicly until a fix has been released.
+Never include your YouTube Music cookies or password in a report.
