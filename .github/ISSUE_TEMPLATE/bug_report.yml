@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. Please [search the open issues](https://github.com/Xnick417x/ytm-rs/issues) first, and make the title say what goes wrong ("Songs stop when the screen turns off", not "Playback broken"). Issues are public, so leave out your email address, password and cookies.
+        Thanks for reporting. Please [search the open issues](https://github.com/Xnick417x/Tunr/issues) first, and make the title say what goes wrong ("Songs stop when the screen turns off", not "Playback broken"). Issues are public, so leave out your email address, password and cookies.
   - type: textarea
     id: what
     attributes:

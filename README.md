@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Xnick417x/ytm-rs/actions/workflows/android-engine.yml"><img src="https://github.com/Xnick417x/ytm-rs/actions/workflows/android-engine.yml/badge.svg" alt="Android engine build" /></a>
+  <a href="https://github.com/Xnick417x/Tunr/actions/workflows/android-engine.yml"><img src="https://github.com/Xnick417x/Tunr/actions/workflows/android-engine.yml/badge.svg" alt="Android checks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="GPL-3.0 licensed" /></a>
   <img src="https://img.shields.io/badge/Android-12%2B%20(API%2031%2B)-3DDC84?logo=android&logoColor=white" alt="Android 12 or newer" />
   <img src="https://img.shields.io/badge/engine-Rust-B7410E?logo=rust&logoColor=white" alt="Rust engine" />
@@ -98,7 +98,7 @@ Tunr has two parts: a Rust engine and a Kotlin app.
    cargo ndk -t arm64-v8a -P 31 -o ../app/src/main/jniLibs build --release --locked
    ```
 
-   GitHub builds it too: every run of the [Android engine](https://github.com/Xnick417x/ytm-rs/actions/workflows/android-engine.yml) workflow has the finished library attached. Put it in `android/app/src/main/jniLibs/arm64-v8a/`.
+   GitHub builds it too: every run of the [Android](https://github.com/Xnick417x/Tunr/actions/workflows/android-engine.yml) workflow has the finished library attached. Put it in `android/app/src/main/jniLibs/arm64-v8a/`.
 
 2. **App.** Needs JDK 17 or newer and the Android SDK:
 

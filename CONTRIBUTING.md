@@ -4,7 +4,7 @@ Bug reports, ideas, fixes and translations are all welcome.
 
 ## Bugs and ideas
 
-[Open an issue](https://github.com/Xnick417x/ytm-rs/issues/new/choose) with the bug report or feature request form. Search the open ones first: yours may be there already.
+[Open an issue](https://github.com/Xnick417x/Tunr/issues/new/choose) with the bug report or feature request form. Search the open ones first: yours may be there already.
 
 Tunr is based on [Aeri](https://github.com/grapedjuice/ytm-rs), a desktop app. Problems with the Android app belong here. Problems with Aeri on a computer belong [in Aeri's repository](https://github.com/grapedjuice/ytm-rs/issues).
 
@@ -21,8 +21,8 @@ For anything large, open an issue before you start.
 
 See [Building from source](README.md#building-from-source). Then:
 
-- For the app, `./gradlew assembleDebug testDebugUnitTest` in `android/` has to pass.
-- For the engine, `cargo ndk -t arm64-v8a -P 31 clippy --release --locked -- -D warnings` in `android/engine/` has to pass, as it does on GitHub.
+- For the app, `./gradlew assembleDebug lintDebug testDebugUnitTest` in `android/` has to pass.
+- For the engine, `cargo ndk -t arm64-v8a -P 31 clippy --release --locked -- -D warnings` in `android/engine/` has to pass, and so does `cargo test --locked`. GitHub checks all of this on every pull request.
 - Run the app on a phone and try what you changed. Say in the pull request what you tried.
 
 ## Writing the change
