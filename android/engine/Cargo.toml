@@ -1,0 +1,52 @@
+[package]
+name = "aeri-android"
+version = "0.5.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+# On its own, so the desktop app's lock file and build stay as they are.
+[workspace]
+
+[lib]
+name = "aeri_android"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anyhow = "1.0.104"
+base64 = "0.22.1"
+crossbeam-channel = "0.5.17"
+directories = "6.0.0"
+egui = { path = "egui" }
+flate2 = { version = "1.1.10", default-features = false, features = ["zlib-rs"] }
+fluent-templates = "0.15.1"
+futures-util = { version = "0.3.34", default-features = false, features = ["std", "sink"] }
+jni = "0.21.1"
+libc = "0.2"
+log = { version = "0.4.34", features = ["release_max_level_info"] }
+localzone = "0.3.1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "gzip", "json", "socks"] }
+roxmltree = "0.21.1"
+rquickjs = { version = "0.15.0", features = ["bindgen"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+sha1 = "0.10.7"
+sha2 = "0.10.9"
+sys-locale = "0.3.2"
+tokio = { version = "1.53.2", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+unicode-normalization = "0.1.26"
+url = "2.5.8"
+uuid = { version = "1.27", features = ["v4"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = { version = "0.15", default-features = false }
+
+[dev-dependencies]
+tokio = { version = "1.53.2", features = ["test-util"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "unwind"

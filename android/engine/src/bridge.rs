@@ -1,0 +1,62 @@
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::OnceLock;
+
+use jni::objects::{GlobalRef, JClass, JObject, JString};
+use jni::sys::jstring;
+use jni::{JNIEnv, JavaVM};
+use serde_json::{Value, json};
+
+static HOST: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
+
+// Asks the app to run the lyrics check page; blocks until it has a token.
+pub fn turnstile() -> anyhow::Result<String> {
+    let (vm, host) = HOST.get().ok_or_else(|| anyhow::anyhow!("the app isn't ready"))?;
+    let mut env = vm.attach_current_thread()?;
+    let token = env.call_method(host, "turnstile", "()Ljava/lang/String;", &[]).and_then(|v| v.l());
+    if env.exception_check()? {
+        env.exception_clear()?;
+        anyhow::bail!("the lyrics check failed");
+    }
+    let token = token?;
+    anyhow::ensure!(!token.is_null(), "the lyrics check gave no token");
+    Ok(env.get_string(&JString::from(token))?.into())
+}
+
+fn text(env: &mut JNIEnv, s: &JString) -> String {
+    env.get_string(s).map(Into::into).unwrap_or_default()
+}
+
+fn answer(env: &mut JNIEnv, v: Value) -> jstring {
+    env.new_string(v.to_string()).map_or(std::ptr::null_mut(), |s| s.into_raw())
+}
+
+// A panic in a parser fails its own request, not the app.
+fn guarded(f: impl FnOnce() -> anyhow::Result<Value>) -> Value {
+    match catch_unwind(AssertUnwindSafe(f)) {
+        Ok(Ok(v)) => json!({ "ok": v }),
+        Ok(Err(e)) => {
+            log::warn!("{e:#}");
+            json!({ "error": crate::api::told(&e), "kind": crate::api::kind(&e) })
+        }
+        Err(_) => json!({ "error": "Something went wrong reading YouTube Music's answer", "kind": "panic" }),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_xnick417x_aeri_engine_Native_start<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, host: JObject<'a>, args: JString<'a>) -> jstring {
+    #[cfg(target_os = "android")]
+    android_logger::init_once(android_logger::Config::default().with_max_level(log::LevelFilter::Info).with_tag("AeriEngine"));
+    if let (Ok(vm), Ok(host)) = (env.get_java_vm(), env.new_global_ref(host)) {
+        let _ = HOST.set((vm, host));
+    }
+    let args = text(&mut env, &args);
+    let v = guarded(|| crate::api::start(&serde_json::from_str(&args)?));
+    answer(&mut env, v)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_xnick417x_aeri_engine_Native_call<'a>(mut env: JNIEnv<'a>, _: JClass<'a>, method: JString<'a>, args: JString<'a>) -> jstring {
+    let (method, args) = (text(&mut env, &method), text(&mut env, &args));
+    let v = guarded(|| crate::api::call(&method, &serde_json::from_str(&args)?));
+    answer(&mut env, v)
+}

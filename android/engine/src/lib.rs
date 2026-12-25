@@ -1,0 +1,62 @@
+// The desktop app's own sources, compiled for Android without its interface.
+#![allow(dead_code, clippy::all)]
+
+#[macro_use]
+#[path = "../../../src/i18n.rs"]
+mod i18n;
+#[path = "shim/audio_cache.rs"]
+mod audio_cache;
+#[path = "shim/backend.rs"]
+mod backend;
+#[path = "../../../src/cache.rs"]
+mod cache;
+#[path = "../../../src/covers.rs"]
+mod covers;
+#[path = "shim/deeplink.rs"]
+mod deeplink;
+#[path = "shim/elsewhere.rs"]
+mod elsewhere;
+#[path = "shim/hls.rs"]
+mod hls;
+#[path = "../../../src/innertube.rs"]
+mod innertube;
+#[path = "../../../src/jsc.rs"]
+mod jsc;
+#[path = "../../../src/link.rs"]
+mod link;
+#[path = "../../../src/locale.rs"]
+mod locale;
+#[path = "../../../src/lyrics.rs"]
+mod lyrics;
+#[path = "../../../src/lyrics_cache.rs"]
+mod lyrics_cache;
+#[path = "../../../src/model.rs"]
+mod model;
+#[path = "../../../src/proxy.rs"]
+mod proxy;
+#[path = "../../../src/sponsorblock.rs"]
+mod sponsorblock;
+#[path = "shim/themes_site.rs"]
+mod themes_site;
+#[path = "shim/turnstile.rs"]
+mod turnstile;
+#[path = "../../../src/vault.rs"]
+mod vault;
+#[path = "../../../src/webmusic.rs"]
+mod webmusic;
+#[path = "../../../src/ytm.rs"]
+mod ytm;
+#[path = "../../../src/ytmapi.rs"]
+mod ytmapi;
+
+mod api;
+mod bridge;
+mod streams;
+
+pub fn unix_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+pub fn unix_secs() -> u64 {
+    unix_ms() / 1000
+}
