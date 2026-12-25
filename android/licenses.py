@@ -2,7 +2,7 @@
 # Lists the open-source software in the app with its license texts, for the credits screen.
 import hashlib, json, pathlib, subprocess, sys, urllib.request
 
-here = pathlib.Path(__file__).parent
+here = pathlib.Path(__file__).resolve().parent
 fonts = here.parent / "assets/fonts"
 texts, items = [], []
 seen = {}
