@@ -404,7 +404,7 @@ object Playback {
         val mode = Prefs.loudnessMode
         val loud = track?.let { Streams.known[it.id]?.loudness }
         val gain = if (mode == io.github.xnick417x.tunr.data.Loudness.Off || loud == null) 0f else (mode.offset - loud).coerceAtMost(6f)
-        sound.set(gain, Prefs.gains.takeIf { Prefs.eqOn })
+        sound.set(gain, Prefs.gains.takeIf { Prefs.eqOn }, Prefs.bass)
     }
 
     fun sleep(minutes: Int) {

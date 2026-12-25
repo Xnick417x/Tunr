@@ -84,6 +84,7 @@ import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 // Holds the open sheet, sliding it in and out over a dimmed page.
 @Composable
@@ -470,6 +471,18 @@ fun SpeedSheet() = Sheet(stringResource(R.string.settings_speed)) {
             T("%+.0f".format(Prefs.pitch), weight = FontWeight.SemiBold)
         }
         Slider(Prefs.pitch, -12f..12f, stringResource(R.string.pitch), step = 1f) { Playback.setSpeed(Prefs.speed, it) }
-        Pill(stringResource(R.string.ui_back_normal), Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally), small = true) { Playback.setSpeed(1f, 0f) }
+        fun bass(percent: Int) {
+            Prefs.bass = percent
+            Playback.applySound()
+        }
+        Row(Modifier.padding(top = 10.dp)) {
+            T(stringResource(R.string.settings_eq_bass_boost), Modifier.weight(1f), color = Ink.dim)
+            T("+${Prefs.bass}%", weight = FontWeight.SemiBold)
+        }
+        Slider(Prefs.bass.toFloat(), 0f..100f, stringResource(R.string.settings_eq_bass_boost), step = 5f) { bass(it.roundToInt()) }
+        Pill(stringResource(R.string.ui_back_normal), Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally), small = true) {
+            bass(0)
+            Playback.setSpeed(1f, 0f)
+        }
     }
 }

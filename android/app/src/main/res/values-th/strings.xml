@@ -25,7 +25,7 @@
     <string name="delete_playlist">ลบ %1$s ไหม การดำเนินการนี้ย้อนกลับไม่ได้</string>
     <string name="description">คำอธิบาย</string>
     <string name="pitch">ระดับเสียง</string>
-    <string name="speed_desc">เล่นเพลงให้เร็วขึ้น ช้าลง หรือในคีย์อื่น</string>
+    <string name="speed_desc">เล่นเพลงให้เร็วขึ้น ช้าลง ในคีย์อื่น หรือเพิ่มเบส</string>
     <string name="skip_silence">ข้ามช่วงเงียบ</string>
     <string name="skip_silence_desc">ข้ามช่วงที่ไม่มีเสียงในเพลง</string>
     <string name="volume_leveling">ปรับความดังให้เท่ากัน</string>

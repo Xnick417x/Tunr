@@ -25,7 +25,7 @@
     <string name="delete_playlist">要刪除 %1$s 嗎？這項操作無法復原。</string>
     <string name="description">說明</string>
     <string name="pitch">音調</string>
-    <string name="speed_desc">以更快、更慢的速度或其他音調播放歌曲</string>
+    <string name="speed_desc">以更快、更慢的速度、其他音調或更強的低音播放歌曲</string>
     <string name="skip_silence">略過靜音</string>
     <string name="skip_silence_desc">跳過歌曲中沒有聲音的片段</string>
     <string name="volume_leveling">音量平衡</string>

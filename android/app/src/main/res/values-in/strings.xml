@@ -25,7 +25,7 @@
     <string name="delete_playlist">Hapus %1$s? Tindakan ini tidak dapat dibatalkan.</string>
     <string name="description">Deskripsi</string>
     <string name="pitch">Nada</string>
-    <string name="speed_desc">Putar lagu lebih cepat, lebih lambat, atau dengan nada lain</string>
+    <string name="speed_desc">Putar lagu lebih cepat, lebih lambat, dengan nada lain, atau dengan bas lebih kuat</string>
     <string name="skip_silence">Lewati bagian hening</string>
     <string name="skip_silence_desc">Melompati bagian yang sunyi dalam lagu</string>
     <string name="volume_leveling">Penyamaan volume</string>

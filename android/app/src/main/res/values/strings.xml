@@ -26,7 +26,7 @@
     <string name="delete_playlist">Delete %1$s? This can\'t be undone.</string>
     <string name="description">Description</string>
     <string name="pitch">Pitch</string>
-    <string name="speed_desc">Play songs faster or slower, or in another key</string>
+    <string name="speed_desc">Play songs faster or slower, in another key, or with more bass</string>
     <string name="skip_silence">Skip silence</string>
     <string name="skip_silence_desc">Jump over quiet stretches in songs</string>
     <string name="volume_leveling">Volume leveling</string>

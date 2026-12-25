@@ -25,7 +25,7 @@
     <string name="delete_playlist">%1$s löschen? Das lässt sich nicht rückgängig machen.</string>
     <string name="description">Beschreibung</string>
     <string name="pitch">Tonhöhe</string>
-    <string name="speed_desc">Songs schneller, langsamer oder in einer anderen Tonart abspielen</string>
+    <string name="speed_desc">Songs schneller, langsamer, in einer anderen Tonart oder mit mehr Bass abspielen</string>
     <string name="skip_silence">Stille überspringen</string>
     <string name="skip_silence_desc">Leise Stellen in Songs überspringen</string>
     <string name="volume_leveling">Lautstärke angleichen</string>

@@ -105,20 +105,81 @@ object EqMath {
     }
 }
 
-// Loudness and equalizer on everything played, gliding so changes don't click.
-class SoundProcessor : BaseAudioProcessor() {
-    private class Want(val gain: Float, val eq: FloatArray?)
+// The desktop app's bass boost: a low shelf at 100 Hz on top of the equalizer, up to 10 dB.
+class Bass(private val rate: Double, channels: Int, amount: Int) {
+    private var from = 0.0
+    private var target = amount / 10.0
+    private var db = target
+    private var step = 1.0
+    private var at = 0
+    private var k = shelf()
+    private val state = Array(channels) { DoubleArray(2) }
+    private var gain = 1.0
+    private val rest = 1.0 / (0.25 * rate)
+    var on = amount > 0
+        private set
 
-    @Volatile private var want = Want(1f, null)
+    fun set(amount: Int) {
+        if (amount / 10.0 == target) return
+        from = db
+        target = amount / 10.0
+        step = 0.0
+        on = true
+    }
+
+    private fun shelf(): EqMath.Coefs {
+        val a = 10.0.pow(db / 40)
+        val w = 2 * PI * 100 / rate
+        val slope = 2 * sqrt(a) * sin(w) * sqrt(0.5)
+        val (up, down, c) = Triple(a + 1, a - 1, cos(w))
+        val a0 = up + down * c + slope
+        return EqMath.Coefs(a * (up - down * c + slope) / a0, 2 * a * (down - up * c) / a0, a * (up - down * c - slope) / a0, -2 * (down + up * c) / a0, (up + down * c - slope) / a0)
+    }
+
+    // What it lifts past full scale is turned down at once, and comes back slowly.
+    fun process(frame: DoubleArray) {
+        if (at == 0) {
+            if (step < 1) {
+                step = min(1.0, step + 32 / (0.15 * rate))
+                db = from + (target - from) * step
+                k = shelf()
+            } else if (db == 0.0 && gain == 1.0 && state.all { z -> z.all { abs(it) < 1e-7 } }) {
+                on = false
+                return
+            }
+        }
+        at = (at + 1) % 32
+        var peak = 0.0
+        for (c in frame.indices) {
+            val (x, z) = frame[c] to state[c]
+            val y = k.b0 * x + z[0]
+            z[0] = k.b1 * x - k.a1 * y + z[1]
+            z[1] = k.b2 * x - k.a2 * y
+            frame[c] = y
+            peak = max(peak, abs(y))
+        }
+        gain = min(1.0, gain + rest)
+        if (peak * gain > 0.9) gain = 0.9 / peak
+        for (c in frame.indices) frame[c] *= gain
+    }
+}
+
+// Loudness, equalizer and bass on everything played, gliding so changes don't click.
+class SoundProcessor : BaseAudioProcessor() {
+    private class Want(val gain: Float, val eq: FloatArray?, val bass: Int)
+
+    @Volatile private var want = Want(1f, null, 0)
     private var made: Want? = null
     private var coefs: List<EqMath.Coefs> = emptyList()
     private var goal = 1.0
     private var level = 1.0
     private var state = Array(0) { DoubleArray(20) }
+    private var frame = DoubleArray(0)
+    private var bass: Bass? = null
     private var step = 0.001
 
-    fun set(gainDb: Float, eq: FloatArray?) {
-        want = Want(10f.pow(gainDb / 20), eq?.takeIf { g -> g.any { it != 0f } })
+    fun set(gainDb: Float, eq: FloatArray?, bass: Int = 0) {
+        want = Want(10f.pow(gainDb / 20), eq?.takeIf { g -> g.any { it != 0f } }, bass.coerceIn(0, 100))
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -128,6 +189,8 @@ class SoundProcessor : BaseAudioProcessor() {
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         state = Array(inputAudioFormat.channelCount) { DoubleArray(20) }
+        frame = DoubleArray(inputAudioFormat.channelCount)
+        bass = Bass(inputAudioFormat.sampleRate.toDouble(), inputAudioFormat.channelCount, want.bass)
         step = 1.0 / (0.05 * inputAudioFormat.sampleRate)
         made = null
         prepare()
@@ -140,6 +203,7 @@ class SoundProcessor : BaseAudioProcessor() {
         val rate = inputAudioFormat.sampleRate.toDouble()
         coefs = w.eq?.let { EqMath.design(it, rate) }.orEmpty()
         goal = w.gain * if (coefs.isEmpty()) 1.0 else 10.0.pow(EqMath.headroom(coefs, rate) / 20)
+        bass?.set(w.bass)
         made = w
     }
 
@@ -148,13 +212,16 @@ class SoundProcessor : BaseAudioProcessor() {
         if (size == 0) return
         prepare()
         val out = replaceOutputBuffer(size)
-        if (coefs.isEmpty() && goal == 1.0 && level == 1.0) {
+        val low = bass?.takeIf { it.on }
+        if (coefs.isEmpty() && goal == 1.0 && level == 1.0 && low == null) {
             out.put(inputBuffer)
         } else {
             val channels = inputAudioFormat.channelCount
             while (inputBuffer.remaining() >= 2 * channels) {
                 level = if (level < goal) min(goal, level + step) else max(goal, level - step)
-                for (c in 0 until channels) out.putShort(limit(filter(inputBuffer.short / 32768.0, state[c]) * level))
+                for (c in 0 until channels) frame[c] = filter(inputBuffer.short / 32768.0, state[c]) * level
+                low?.process(frame)
+                for (x in frame) out.putShort(limit(x))
             }
         }
         out.flip()

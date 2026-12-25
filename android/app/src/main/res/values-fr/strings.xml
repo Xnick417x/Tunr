@@ -25,7 +25,7 @@
     <string name="delete_playlist">Supprimer %1$s ? Cette action est définitive.</string>
     <string name="description">Description</string>
     <string name="pitch">Tonalité</string>
-    <string name="speed_desc">Lire les titres plus vite, plus lentement ou dans une autre tonalité</string>
+    <string name="speed_desc">Lire les titres plus vite, plus lentement, dans une autre tonalité ou avec plus de basses</string>
     <string name="skip_silence">Sauter les silences</string>
     <string name="skip_silence_desc">Passe les moments silencieux des titres</string>
     <string name="volume_leveling">Égaliser le volume</string>

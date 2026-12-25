@@ -47,7 +47,7 @@ Get the APK from [Releases](https://github.com/Xnick417x/Tunr/releases/latest) a
 - **Home, Explore and search**: recommendations, charts, moods, new releases, and search with filters.
 - **Queue**: drag to reorder, play next, radio, shuffle, repeat, and autoplay of similar songs at the end.
 - **Downloads**: keep songs, albums and playlists on the phone and play them without a connection.
-- **Sound**: 10-band equalizer, volume leveling, speed and pitch, and skipping silence.
+- **Sound**: 10-band equalizer, bass boost, volume leveling, speed and pitch, and skipping silence.
 - **Skips what isn't music** in music videos, using [SponsorBlock](https://sponsor.ajay.app).
 - **Sleep timer**: after 5 to 90 minutes, or at the end of the song.
 - **Two home screen widgets**, 4x2 and 2x2, with the playing song and its buttons. Both can be resized.

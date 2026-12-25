@@ -25,7 +25,7 @@
     <string name="delete_playlist">Xóa %1$s? Không thể hoàn tác.</string>
     <string name="description">Mô tả</string>
     <string name="pitch">Cao độ</string>
-    <string name="speed_desc">Phát bài hát nhanh hơn, chậm hơn hoặc ở tông khác</string>
+    <string name="speed_desc">Phát bài hát nhanh hơn, chậm hơn, ở tông khác hoặc nhiều âm trầm hơn</string>
     <string name="skip_silence">Bỏ qua khoảng lặng</string>
     <string name="skip_silence_desc">Nhảy qua những đoạn im lặng trong bài hát</string>
     <string name="volume_leveling">Cân bằng âm lượng</string>

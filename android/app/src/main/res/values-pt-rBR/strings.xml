@@ -25,7 +25,7 @@
     <string name="delete_playlist">Excluir %1$s? Isso não pode ser desfeito.</string>
     <string name="description">Descrição</string>
     <string name="pitch">Tom</string>
-    <string name="speed_desc">Toque músicas mais rápido, mais devagar ou em outro tom</string>
+    <string name="speed_desc">Toque músicas mais rápido, mais devagar, em outro tom ou com mais graves</string>
     <string name="skip_silence">Pular silêncio</string>
     <string name="skip_silence_desc">Pula os trechos silenciosos das músicas</string>
     <string name="volume_leveling">Nivelar volume</string>

@@ -25,7 +25,7 @@
     <string name="delete_playlist">%1$s verwijderen? Dit kan niet ongedaan worden gemaakt.</string>
     <string name="description">Beschrijving</string>
     <string name="pitch">Toonhoogte</string>
-    <string name="speed_desc">Speel nummers sneller, langzamer of in een andere toonsoort</string>
+    <string name="speed_desc">Speel nummers sneller, langzamer, in een andere toonsoort of met meer bas</string>
     <string name="skip_silence">Stilte overslaan</string>
     <string name="skip_silence_desc">Stille stukken in nummers overslaan</string>
     <string name="volume_leveling">Volume gelijkmaken</string>
