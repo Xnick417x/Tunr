@@ -122,7 +122,7 @@ fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable Co
             }),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.padding(top = 9.dp, bottom = 7.dp).size(36.dp, 4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)))
+            Box(Modifier.padding(top = 9.dp, bottom = 7.dp).size(36.dp, 4.dp).clip(CircleShape).background(Ink.veil(0.25f)))
             if (title != null) T(title, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), size = 18.sp, weight = FontWeight.ExtraBold, lines = 2, height = 22.sp)
         }
         if (scroll) Column(Modifier.heightIn(max = sheetRoom()).verticalScroll(rememberScrollState()).padding(bottom = 10.dp), content = content)
@@ -198,7 +198,7 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     }
     t.album?.id?.let { id -> MenuRow(Glyph.Disc3, stringResource(R.string.player_go_to_album)) { Nav.open(Page.Album(id)) } }
     t.artists.filter { it.id != null }.let { all ->
-        all.forEach { a -> MenuRow(Glyph.User, if (all.size == 1) stringResource(R.string.player_go_to_artist) else a.name) { Nav.open(Page.Artist(a.id!!)) } }
+        all.forEach { a -> MenuRow(Glyph.User, if (all.size == 1 && !t.episode) stringResource(R.string.player_go_to_artist) else a.name) { Nav.open(Page.Artist(a.id!!)) } }
     }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, t.url) } }
     MenuRow(Glyph.Info, stringResource(R.string.ui_song_info)) { Sheets.show { SongInfo(t) } }

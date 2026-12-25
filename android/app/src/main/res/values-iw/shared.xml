@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">פלייליסטים של הקהילה</string>
     <string name="nav_did_you_mean">האם התכוונת ל-%1$s?</string>
     <string name="nav_empty">אין כאן כלום עדיין</string>
+    <string name="nav_episodes">פרקים</string>
     <string name="nav_explore">גילוי</string>
     <string name="nav_featured_on">מופיע ב</string>
     <string name="nav_history">היסטוריה</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">אין תוצאות</string>
     <string name="nav_offline">אין חיבור לאינטרנט</string>
     <string name="nav_playlists">פלייליסטים</string>
+    <string name="nav_podcasts">פודקאסטים</string>
     <string name="nav_refresh">רענון</string>
     <string name="nav_remove_recent_search">הסרה מחיפושים אחרונים</string>
     <string name="nav_search_music">חיפוש שירים, אלבומים, אומנים</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">השירים המובילים</string>
     <string name="nav_videos">סרטונים</string>
     <string name="player_copy_lyrics">העתקת מילים</string>
+    <string name="player_exit_full_screen">יציאה ממסך מלא</string>
+    <string name="player_full_screen">מסך מלא</string>
     <string name="player_go_to_album">מעבר לאלבום</string>
     <string name="player_go_to_artist">מעבר לאומן</string>
     <string name="player_lyrics_copied">המילים הועתקו</string>
@@ -43,6 +47,7 @@
     <string name="player_more">יותר</string>
     <string name="player_no_lyrics">אין מילים לשיר הזה</string>
     <string name="player_no_related">אין תוכן קשור לשיר הזה</string>
+    <string name="player_nothing_playing">שום דבר לא מתנגן</string>
     <string name="player_play_next">הפעלה אחרי השיר הנוכחי</string>
     <string name="player_related">קשור</string>
     <string name="player_repeat_all">חזרה על הכול</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps במקום 128 kbps, לחשבונות עם YouTube Premium. חל מהשיר הבא.</string>
     <string name="settings_lyrics">מילים</string>
     <string name="settings_lyrics_and_now_playing">מילים ומתנגן עכשיו</string>
+    <string name="settings_open_in_browser">פתיחה בדפדפן</string>
     <string name="settings_playback">הפעלה</string>
     <string name="settings_playback_speed">מהירות ואפקטים</string>
+    <string name="settings_show_podcasts">הצגת פודקאסטים</string>
+    <string name="settings_show_podcasts_desc">תוכניות ופרקי פודקאסט: מסנן פודקאסטים בדף הבית, בתוצאות החיפוש, וגם אלה ששמרת בספרייה.</string>
     <string name="settings_skip_non_music_parts">דילוג על חלקים שאינם מוזיקה</string>
     <string name="settings_skip_non_music_parts_desc">מדלג על דיבור, סקיצות והפסקות חסויות בקליפים, לפי סימון קהילת SponsorBlock. בשירי אלבום אין כאלה.</string>
     <string name="settings_sound">שמע</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">שיתוף</string>
     <string name="ui_shuffle">ערבוב</string>
     <string name="ui_shuffle_play">הפעלה בערבוב</string>
+    <string name="ui_song">שיר</string>
     <string name="ui_song_info">פרטי השיר</string>
     <string name="ui_song_options">אפשרויות שיר</string>
     <string name="ui_sort">מיון</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">לנסות שוב</string>
     <string name="ui_unlike">הסרת לייק</string>
     <string name="ui_up_next">הבא בתור</string>
+    <string name="ui_video">סרטון</string>
+    <string name="window_update_available">יש עדכון זמין</string>
 </resources>

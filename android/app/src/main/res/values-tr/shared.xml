@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">Topluluk çalma listeleri</string>
     <string name="nav_did_you_mean">Bunu mu demek istediniz: %1$s?</string>
     <string name="nav_empty">Henüz burada hiçbir şey yok</string>
+    <string name="nav_episodes">Bölümler</string>
     <string name="nav_explore">Keşfet</string>
     <string name="nav_featured_on">Öne Çıkanlar</string>
     <string name="nav_history">Geçmiş</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">Sonuç yok</string>
     <string name="nav_offline">Çevrimdışısınız</string>
     <string name="nav_playlists">Çalma listeleri</string>
+    <string name="nav_podcasts">Podcast\'ler</string>
     <string name="nav_refresh">Yenile</string>
     <string name="nav_remove_recent_search">Son aramalardan kaldır</string>
     <string name="nav_search_music">Şarkı, albüm veya sanatçı ara</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">En popüler şarkılar</string>
     <string name="nav_videos">Videolar</string>
     <string name="player_copy_lyrics">Şarkı sözlerini kopyala</string>
+    <string name="player_exit_full_screen">Tam ekrandan çık</string>
+    <string name="player_full_screen">Tam ekran</string>
     <string name="player_go_to_album">Albüme git</string>
     <string name="player_go_to_artist">Sanatçıya git</string>
     <string name="player_lyrics_copied">Şarkı sözleri kopyalandı</string>
@@ -43,6 +47,7 @@
     <string name="player_more">Daha Fazla</string>
     <string name="player_no_lyrics">Bu şarkının sözleri yok</string>
     <string name="player_no_related">Bu şarkı için ilgili içerik yok</string>
+    <string name="player_nothing_playing">Hiçbir şey oynatılmıyor</string>
     <string name="player_play_next">Sıradakini oynat</string>
     <string name="player_related">İlgili</string>
     <string name="player_repeat_all">Tümünü tekrarla</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">YouTube Premium\'a sahip hesaplar için 128 kbps yerine 256 kbps. Bir sonraki şarkıdan itibaren geçerlidir.</string>
     <string name="settings_lyrics">Şarkı sözleri</string>
     <string name="settings_lyrics_and_now_playing">Şarkı sözleri ve şimdi çalınıyor</string>
+    <string name="settings_open_in_browser">Tarayıcıda aç</string>
     <string name="settings_playback">Oynatma</string>
     <string name="settings_playback_speed">Hız ve efektler</string>
+    <string name="settings_show_podcasts">Podcast\'leri göster</string>
+    <string name="settings_show_podcasts_desc">Podcast şovları ve bölümleri: Ana Sayfa\'da, arama sonuçlarında ve kitaplığınıza kaydettiğiniz Podcast\'ler filtresi.</string>
     <string name="settings_skip_non_music_parts">Müzik dışı kısımları atla</string>
     <string name="settings_skip_non_music_parts_desc">SponsorBlock topluluğu tarafından işaretlendiği gibi, müzik videolarındaki konuşmaların, skeçlerin ve sponsorluk aralarının üzerinden geçin. Albüm şarkılarında hiç yok.</string>
     <string name="settings_sound">Ses</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">Paylaş</string>
     <string name="ui_shuffle">Karıştır</string>
     <string name="ui_shuffle_play">Karışık çalma</string>
+    <string name="ui_song">Şarkı</string>
     <string name="ui_song_info">Şarkı bilgisi</string>
     <string name="ui_song_options">Şarkı seçenekleri</string>
     <string name="ui_sort">Sırala</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">Tekrar deneyin</string>
     <string name="ui_unlike">Beğeniyi kaldır</string>
     <string name="ui_up_next">Sıradaki</string>
+    <string name="ui_video">Video</string>
+    <string name="window_update_available">Güncelleme mevcut</string>
 </resources>

@@ -36,6 +36,9 @@ data class Track(
     @SerialName("stands_for") val standsFor: String? = null,
 ) {
     val artist get() = artists.joinToString(", ") { it.name }
+    // An episode's show stands where a song's artist does.
+    val episode get() = artists.any { it.id?.startsWith("MPSP") == true }
+    val moves get() = video || musicVideo
     val url get() = "https://music.youtube.com/watch?v=$id"
 }
 

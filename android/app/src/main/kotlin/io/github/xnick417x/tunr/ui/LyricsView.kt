@@ -65,7 +65,11 @@ import io.github.xnick417x.tunr.play.Playback
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import androidx.compose.foundation.gestures.scrollBy
 
 @Composable
 fun LyricsView(modifier: Modifier = Modifier) {
@@ -99,7 +103,7 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     // Goes back to following the song a while after the last scroll.
     LaunchedEffect(reading, state.isScrollInProgress) {
         if (reading && !state.isScrollInProgress) {
-            delay(6000)
+            delay(4000)
             reading = false
         }
     }
@@ -109,12 +113,37 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     LaunchedEffect(target, reading, height) {
         if (reading || !l.synced) return@LaunchedEffect
         val i = target.coerceAtLeast(0)
-        val seen = state.layoutInfo.visibleItemsInfo.find { it.index == i }
-        if (seen == null || !placed) {
-            state.scrollToItem(i)
-            placed = true
-        } else {
-            state.animateScrollBy(seen.offset.toFloat(), tween(750, easing = GLIDE))
+        while (true) {
+            val seen = state.layoutInfo.visibleItemsInfo.find { it.index == i }
+            if (seen == null || !placed) {
+                state.scrollToItem(i)
+                placed = true
+                return@LaunchedEffect
+            }
+            // A finger resting on the list stops the glide, so it's finished afterwards.
+            try {
+                state.animateScrollBy(seen.offset.toFloat(), tween(750, easing = GLIDE))
+                return@LaunchedEffect
+            } catch (e: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                delay(400)
+            }
+        }
+    }
+    // Lyrics without times roll at the song's own pace, from wherever they were left by hand.
+    LaunchedEffect(l, reading, height) {
+        if (reading || l.synced) return@LaunchedEffect
+        fun at(): Float = state.layoutInfo.visibleItemsInfo.lastOrNull { it.offset <= anchor }?.let { it.index + (anchor - it.offset) / it.size.coerceAtLeast(1).toFloat() } ?: 0f
+        fun due() = ((Playback.exo.currentPosition / Playback.duration.coerceAtLeast(1).toFloat() - 0.05f) / 0.9f).coerceIn(0f, 1f) * l.lines.size
+        var moved = 0f
+        if (placed) moved = at() - due() else state.scrollToItem(due().toInt())
+        placed = true
+        while (true) {
+            withFrameNanos { }
+            if (!Playback.playing) continue
+            val line = state.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: continue
+            val step = (due() + moved - at()) * line * 0.03f
+            if (step > 0.05f) state.scrollBy(step.coerceAtMost(line * 0.2f))
         }
     }
     val fade = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
@@ -297,7 +326,7 @@ private fun Break(line: LyricLine, active: Boolean, time: () -> Long) = androidx
     val done = if (active) ((time() - line.start) / line.dur.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f) else 0f
     repeat(3) { i ->
         val on = (done * 3 - i).coerceIn(0f, 1f)
-        drawCircle(Color.White.copy(alpha = 0.3f + 0.7f * on), 5.dp.toPx() * (0.85f + 0.25f * on), androidx.compose.ui.geometry.Offset(8.dp.toPx() + i * 20.dp.toPx(), 0f))
+        drawCircle(Ink.bright.copy(alpha = 0.3f + 0.7f * on), 5.dp.toPx() * (0.85f + 0.25f * on), androidx.compose.ui.geometry.Offset(8.dp.toPx() + i * 20.dp.toPx(), 0f))
     }
 }
 

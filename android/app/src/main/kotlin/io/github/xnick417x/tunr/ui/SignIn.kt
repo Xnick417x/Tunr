@@ -3,6 +3,7 @@ package io.github.xnick417x.tunr.ui
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebView
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ private const val START = "https://accounts.google.com/ServiceLogin?service=yout
 fun SignInScreen() {
     var working by remember { mutableStateOf(false) }
     var web by remember { mutableStateOf<WebView?>(null) }
+    var broken by remember { mutableStateOf(false) }
     val done = stringResource(R.string.signed_in)
     fun look(url: String?) {
         if (working || url?.startsWith("https://music.youtube.com") != true) return
@@ -58,7 +60,8 @@ fun SignInScreen() {
     Column(Modifier.fillMaxSize().padding(top = room.calculateTopPadding(), bottom = maxOf(room.calculateBottomPadding(), keyboard))) {
         TopLine(stringResource(R.string.login_youtube))
         Box(Modifier.weight(1f)) {
-            AndroidView({ context ->
+            if (broken) Note(stringResource(R.string.nav_load_failed), action = stringResource(R.string.ui_try_again)) { broken = false }
+            else AndroidView({ context ->
                 WebView(context).apply {
                     web = this
                     settings.javaScriptEnabled = true
@@ -68,6 +71,14 @@ fun SignInScreen() {
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView, url: String) = look(url)
+
+                        // Unanswered, Android closes the whole app along with the page.
+                        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                            web = null
+                            broken = true
+                            view.destroy()
+                            return true
+                        }
                     }
                     loadUrl(START)
                 }

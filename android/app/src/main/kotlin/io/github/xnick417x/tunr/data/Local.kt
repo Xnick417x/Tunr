@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import java.io.File
 
@@ -34,6 +35,19 @@ object Local {
     // What the account said about a song this session: "like", "dislike" or "none".
     val ratings = mutableStateMapOf<String, String>()
 
+    // Where each podcast episode was left, in milliseconds.
+    private val places = LinkedHashMap<String, Long>()
+    private val spots = MapSerializer(String.serializer(), Long.serializer())
+
+    fun place(id: String) = places[id] ?: 0
+
+    fun leave(id: String, at: Long?) {
+        places.remove(id)
+        if (at != null) places[id] = at
+        while (places.size > 200) places.remove(places.keys.first())
+        write("places", spots, places.toMap())
+    }
+
     private lateinit var dir: File
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val tracks = ListSerializer(Track.serializer())
@@ -44,6 +58,7 @@ object Local {
         history += read("history", tracks).orEmpty()
         searches += read("searches", words).orEmpty()
         likes += read("likes", tracks).orEmpty()
+        places += read("places", spots).orEmpty()
     }
 
     fun played(t: Track) {

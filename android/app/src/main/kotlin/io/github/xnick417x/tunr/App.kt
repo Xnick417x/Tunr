@@ -9,6 +9,7 @@ import coil3.disk.DiskCache
 import coil3.request.crossfade
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.Safe
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.Host
 import io.github.xnick417x.tunr.play.Downloads
@@ -28,17 +29,20 @@ class App : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         app = this
+        Crash.init(this)
         Prefs.init(this)
         Local.init(this)
         Downloads.init(this)
         Streams.init(this)
         val host = object : Host {
             override fun turnstile() = LyricsCheck.token()
+            override fun seal(secret: ByteArray) = Safe.seal(secret)
+            override fun unseal(sealed: ByteArray) = Safe.unseal(sealed)
         }
         scope.launch {
             val here = Locale.getDefault()
             val tag = "${here.language}-${here.country}".takeIf { it in REGIONAL } ?: here.language
-            runCatching { Engine.start(this@App, host, "hl" to tag, "gl" to here.country) }
+            runCatching { Engine.start(this@App, host, "hl" to tag, "gl" to here.country, "podcasts" to Prefs.podcasts) }
                 .onSuccess { Prefs.signedIn = it }
                 .onFailure { Log.e("Tunr", "the engine didn't start", it) }
             runCatching { Engine.call("warm") }
@@ -49,6 +53,7 @@ class App : Application(), SingletonImageLoader.Factory {
             }
         }
         Playback.init(this)
+        PlayerWidget.follow(this, scope)
     }
 
     override fun newImageLoader(context: PlatformContext) = ImageLoader.Builder(context)

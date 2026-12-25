@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import io.github.xnick417x.tunr.BuildConfig
+import io.github.xnick417x.tunr.Crash
+import io.github.xnick417x.tunr.Updates
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Account
 import io.github.xnick417x.tunr.data.Channel
@@ -137,6 +139,13 @@ fun SettingsScreen() {
             Toggle(stringResource(R.string.settings_skip_non_music_parts), stringResource(R.string.settings_skip_non_music_parts_desc), Prefs.skipNonMusic) { Prefs.skipNonMusic = it }
             Toggle(stringResource(R.string.settings_hide_explicit_songs), stringResource(R.string.settings_hide_explicit_songs_desc), Prefs.hideExplicit) { Prefs.hideExplicit = it }
             Toggle(stringResource(R.string.settings_hide_videos_in_search), stringResource(R.string.settings_hide_videos_in_search_desc), Prefs.hideVideos) { Prefs.hideVideos = it }
+            Toggle(stringResource(R.string.settings_show_podcasts), stringResource(R.string.settings_show_podcasts_desc), Prefs.podcasts) {
+                Prefs.podcasts = it
+                act {
+                    tell("settings", "podcasts" to it)
+                    Loads.drop("home/")
+                }
+            }
             Toggle(stringResource(R.string.stop_with_app), stringResource(R.string.stop_with_app_desc), Prefs.stopWithApp) { Prefs.stopWithApp = it }
         }
         section(R.string.settings_sound) {
@@ -191,9 +200,32 @@ fun SettingsScreen() {
         }
         section(R.string.settings_about) {
             Action(Glyph.Info, "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", stringResource(R.string.about_app)) { open("https://github.com/Xnick417x/Tunr") }
+            Updates.ready?.let { v -> Action(Glyph.Download, stringResource(R.string.window_update_available), v) { open(Updates.PAGE) } }
+            Toggle(stringResource(R.string.check_updates), stringResource(R.string.check_updates_desc), Prefs.checkUpdates) { Prefs.checkUpdates = it }
+            Action(Glyph.CircleAlert, stringResource(R.string.report_problem), stringResource(R.string.report_problem_desc)) {
+                if (Crash.read() == null) open(Crash.issue(null).toString()) else Sheets.show { CrashSheet() }
+            }
+            Action(Glyph.Heart, stringResource(R.string.open_source), stringResource(R.string.open_source_desc)) { Nav.open(Page.Credits) }
             Action(Glyph.MicVocal, stringResource(R.string.settings_lyrics), stringResource(R.string.settings_about_lyrics_sources)) { open("https://better-lyrics.boidu.dev") }
         }
     }
+}
+
+// What a crash left, to read before anything is sent.
+@Composable
+fun CrashSheet() = Sheet(stringResource(R.string.report_problem)) {
+    val context = LocalContext.current
+    val text = remember { Crash.read().orEmpty() }
+    T(stringResource(R.string.crash_about), Modifier.padding(horizontal = 20.dp, vertical = 4.dp), size = 13.5.sp, color = Ink.dim, lines = 6, height = 18.sp)
+    MenuRow(Glyph.Globe, stringResource(R.string.open_github)) {
+        Sheets.close()
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Crash.issue(text))) }
+    }
+    MenuRow(Glyph.Trash2, stringResource(R.string.ui_delete)) {
+        Crash.delete()
+        Sheets.close()
+    }
+    T(text, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), size = 11.sp, color = Ink.dim, lines = 200, height = 15.sp)
 }
 
 private fun LazyListScope.section(title: Int, content: @Composable () -> Unit) = item {
@@ -209,7 +241,7 @@ private fun Switch(on: Boolean) {
     val (accent, bg) = LocalAccent.current to Ink.bg
     Canvas(Modifier.size(44.dp, 26.dp)) {
         val r = size.height / 2
-        drawRoundRect(androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), accent, at), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+        drawRoundRect(androidx.compose.ui.graphics.lerp(Ink.veil(0.18f), accent, at), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
         // A bright accent would hide a white knob.
         val knob = if (accent.luminance() > 0.6f) androidx.compose.ui.graphics.lerp(Color.White, bg, at) else Color.White
         drawCircle(knob, r * 0.76f, Offset(r + (size.width - 2 * r) * at, r))
@@ -327,7 +359,7 @@ private fun Curve(gains: FloatArray, modifier: Modifier) {
     }
     Canvas(modifier.fillMaxWidth().height(110.dp)) {
         val y = { db: Float -> size.height / 2 - db / 14f * size.height / 2 }
-        drawLine(Color.White.copy(alpha = 0.12f), Offset(0f, y(0f)), Offset(size.width, y(0f)), 1.dp.toPx())
+        drawLine(Ink.veil(0.12f), Offset(0f, y(0f)), Offset(size.width, y(0f)), 1.dp.toPx())
         val path = Path().apply { points.forEachIndexed { i, db -> (size.width * i / 96).let { x -> if (i == 0) moveTo(x, y(db)) else lineTo(x, y(db)) } } }
         drawPath(path, accent, style = Stroke(2.5.dp.toPx()))
         BANDS.forEachIndexed { i, f -> drawCircle(accent, 3.5.dp.toPx(), Offset(size.width * (log2(f / 31.25f) / 9f), y(gains[i]))) }

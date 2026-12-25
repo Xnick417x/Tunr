@@ -35,7 +35,7 @@ fun Slider(
     label: String,
     modifier: Modifier = Modifier,
     step: Float = 0f,
-    color: Color = Color.White,
+    color: Color = Ink.bright,
     thick: Dp = 4.dp,
     thumb: Boolean = true,
     band: List<Color> = emptyList(),
@@ -78,7 +78,7 @@ fun Slider(
         val w = (if (held) maxOf(7.dp, thick + 2.dp) else thick).toPx()
         val y = size.height / 2
         val x = w / 2 + (size.width - w) * part
-        drawLine(Color.White.copy(alpha = 0.2f), Offset(w / 2, y), Offset(size.width - w / 2, y), w, StrokeCap.Round)
+        drawLine(Ink.veil(0.2f), Offset(w / 2, y), Offset(size.width - w / 2, y), w, StrokeCap.Round)
         val paint = if (band.size > 1) Brush.horizontalGradient(band, 0f, size.width) else SolidColor(color)
         drawLine(paint, Offset(w / 2, y), Offset(x, y), w, StrokeCap.Round)
         if (thumb || held) drawCircle(paint, (if (held) 9.dp else 6.dp).toPx(), Offset(x.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), y))

@@ -31,6 +31,8 @@ missing = []
 for p in sorted((p for p in meta["packages"] if p["id"] in used and p["source"]), key=lambda p: p["name"].lower()):
     root = pathlib.Path(p["manifest_path"]).parent
     files = sorted(f for f in root.iterdir() if f.is_file() and f.name.lower().startswith(("license", "licence", "copying", "copyright", "notice", "unlicense")))
+    # The JavaScript engine's own license lies beside its C code.
+    files += sorted(root.glob("quickjs/LICENSE*"))
     found = [text(f.read_text(errors="replace")) for f in files]
     if apache is None:
         apache = next((i for f, i in zip(files, found) if f.name == "LICENSE-APACHE" and "TERMS AND CONDITIONS" in texts[i]), None)
@@ -39,7 +41,10 @@ for p in sorted((p for p in meta["packages"] if p["id"] in used and p["source"])
     items.append({"name": f'{p["name"]} {p["version"]}', "license": p["license"] or "See text", "link": p["repository"] or f'https://crates.io/crates/{p["name"]}', "texts": found})
 if apache is None:
     raise SystemExit("no Apache license text found")
+homes = {i["link"]: i["texts"] for i in items if i["texts"]}
 for i in items:
+    if not i["texts"]:
+        i["texts"] = homes.get(i["link"], [])
     if not i["texts"] and "Apache-2.0" in i["license"]:
         i["texts"] = [apache]
 left = [i["name"] for i in items if not i["texts"]]

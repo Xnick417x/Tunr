@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">Community-afspeellijsten</string>
     <string name="nav_did_you_mean">Bedoelde je %1$s?</string>
     <string name="nav_empty">Hier staat nog niets</string>
+    <string name="nav_episodes">Afleveringen</string>
     <string name="nav_explore">Ontdekken</string>
     <string name="nav_featured_on">Te horen op</string>
     <string name="nav_history">Geschiedenis</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">Geen resultaten</string>
     <string name="nav_offline">Je bent offline</string>
     <string name="nav_playlists">Afspeellijsten</string>
+    <string name="nav_podcasts">Podcasts</string>
     <string name="nav_refresh">Vernieuwen</string>
     <string name="nav_remove_recent_search">Uit recente zoekopdrachten verwijderen</string>
     <string name="nav_search_music">Zoek nummers, albums en artiesten</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">Topnummers</string>
     <string name="nav_videos">Video’s</string>
     <string name="player_copy_lyrics">Songtekst kopiëren</string>
+    <string name="player_exit_full_screen">Volledig scherm verlaten</string>
+    <string name="player_full_screen">Volledig scherm</string>
     <string name="player_go_to_album">Naar album</string>
     <string name="player_go_to_artist">Naar artiest</string>
     <string name="player_lyrics_copied">Songtekst gekopieerd</string>
@@ -43,6 +47,7 @@
     <string name="player_more">Meer</string>
     <string name="player_no_lyrics">Geen songtekst voor dit nummer</string>
     <string name="player_no_related">Niets gerelateerd voor dit nummer</string>
+    <string name="player_nothing_playing">Er speelt niets</string>
     <string name="player_play_next">Hierna afspelen</string>
     <string name="player_related">Gerelateerd</string>
     <string name="player_repeat_all">Alles herhalen</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps in plaats van 128 kbps voor accounts met YouTube Premium. Geldt vanaf het volgende nummer.</string>
     <string name="settings_lyrics">Songteksten</string>
     <string name="settings_lyrics_and_now_playing">Songteksten en Speelt nu</string>
+    <string name="settings_open_in_browser">Openen in browser</string>
     <string name="settings_playback">Afspelen</string>
     <string name="settings_playback_speed">Snelheid en effecten</string>
+    <string name="settings_show_podcasts">Podcasts tonen</string>
+    <string name="settings_show_podcasts_desc">Toont programma’s en afleveringen in zoekresultaten, voegt een podcastfilter toe aan Home en toont opgeslagen podcasts in de bibliotheek.</string>
     <string name="settings_skip_non_music_parts">Delen zonder muziek overslaan</string>
     <string name="settings_skip_non_music_parts_desc">Slaat gesprekken, sketches en sponsorstukken over die de SponsorBlock-community in muziekvideo’s markeert. Albumversies bevatten die delen niet.</string>
     <string name="settings_sound">Geluid</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">Delen</string>
     <string name="ui_shuffle">Willekeurig</string>
     <string name="ui_shuffle_play">Willekeurig afspelen</string>
+    <string name="ui_song">Nummer</string>
     <string name="ui_song_info">Nummerinfo</string>
     <string name="ui_song_options">Nummeropties</string>
     <string name="ui_sort">Sorteren</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">Opnieuw proberen</string>
     <string name="ui_unlike">Like intrekken</string>
     <string name="ui_up_next">Hierna</string>
+    <string name="ui_video">Video</string>
+    <string name="window_update_available">Update beschikbaar</string>
 </resources>

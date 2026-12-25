@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">قوائم تشغيل المجتمع</string>
     <string name="nav_did_you_mean">هل تقصد %1$s؟</string>
     <string name="nav_empty">لا يوجد شيء هنا بعد</string>
+    <string name="nav_episodes">الحلقات</string>
     <string name="nav_explore">استكشاف</string>
     <string name="nav_featured_on">ظهرت في</string>
     <string name="nav_history">السجل</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">لا توجد نتائج</string>
     <string name="nav_offline">أنت غير متصل بالإنترنت</string>
     <string name="nav_playlists">قوائم التشغيل</string>
+    <string name="nav_podcasts">البودكاست</string>
     <string name="nav_refresh">تحديث</string>
     <string name="nav_remove_recent_search">إزالة من عمليات البحث الأخيرة</string>
     <string name="nav_search_music">البحث عن أغانٍ وألبومات وفنّانين</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">أفضل الأغاني</string>
     <string name="nav_videos">الفيديوهات</string>
     <string name="player_copy_lyrics">نسخ الكلمات</string>
+    <string name="player_exit_full_screen">الخروج من وضع ملء الشاشة</string>
+    <string name="player_full_screen">ملء الشاشة</string>
     <string name="player_go_to_album">الانتقال إلى الألبوم</string>
     <string name="player_go_to_artist">الانتقال إلى الفنّان</string>
     <string name="player_lyrics_copied">تم نسخ الكلمات</string>
@@ -43,6 +47,7 @@
     <string name="player_more">المزيد</string>
     <string name="player_no_lyrics">لا تتوفّر كلمات لهذه الأغنية</string>
     <string name="player_no_related">لا يوجد محتوى ذو صلة لهذه الأغنية</string>
+    <string name="player_nothing_playing">لا يوجد شيء قيد التشغيل</string>
     <string name="player_play_next">التشغيل تالياً</string>
     <string name="player_related">ذات صلة</string>
     <string name="player_repeat_all">تكرار الكل</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps بدلاً من 128 kbps، للحسابات المشتركة في YouTube Premium. يُطبَّق بدءاً من الأغنية التالية.</string>
     <string name="settings_lyrics">الكلمات</string>
     <string name="settings_lyrics_and_now_playing">كلمات الأغاني وشاشة قيد التشغيل الآن</string>
+    <string name="settings_open_in_browser">فتح في المتصفح</string>
     <string name="settings_playback">التشغيل</string>
     <string name="settings_playback_speed">السرعة والتأثيرات</string>
+    <string name="settings_show_podcasts">إظهار البودكاست</string>
+    <string name="settings_show_podcasts_desc">برامج وحلقات البودكاست: مرشّح البودكاست في الصفحة الرئيسية وفي نتائج البحث، والحلقات أو البرامج التي حفظتها في مكتبتك.</string>
     <string name="settings_skip_non_music_parts">تخطّي الأجزاء غير الموسيقية</string>
     <string name="settings_skip_non_music_parts_desc">القفز فوق الحديث والمشاهد التمثيلية وفواصل الرعاة في مقاطع الفيديو الموسيقية، وفق ما حدّده مجتمع SponsorBlock. ولا تحتوي أغاني الألبومات على أيٍّ منها.</string>
     <string name="settings_sound">الصوت</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">مشاركة</string>
     <string name="ui_shuffle">عشوائي</string>
     <string name="ui_shuffle_play">تشغيل عشوائي</string>
+    <string name="ui_song">أغنية</string>
     <string name="ui_song_info">معلومات الأغنية</string>
     <string name="ui_song_options">خيارات الأغنية</string>
     <string name="ui_sort">فرز</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">حاول مرة أخرى</string>
     <string name="ui_unlike">إزالة الإعجاب</string>
     <string name="ui_up_next">التالي في الانتظار</string>
+    <string name="ui_video">فيديو</string>
+    <string name="window_update_available">يتوفّر تحديث</string>
 </resources>

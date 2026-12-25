@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class CoreTest {
@@ -69,10 +70,10 @@ class CoreTest {
     @Test
     fun everyThemeIsReadable() {
         val themes = listOf(Theme()) + json.decodeFromString<List<Theme>>(java.io.File("src/main/assets/themes.json").readText())
-        assertEquals(41, themes.map { it.id }.toSet().size)
+        assertEquals(42, themes.map { it.id }.toSet().size)
         for (t in themes) {
             fun light(c: androidx.compose.ui.graphics.Color) = c.luminance() + 0.05f
-            for (c in listOf(t.textColor, t.dimColor)) assertTrue("${t.id}: text", light(c) / light(t.bgColor) >= 4.5f)
+            for (c in listOf(t.textColor, t.dimColor)) (light(c) / light(t.bgColor)).let { assertTrue("${t.id}: text", (if (t.light) 1 / it else it) >= 4.5f) }
             for (c in listOf(t.sheetColor, t.sheetOnPlayer, t.faintColor)) assertTrue(t.id, c.alpha > 0.4f)
             (t.lightColors + t.seekColors + t.singerColors + t.bandColors + listOfNotNull(t.seekColor, t.strokeColor, t.washColor, t.sungColor)).forEach { assertEquals(t.id, 1f, it.alpha) }
             assertTrue(t.id, (t.past + t.upcoming).all { it.size == 2 && it[0] in 0f..1f })
@@ -83,5 +84,21 @@ class CoreTest {
 
     private companion object {
         val FONTS = setOf("inter", "google", "figtree", "dm", "instrument")
+    }
+
+    @Test
+    fun `a newer version is told from an older one`() {
+        assertTrue(Updates.newer("0.2.0", "0.1.9-debug"))
+        assertTrue(Updates.newer("1.0", "0.9.9"))
+        assertTrue(Updates.newer("0.1.10", "0.1.9"))
+        assertFalse(Updates.newer("0.1.0", "0.1.0-debug"))
+        assertFalse(Updates.newer("", "0.1.0"))
+        assertFalse(Updates.newer("0.1.0", "0.2.0"))
+    }
+
+    @Test
+    fun `a crash report holds no addresses`() {
+        val said = Crash.clean("can't load https://a.test/videoplayback?key=SECRET now, tunr://abc/ for me@mail.test")
+        assertEquals("can't load [address] now, [address] for [email]", said)
     }
 }

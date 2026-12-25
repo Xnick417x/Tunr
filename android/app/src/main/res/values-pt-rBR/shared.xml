@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">Playlists da comunidade</string>
     <string name="nav_did_you_mean">Você quis dizer %1$s?</string>
     <string name="nav_empty">Ainda não há nada aqui</string>
+    <string name="nav_episodes">Episódios</string>
     <string name="nav_explore">Explorar</string>
     <string name="nav_featured_on">Em destaque em</string>
     <string name="nav_history">Histórico</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">Nenhum resultado</string>
     <string name="nav_offline">Você está offline</string>
     <string name="nav_playlists">Playlists</string>
+    <string name="nav_podcasts">Podcasts</string>
     <string name="nav_refresh">Atualizar</string>
     <string name="nav_remove_recent_search">Remover das buscas recentes</string>
     <string name="nav_search_music">Buscar faixas, álbuns e artistas</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">Faixas em destaque</string>
     <string name="nav_videos">Vídeos</string>
     <string name="player_copy_lyrics">Copiar letra</string>
+    <string name="player_exit_full_screen">Sair da tela cheia</string>
+    <string name="player_full_screen">Tela cheia</string>
     <string name="player_go_to_album">Ir para o álbum</string>
     <string name="player_go_to_artist">Ir para o artista</string>
     <string name="player_lyrics_copied">Letra copiada</string>
@@ -43,6 +47,7 @@
     <string name="player_more">Mais</string>
     <string name="player_no_lyrics">Sem letra para esta faixa</string>
     <string name="player_no_related">Nada relacionado para esta música</string>
+    <string name="player_nothing_playing">Nada tocando</string>
     <string name="player_play_next">Tocar a seguir</string>
     <string name="player_related">Relacionadas</string>
     <string name="player_repeat_all">Repetir tudo</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps em vez de 128 kbps, para contas com YouTube Premium. Vale a partir da próxima música.</string>
     <string name="settings_lyrics">Letras</string>
     <string name="settings_lyrics_and_now_playing">Letras e tocando agora</string>
+    <string name="settings_open_in_browser">Abrir no navegador</string>
     <string name="settings_playback">Reprodução</string>
     <string name="settings_playback_speed">Velocidade e efeitos</string>
+    <string name="settings_show_podcasts">Mostrar podcasts</string>
+    <string name="settings_show_podcasts_desc">Programas e episódios de podcast: um filtro Podcasts na página Início, nos resultados da busca e os que você salvou na biblioteca.</string>
     <string name="settings_skip_non_music_parts">Pular partes sem música</string>
     <string name="settings_skip_non_music_parts_desc">Pula falas, esquetes e intervalos de patrocínio em videoclipes, conforme marcados pela comunidade SponsorBlock. Músicas de álbum não têm.</string>
     <string name="settings_sound">Som</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">Compartilhar</string>
     <string name="ui_shuffle">Aleatório</string>
     <string name="ui_shuffle_play">Tocar no aleatório</string>
+    <string name="ui_song">Faixa</string>
     <string name="ui_song_info">Informações da música</string>
     <string name="ui_song_options">Opções da faixa</string>
     <string name="ui_sort">Ordenar</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">Tentar novamente</string>
     <string name="ui_unlike">Remover curtida</string>
     <string name="ui_up_next">Próximas</string>
+    <string name="ui_video">Vídeo</string>
+    <string name="window_update_available">Atualização disponível</string>
 </resources>

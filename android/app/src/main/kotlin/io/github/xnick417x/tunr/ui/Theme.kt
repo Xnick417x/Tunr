@@ -46,9 +46,15 @@ object Ink {
     val faint get() = Themes.now.faintColor
     val red = Color(0xFFFF3048)
     val menu get() = Themes.now.menuColor
-    val fill = Color.White.copy(alpha = 0.08f)
-    val fillStrong = Color.White.copy(alpha = 0.14f)
-    val line = Color.White.copy(alpha = 0.10f)
+    val fill get() = veil(0.08f)
+    val fillStrong get() = veil(0.14f)
+    val line get() = veil(0.10f)
+
+    // The strongest color of the page: what buttons and full lines are drawn in.
+    val bright get() = if (Themes.now.light) text else Color.White
+
+    // A thin layer that stands out from the page: white on dark ones, black on light ones.
+    fun veil(alpha: Float) = if (Themes.now.light) Color.Black.copy(alpha = alpha * 0.8f) else Color.White.copy(alpha = alpha)
 }
 
 object Fonts {
@@ -121,7 +127,7 @@ object Press : IndicationNodeFactory {
 
         override fun ContentDrawScope.draw() {
             drawContent()
-            if (down) drawRect(Color.White.copy(alpha = 0.10f))
+            if (down) drawRect(Ink.veil(0.10f))
         }
     }
 }

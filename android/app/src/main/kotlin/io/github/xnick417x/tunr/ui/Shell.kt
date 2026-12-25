@@ -1,5 +1,6 @@
 package io.github.xnick417x.tunr.ui
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -59,7 +60,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
+import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.play.Playback
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -74,6 +78,14 @@ fun Tunr() {
     LaunchedEffect(Nav.player, track == null) {
         if (track == null) Nav.player = false
         up.animateTo(if (Nav.player) 0f else 1f, spring(0.92f, 380f))
+    }
+    val activity = LocalContext.current as? Activity
+    val light = Themes.now.light
+    LaunchedEffect(light) {
+        val window = activity?.window ?: return@LaunchedEffect
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.isAppearanceLightStatusBars = light
+        bars.isAppearanceLightNavigationBars = light
     }
     CompositionLocalProvider(LocalAccent provides accent, LocalBackdrop provides whole) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Ink.bg)) {
@@ -100,6 +112,8 @@ fun Tunr() {
                     CompositionLocalProvider(LocalRoom provides PaddingValues()) { NowPlaying(Nav.player) }
                 }
             }
+            PictureKeeper()
+            if (Picture.full && Picture.wanted(track)) FullPicture()
             SheetHost()
             ToastHost(Modifier.align(Alignment.BottomCenter))
         }
@@ -144,6 +158,7 @@ private fun Show(p: Page) = when (p) {
     Page.Settings -> SettingsScreen()
     Page.Equalizer -> EqualizerScreen()
     Page.Themes -> ThemesScreen()
+    Page.Credits -> CreditsScreen()
     Page.SignIn -> SignInScreen()
 }
 

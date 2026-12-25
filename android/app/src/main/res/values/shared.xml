@@ -12,6 +12,7 @@
     <string name="nav_community_playlists">Community playlists</string>
     <string name="nav_did_you_mean">Did you mean %1$s?</string>
     <string name="nav_empty">Nothing here yet</string>
+    <string name="nav_episodes">Episodes</string>
     <string name="nav_explore">Explore</string>
     <string name="nav_featured_on">Featured on</string>
     <string name="nav_history">History</string>
@@ -24,6 +25,7 @@
     <string name="nav_no_results">No results</string>
     <string name="nav_offline">You\'re offline</string>
     <string name="nav_playlists">Playlists</string>
+    <string name="nav_podcasts">Podcasts</string>
     <string name="nav_refresh">Refresh</string>
     <string name="nav_remove_recent_search">Remove from recent searches</string>
     <string name="nav_search_music">Search songs, albums, artists</string>
@@ -35,6 +37,8 @@
     <string name="nav_top_songs">Top songs</string>
     <string name="nav_videos">Videos</string>
     <string name="player_copy_lyrics">Copy lyrics</string>
+    <string name="player_exit_full_screen">Exit full screen</string>
+    <string name="player_full_screen">Full screen</string>
     <string name="player_go_to_album">Go to album</string>
     <string name="player_go_to_artist">Go to artist</string>
     <string name="player_lyrics_copied">Lyrics copied</string>
@@ -45,6 +49,7 @@
     <string name="player_more">More</string>
     <string name="player_no_lyrics">No lyrics for this song</string>
     <string name="player_no_related">Nothing related for this song</string>
+    <string name="player_nothing_playing">Nothing playing</string>
     <string name="player_play_next">Play next</string>
     <string name="player_related">Related</string>
     <string name="player_repeat_all">Repeat all</string>
@@ -90,8 +95,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps instead of 128 kbps, for accounts with YouTube Premium. Applies from the next song.</string>
     <string name="settings_lyrics">Lyrics</string>
     <string name="settings_lyrics_and_now_playing">Lyrics and now playing</string>
+    <string name="settings_open_in_browser">Open in browser</string>
     <string name="settings_playback">Playback</string>
     <string name="settings_playback_speed">Speed and effects</string>
+    <string name="settings_show_podcasts">Show podcasts</string>
+    <string name="settings_show_podcasts_desc">Podcast shows and episodes: a Podcasts filter on Home, in search results, and the ones you\'ve saved in your library.</string>
     <string name="settings_skip_non_music_parts">Skip non-music parts</string>
     <string name="settings_skip_non_music_parts_desc">Jump over talking, skits and sponsor breaks in music videos, as marked by the SponsorBlock community. Album songs don\'t have any.</string>
     <string name="settings_sound">Sound</string>
@@ -143,6 +151,7 @@
     <string name="ui_share">Share</string>
     <string name="ui_shuffle">Shuffle</string>
     <string name="ui_shuffle_play">Shuffle play</string>
+    <string name="ui_song">Song</string>
     <string name="ui_song_info">Song info</string>
     <string name="ui_song_options">Song options</string>
     <string name="ui_sort">Sort</string>
@@ -152,4 +161,6 @@
     <string name="ui_try_again">Try again</string>
     <string name="ui_unlike">Remove like</string>
     <string name="ui_up_next">Up next</string>
+    <string name="ui_video">Video</string>
+    <string name="window_update_available">Update available</string>
 </resources>

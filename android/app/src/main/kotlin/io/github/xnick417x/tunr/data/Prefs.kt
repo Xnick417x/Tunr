@@ -47,6 +47,14 @@ object Prefs {
     var lyricSize by pref(1f)
     var keepScreenOn by pref(true)
 
+    var podcasts by pref(true)
+    var pictures by pref(false)
+
+    var checkUpdates by pref(true)
+    var updatesAt by pref(0L)
+    var newest by pref("")
+    var toldUpdate by pref("")
+
     var cacheMb by pref(1024)
     var downloadMobile by pref(true)
     var chartCountry by pref("ZZ")
@@ -75,6 +83,7 @@ object Prefs {
                     is Boolean -> putBoolean(property.name, value)
                     is Int -> putInt(property.name, value)
                     is Float -> putFloat(property.name, value)
+                    is Long -> putLong(property.name, value)
                     else -> putString(property.name, value.toString())
                 }
             }.apply()

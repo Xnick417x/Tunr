@@ -241,7 +241,7 @@ private fun ArtistHead(a: ArtistPage, load: Load<ArtistPage>) = Box {
         }
     }
     Box(Modifier.padding(top = LocalRoom.current.calculateTopPadding() + 4.dp, start = 6.dp)) {
-        Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.35f))) { IconButton(Glyph.ArrowLeft, stringResource(R.string.nav_back)) { Nav.back() } }
+        Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.35f))) { IconButton(Glyph.ArrowLeft, stringResource(R.string.nav_back), color = Color.White) { Nav.back() } }
     }
 }
 

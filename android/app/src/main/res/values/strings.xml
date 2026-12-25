@@ -58,4 +58,20 @@
     <string name="sign_out_ask">Sign out of YouTube Music on this phone?</string>
     <string name="signed_in">Signed in</string>
     <string name="about_app">A YouTube Music player built on the open-source app Aeri. Free software under the GPL-3.0.</string>
+    <string name="no_video">No music video was found for this song</string>
+    <string name="video_failed">The video can\'t be shown. The song keeps playing.</string>
+    <string name="back_10">Back 10 seconds</string>
+    <string name="ahead_30">Ahead 30 seconds</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="check_updates_desc">Asks GitHub once a day if there\'s a newer version. Nothing about you is sent.</string>
+    <string name="update_ready">Tunr %1$s is out</string>
+    <string name="report">Report</string>
+    <string name="report_problem">Report a problem</string>
+    <string name="report_problem_desc">Opens a new issue on GitHub. Nothing is sent by itself.</string>
+    <string name="crashed">Tunr closed unexpectedly last time</string>
+    <string name="crash_about">This is what Tunr saved on your phone when it closed. Read it first: an issue on GitHub is public.</string>
+    <string name="open_github">Open on GitHub</string>
+    <string name="open_source">Open-source software</string>
+    <string name="open_source_desc">What Tunr is built with, and the licenses</string>
+    <string name="widget_about">The playing song with its buttons</string>
 </resources>

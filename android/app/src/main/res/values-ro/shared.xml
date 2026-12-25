@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">Playlisturi din comunitate</string>
     <string name="nav_did_you_mean">Ai vrut să scrii „%1$s”?</string>
     <string name="nav_empty">Încă nu e nimic aici</string>
+    <string name="nav_episodes">Episoade</string>
     <string name="nav_explore">Explorează</string>
     <string name="nav_featured_on">Apare pe</string>
     <string name="nav_history">Istoric</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">Niciun rezultat</string>
     <string name="nav_offline">Ești offline</string>
     <string name="nav_playlists">Playlisturi</string>
+    <string name="nav_podcasts">Podcasturi</string>
     <string name="nav_refresh">Reîncarcă</string>
     <string name="nav_remove_recent_search">Elimină din căutările recente</string>
     <string name="nav_search_music">Caută piese, albume, artiști</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">Piese de top</string>
     <string name="nav_videos">Videoclipuri</string>
     <string name="player_copy_lyrics">Copiază versurile</string>
+    <string name="player_exit_full_screen">Ieși din modul ecran complet</string>
+    <string name="player_full_screen">Ecran complet</string>
     <string name="player_go_to_album">Accesează albumul</string>
     <string name="player_go_to_artist">Accesează pagina artistului</string>
     <string name="player_lyrics_copied">Versuri copiate</string>
@@ -43,6 +47,7 @@
     <string name="player_more">Mai mult</string>
     <string name="player_no_lyrics">Nu sunt disponibile versuri pentru această piesă</string>
     <string name="player_no_related">Nu există muzică similară pentru această piesă</string>
+    <string name="player_nothing_playing">Nu se redă nimic</string>
     <string name="player_play_next">Redă după piesa curentă</string>
     <string name="player_related">Similare</string>
     <string name="player_repeat_all">Repetă tot</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps în loc de 128 kbps pentru conturile YouTube Premium. Se aplică de la piesa următoare.</string>
     <string name="settings_lyrics">Versuri</string>
     <string name="settings_lyrics_and_now_playing">Versuri și ecranul de redare</string>
+    <string name="settings_open_in_browser">Deschide în browser</string>
     <string name="settings_playback">Redare</string>
     <string name="settings_playback_speed">Viteză și efecte</string>
+    <string name="settings_show_podcasts">Arată podcasturile</string>
+    <string name="settings_show_podcasts_desc">Arată emisiunile și episoadele salvate în bibliotecă și filtrul Podcasturi pe pagina principală și în rezultatele căutării.</string>
     <string name="settings_skip_non_music_parts">Omite secvențele fără muzică</string>
     <string name="settings_skip_non_music_parts_desc">Sari peste dialoguri, scenete și reclame din videoclipuri, conform marcajelor comunității SponsorBlock. Piesele de pe albume nu au astfel de marcaje.</string>
     <string name="settings_sound">Sunet</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">Distribuie</string>
     <string name="ui_shuffle">Redare aleatorie</string>
     <string name="ui_shuffle_play">Redă aleatoriu</string>
+    <string name="ui_song">Piesă</string>
     <string name="ui_song_info">Informații despre piesă</string>
     <string name="ui_song_options">Opțiuni pentru piesă</string>
     <string name="ui_sort">Sortează</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">Încearcă din nou</string>
     <string name="ui_unlike">Retrage aprecierea</string>
     <string name="ui_up_next">Urmează</string>
+    <string name="ui_video">Videoclip</string>
+    <string name="window_update_available">Actualizare disponibilă</string>
 </resources>

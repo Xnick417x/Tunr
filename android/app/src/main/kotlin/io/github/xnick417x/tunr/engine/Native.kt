@@ -16,4 +16,9 @@ object Native {
 // What the engine asks of the app.
 interface Host {
     fun turnstile(): String?
+
+    // Encrypts and decrypts the sign-in; no answer means the keystore failed.
+    fun seal(secret: ByteArray): ByteArray?
+
+    fun unseal(sealed: ByteArray): ByteArray?
 }

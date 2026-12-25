@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">コミュニティプレイリスト</string>
     <string name="nav_did_you_mean">もしかして：%1$s</string>
     <string name="nav_empty">まだ何もありません</string>
+    <string name="nav_episodes">エピソード</string>
     <string name="nav_explore">探索</string>
     <string name="nav_featured_on">曲が収録されているプレイリスト</string>
     <string name="nav_history">履歴</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">検索結果がありません</string>
     <string name="nav_offline">オフラインです</string>
     <string name="nav_playlists">プレイリスト</string>
+    <string name="nav_podcasts">ポッドキャスト</string>
     <string name="nav_refresh">更新</string>
     <string name="nav_remove_recent_search">検索履歴から削除</string>
     <string name="nav_search_music">曲、アルバム、アーティストを検索</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">人気の曲</string>
     <string name="nav_videos">動画</string>
     <string name="player_copy_lyrics">歌詞をコピー</string>
+    <string name="player_exit_full_screen">全画面表示を終了</string>
+    <string name="player_full_screen">全画面表示</string>
     <string name="player_go_to_album">アルバムへ移動</string>
     <string name="player_go_to_artist">アーティストへ移動</string>
     <string name="player_lyrics_copied">歌詞をコピーしました</string>
@@ -43,6 +47,7 @@
     <string name="player_more">もっと見る</string>
     <string name="player_no_lyrics">この曲の歌詞はありません</string>
     <string name="player_no_related">この曲に関連するコンテンツはありません</string>
+    <string name="player_nothing_playing">再生中の曲はありません</string>
     <string name="player_play_next">次に再生</string>
     <string name="player_related">関連コンテンツ</string>
     <string name="player_repeat_all">すべてリピート</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">YouTube Premium のアカウントでは、128 kbps ではなく 256 kbps で再生します。次の曲から適用されます。</string>
     <string name="settings_lyrics">歌詞</string>
     <string name="settings_lyrics_and_now_playing">歌詞と再生中の画面</string>
+    <string name="settings_open_in_browser">ブラウザーで開く</string>
     <string name="settings_playback">再生</string>
     <string name="settings_playback_speed">再生速度とエフェクト</string>
+    <string name="settings_show_podcasts">ポッドキャストを表示</string>
+    <string name="settings_show_podcasts_desc">ホームにポッドキャストのフィルターを追加し、検索結果に番組とエピソードを表示します。保存した番組はライブラリに表示されます。</string>
     <string name="settings_skip_non_music_parts">音楽以外の部分をスキップ</string>
     <string name="settings_skip_non_music_parts_desc">SponsorBlock のコミュニティが指定した会話、寸劇、スポンサー紹介をミュージックビデオで飛ばします。アルバム音源にはこうした部分がありません。</string>
     <string name="settings_sound">サウンド</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">共有</string>
     <string name="ui_shuffle">シャッフル</string>
     <string name="ui_shuffle_play">シャッフル再生</string>
+    <string name="ui_song">曲</string>
     <string name="ui_song_info">曲情報</string>
     <string name="ui_song_options">曲のオプション</string>
     <string name="ui_sort">並べ替え</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">再試行</string>
     <string name="ui_unlike">高評価を取り消す</string>
     <string name="ui_up_next">次の曲</string>
+    <string name="ui_video">動画</string>
+    <string name="window_update_available">アップデートがあります</string>
 </resources>

@@ -153,7 +153,7 @@ fun TrackRow(
 fun Ring(part: Float, modifier: Modifier = Modifier, color: Color = LocalAccent.current) = Canvas(modifier) {
     val w = size.minDimension / 7
     val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w)
-    drawCircle(Color.White.copy(alpha = 0.25f), size.minDimension / 2 - w / 2, style = stroke)
+    drawCircle(Ink.veil(0.25f), size.minDimension / 2 - w / 2, style = stroke)
     if (part > 0) drawArc(color, -90f, 360 * part, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = stroke)
 }
 
@@ -189,7 +189,7 @@ fun Heading(title: String, modifier: Modifier = Modifier, over: String? = null, 
 fun Pill(label: String, modifier: Modifier = Modifier, glyph: String? = null, bright: Boolean = false, small: Boolean = false, on: Boolean = false, onTap: () -> Unit) {
     val ink = if (bright || on) Ink.bg else Ink.text
     Row(
-        modifier.height(if (small) 32.dp else 42.dp).clip(Themes.now.pill).background(if (bright || on) Color.White else Ink.fillStrong).tap(onTap = onTap).padding(horizontal = if (small) 13.dp else 18.dp),
+        modifier.height(if (small) 32.dp else 42.dp).clip(Themes.now.pill).background(if (bright || on) Ink.bright else Ink.fillStrong).tap(onTap = onTap).padding(horizontal = if (small) 13.dp else 18.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -223,12 +223,12 @@ fun PlayShape(pause: Boolean, modifier: Modifier, color: Color) = Canvas(modifie
 }
 
 @Composable
-fun PlayButton(size: Dp, modifier: Modifier = Modifier, onTap: () -> Unit = Playback::toggle) {
+fun PlayButton(size: Dp, modifier: Modifier = Modifier, white: Boolean = false, onTap: () -> Unit = Playback::toggle) {
     val on = Playback.playing || Playback.loading
     val label = stringResource(if (on) R.string.ui_pause else R.string.ui_play)
     val look = Themes.now.play
-    val back = if (look == "disc") Color.White else if (look == "ghost") Ink.fillStrong else Color.Transparent
-    val ink = if (look == "disc") Ink.bg else Ink.text
+    val back = if (white) Color.White else if (look == "disc") Ink.bright else if (look == "ghost") Ink.fillStrong else Color.Transparent
+    val ink = if (white) Color.Black else if (look == "disc") Ink.bg else Ink.text
     Box(modifier.size(size).clip(CircleShape).background(back).semantics { contentDescription = label }.tap(onTap = onTap), Alignment.Center) {
         if (Playback.loading) Spinner(Modifier.size(size * 0.5f), ink) else PlayShape(on, Modifier.size(size * if (look == "bare") 0.52f else 0.36f), ink)
     }

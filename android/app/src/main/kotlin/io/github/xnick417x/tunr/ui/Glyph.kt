@@ -54,6 +54,7 @@ object Glyph {
     const val Repeat = "\ue146"
     const val Repeat1 = "\ue1fd"
     const val RotateCcw = "\ue148"
+    const val RotateCw = "\ue149"
     const val Search = "\ue151"
     const val Settings = "\ue154"
     const val Share2 = "\ue156"

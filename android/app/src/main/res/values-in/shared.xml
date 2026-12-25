@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">Playlist komunitas</string>
     <string name="nav_did_you_mean">Apakah maksud Anda %1$s?</string>
     <string name="nav_empty">Belum ada apa-apa</string>
+    <string name="nav_episodes">Episode</string>
     <string name="nav_explore">Jelajahi</string>
     <string name="nav_featured_on">Muncul di</string>
     <string name="nav_history">Riwayat</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">Tidak ada hasil</string>
     <string name="nav_offline">Anda sedang offline</string>
     <string name="nav_playlists">Playlist</string>
+    <string name="nav_podcasts">Podcast</string>
     <string name="nav_refresh">Muat ulang</string>
     <string name="nav_remove_recent_search">Hapus dari pencarian terakhir</string>
     <string name="nav_search_music">Cari lagu, album, artis</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">Lagu teratas</string>
     <string name="nav_videos">Video</string>
     <string name="player_copy_lyrics">Salin lirik</string>
+    <string name="player_exit_full_screen">Keluar dari layar penuh</string>
+    <string name="player_full_screen">Layar penuh</string>
     <string name="player_go_to_album">Buka album</string>
     <string name="player_go_to_artist">Buka artis</string>
     <string name="player_lyrics_copied">Lirik disalin</string>
@@ -43,6 +47,7 @@
     <string name="player_more">Selengkapnya</string>
     <string name="player_no_lyrics">Lagu ini tidak memiliki lirik</string>
     <string name="player_no_related">Tidak ada yang terkait untuk lagu ini</string>
+    <string name="player_nothing_playing">Tidak ada yang diputar</string>
     <string name="player_play_next">Putar berikutnya</string>
     <string name="player_related">Terkait</string>
     <string name="player_repeat_all">Ulangi semua</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps, bukan 128 kbps, untuk akun YouTube Premium. Berlaku mulai lagu berikutnya.</string>
     <string name="settings_lyrics">Lirik</string>
     <string name="settings_lyrics_and_now_playing">Lirik dan sedang diputar</string>
+    <string name="settings_open_in_browser">Buka di browser</string>
     <string name="settings_playback">Pemutaran</string>
     <string name="settings_playback_speed">Kecepatan dan efek</string>
+    <string name="settings_show_podcasts">Tampilkan podcast</string>
+    <string name="settings_show_podcasts_desc">Acara dan episode podcast: filter Podcast akan muncul di Beranda, pada hasil pencarian, serta podcast yang telah Anda simpan di koleksi.</string>
     <string name="settings_skip_non_music_parts">Lewati bagian non-musik</string>
     <string name="settings_skip_non_music_parts_desc">Lompati bagian percakapan, skit, dan jeda sponsor pada video musik berdasarkan penanda komunitas SponsorBlock. Tidak berlaku untuk versi album lagu.</string>
     <string name="settings_sound">Suara</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">Bagikan</string>
     <string name="ui_shuffle">Acak</string>
     <string name="ui_shuffle_play">Putar acak</string>
+    <string name="ui_song">Lagu</string>
     <string name="ui_song_info">Info lagu</string>
     <string name="ui_song_options">Opsi lagu</string>
     <string name="ui_sort">Urutkan</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">Coba lagi</string>
     <string name="ui_unlike">Batal suka</string>
     <string name="ui_up_next">Selanjutnya</string>
+    <string name="ui_video">Video</string>
+    <string name="window_update_available">Pembaruan tersedia</string>
 </resources>
