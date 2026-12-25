@@ -21,8 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.webkit.WebSettingsCompat
-import androidx.webkit.WebViewFeature
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.engine.EngineError
 import kotlinx.coroutines.launch
@@ -65,10 +63,6 @@ fun SignInScreen() {
                     web = this
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    // Lets Google's page ask for a passkey, as it does in a browser.
-                    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
-                        WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER)
-                    }
                     // Google turns away pages that say they're inside an app.
                     settings.userAgentString = settings.userAgentString.replace("; wv", "").replace(Regex(" Version/\\S+"), "")
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
