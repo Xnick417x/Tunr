@@ -426,7 +426,7 @@ impl Engine {
             video_id: &t.id, song: &t.title, artist: &artist, album: t.album.as_ref().map(|l| l.name.as_str()), duration: t.duration,
             bare_song: &bare_song, main_artist: &main_artist,
         };
-        let set = self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id)).await?;
+        let set = self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?;
         Ok(json!(set.sources.iter().filter(|l| lyrics::usable(l)).map(|l| json!({
             "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
             "credit": l.unison.as_ref().map(|u| u.song_url()),

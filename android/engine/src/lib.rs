@@ -14,6 +14,8 @@ mod cache;
 mod covers;
 #[path = "shim/deeplink.rs"]
 mod deeplink;
+#[path = "shim/downloads.rs"]
+mod downloads;
 #[path = "shim/elsewhere.rs"]
 mod elsewhere;
 #[path = "shim/hls.rs"]
