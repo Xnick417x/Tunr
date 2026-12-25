@@ -1,0 +1,257 @@
+package io.github.xnick417x.aeri.play
+
+import android.content.Context
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.BaseDataSource
+import androidx.media3.datasource.ByteArrayDataSource
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSourceException
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.FileDataSource
+import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheKeyFactory
+import androidx.media3.datasource.cache.ContentMetadata
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import io.github.xnick417x.aeri.data.Prefs
+import io.github.xnick417x.aeri.data.Stream
+import io.github.xnick417x.aeri.engine.Engine
+import io.github.xnick417x.aeri.engine.EngineError
+import io.github.xnick417x.aeri.engine.json
+import kotlinx.serialization.json.float
+import okhttp3.Dns
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+
+class Refused(val status: Int) : IOException("The stream was refused ($status)")
+
+// Where a song's sound comes from: a download, the cache or YouTube.
+object Streams {
+    lateinit var cache: SimpleCache
+        private set
+    private lateinit var kept: File
+
+    // Debug builds can act as if YouTube cut files off, as it does on some networks.
+    @Volatile var segmentsOnly = false
+
+    suspend fun resolve(id: String, download: Boolean, high: Boolean): Stream {
+        val s = Engine.ask<Stream>("resolve", "id" to id, "download" to download, "high" to high)
+        if (!segmentsOnly || s.segments.isNotEmpty()) return s
+        Engine.call("stream_refused", "id" to id, "source" to s.source)
+        return Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
+    }
+
+    // The last stream each song got, for its loudness and for telling who refused it.
+    val known = ConcurrentHashMap<String, Stream>()
+
+    fun init(context: Context) {
+        val limit = LeastRecentlyUsedCacheEvictor(Prefs.cacheMb * 1024L * 1024L)
+        cache = SimpleCache(context.cacheDir.resolve("songs"), limit, StandaloneDatabaseProvider(context))
+        kept = context.cacheDir.resolve("streams").apply { mkdirs() }
+    }
+
+    suspend fun open(id: String): Stream {
+        Downloads.stream(id)?.let { return it.also { s -> known[id] = s } }
+        val old = runCatching { json.decodeFromString(Stream.serializer(), kept.resolve("$id.json").readText()) }.getOrNull()
+        if (old != null && whole(id, old)) return old.also { known[id] = it }
+        val s = try {
+            resolve(id, false, Prefs.highQuality)
+        } catch (e: EngineError) {
+            // The part heard before still plays without a connection.
+            if (e.offline && old != null) old else throw e
+        }
+        known[id] = s
+        if (s.source != "feed") runCatching { kept.resolve("$id.json").writeText(json.encodeToString(Stream.serializer(), s)) }
+        return s
+    }
+
+    fun forget(id: String) {
+        kept.resolve("$id.json").delete()
+    }
+
+    fun clear(except: String?) {
+        cache.keys.filter { except == null || !it.startsWith("$except/") }.forEach { cache.removeResource(it) }
+        kept.listFiles()?.filter { it.name != "$except.json" }?.forEach { it.delete() }
+    }
+
+    private fun whole(id: String, s: Stream): Boolean {
+        fun kept(key: String): Boolean {
+            val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
+            return length > 0 && cache.isCached(key, 0, length)
+        }
+        return if (s.segments.isEmpty()) s.size > 0 && cache.isCached(key(id, s, "/"), 0, s.size) else s.segments.indices.all { kept(key(id, s, "/$it.aac")) }
+    }
+
+    private fun key(id: String, s: Stream, path: String) = "$id/${s.itag}$path"
+
+    fun source(id: String, s: Stream): DataSource.Factory {
+        val saved = Downloads.folder(id).takeIf { s.source == "saved" }
+        val cached = CacheDataSource.Factory()
+            .setCache(cache)
+            .setCacheKeyFactory(CacheKeyFactory { key(id, s, it.uri.path.orEmpty().ifEmpty { "/" }) })
+            .setUpstreamDataSourceFactory { Fetch(s) }
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        return DataSource.Factory { SongData(s, saved, cached) }
+    }
+
+    // The song's segments as the playlist the player expects.
+    fun playlist(s: Stream): ByteArray {
+        val starts = s.segments.map { it[0].float }
+        val total = maxOf(s.durationMs / 1000f, (starts.lastOrNull() ?: 0f) + 0.1f)
+        val lengths = starts.indices.map { (starts.getOrElse(it + 1) { total }) - starts[it] }
+        return buildString {
+            append("#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:${(lengths.maxOrNull() ?: 10f).toInt() + 1}\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-MEDIA-SEQUENCE:0\n")
+            lengths.forEachIndexed { i, l -> append("#EXTINF:%.5f,\n$i.aac\n".format(java.util.Locale.ROOT, l)) }
+            append("#EXT-X-ENDLIST\n")
+        }.encodeToByteArray()
+    }
+}
+
+// Picks the reader for each part of a song: the playlist, a saved file or the cache.
+private class SongData(private val stream: Stream, private val saved: File?, private val cached: DataSource.Factory) : DataSource {
+    private var open: DataSource? = null
+    private val listeners = mutableListOf<TransferListener>()
+
+    override fun addTransferListener(l: TransferListener) {
+        listeners += l
+    }
+
+    override fun open(spec: DataSpec): Long {
+        val path = spec.uri.path.orEmpty().trim('/')
+        val (source, at) = when {
+            stream.segments.isNotEmpty() && path == "song.m3u8" -> ByteArrayDataSource(Streams.playlist(stream)) to spec
+            saved != null -> FileDataSource() to spec.withUri(Uri.fromFile(saved.resolve(path.ifEmpty { "audio" })))
+            else -> cached.createDataSource() to spec
+        }
+        listeners.forEach(source::addTransferListener)
+        open = source
+        return source.open(at)
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int) = open!!.read(buffer, offset, length)
+
+    override fun getUri() = open?.uri
+
+    override fun close() {
+        open?.close()
+        open = null
+    }
+}
+
+// Reads a song from YouTube: a file in ranges named in its address, or one segment.
+class Fetch(private val stream: Stream) : BaseDataSource(true) {
+    private var spec: DataSpec? = null
+    private var response: Response? = null
+    private var body: InputStream? = null
+    private var at = 0L
+    private var end = 0L
+    private var left = 0L
+
+    override fun open(spec: DataSpec): Long {
+        this.spec = spec
+        transferInitializing(spec)
+        at = spec.position
+        if (stream.segments.isEmpty() && stream.size > 0) {
+            if (at > stream.size) throw DataSourceException(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)
+            end = if (spec.length == C.LENGTH_UNSET.toLong()) stream.size else minOf(stream.size, at + spec.length)
+            left = 0
+            if (at < end) next()
+            transferStarted(spec)
+            return end - at
+        }
+        val url = if (stream.segments.isEmpty()) stream.url!! else stream.segments[spec.uri.lastPathSegment!!.removeSuffix(".aac").toInt()][1].content
+        val got = get(url, if (at > 0) "bytes=$at-" else null)
+        val stream = got.body!!.byteStream()
+        if (at > 0 && got.code != 206) stream.skipNBytes(at)
+        val length = got.body!!.contentLength().let { if (it >= 0 && at > 0 && got.code != 206) it - at else it }
+        left = when {
+            spec.length != C.LENGTH_UNSET.toLong() -> spec.length
+            length >= 0 -> length
+            else -> Long.MAX_VALUE
+        }
+        end = -1
+        transferStarted(spec)
+        return if (left == Long.MAX_VALUE) C.LENGTH_UNSET.toLong() else left
+    }
+
+    private fun next() {
+        val to = minOf(end, at + CHUNK)
+        get("${stream.url}&range=$at-${to - 1}", null)
+        left = to - at
+    }
+
+    private fun get(url: String, range: String?): Response {
+        response?.close()
+        val req = Request.Builder().url(url).header("User-Agent", stream.userAgent)
+        if (range != null) req.header("Range", range)
+        val got = client(url).newCall(req.build()).execute()
+        if (!got.isSuccessful) {
+            got.close()
+            throw Refused(got.code)
+        }
+        response = got
+        body = got.body!!.byteStream()
+        return got
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (length == 0) return 0
+        if (left == 0L) {
+            if (end < 0 || at >= end) return C.RESULT_END_OF_INPUT
+            next()
+        }
+        val n = body!!.read(buffer, offset, minOf(length.toLong(), left).toInt())
+        if (n < 0) {
+            if (left == Long.MAX_VALUE) return C.RESULT_END_OF_INPUT
+            throw IOException("the stream ended early")
+        }
+        at += n
+        if (left != Long.MAX_VALUE) left -= n
+        bytesTransferred(n)
+        return n
+    }
+
+    override fun getUri() = spec?.uri
+
+    override fun close() {
+        response?.close()
+        response = null
+        body = null
+        if (spec != null) {
+            spec = null
+            transferEnded()
+        }
+    }
+
+    companion object {
+        private const val CHUNK = 1L shl 20
+
+        val http: OkHttpClient = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
+        private val v4 = over<Inet4Address>()
+        private val v6 = over<Inet6Address>()
+        private val six = Regex("[?&/]ip[=/][0-9a-fA-F]*(:|%3A)", RegexOption.IGNORE_CASE)
+
+        private inline fun <reified T : InetAddress> over() = http.newBuilder().dns(object : Dns {
+            override fun lookup(hostname: String): List<InetAddress> {
+                val all = Dns.SYSTEM.lookup(hostname)
+                return all.filterIsInstance<T>().ifEmpty { all }
+            }
+        }).build()
+
+        // An address only answers the kind of connection it was made for.
+        fun client(url: String) = if (six.containsMatchIn(url)) v6 else v4
+    }
+}

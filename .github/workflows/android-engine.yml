@@ -1,0 +1,79 @@
+name: Android engine
+
+# Builds the Rust engine for phones. The app around it is built on the developer's phone.
+on:
+  push:
+    branches: [Master, android-app]
+    paths:
+      - android/engine/**
+      - .github/workflows/android-engine.yml
+      - locales/en-US/**
+      - assets/ejs/**
+      - src/backend.rs
+      - src/cache.rs
+      - src/innertube.rs
+      - src/jsc.rs
+      - src/link.rs
+      - src/locale.rs
+      - src/lyrics.rs
+      - src/lyrics_cache.rs
+      - src/model.rs
+      - src/proxy.rs
+      - src/webmusic.rs
+      - src/ytm.rs
+      - src/ytmapi.rs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-engine-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK: '29.0.14206865'
+
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android/engine
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android/engine
+
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libclang-dev
+          cargo install cargo-ndk --version 4.1.2 --locked
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          fi
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          cargo ndk -t arm64-v8a -P 31 -o out build --release --locked
+          file out/arm64-v8a/libaeri_android.so
+          test -f out/arm64-v8a/libaeri_android.so
+
+      - name: Clippy
+        run: cargo ndk -t arm64-v8a -P 31 clippy --release --locked -- -D warnings
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ github.sha }}
+          path: android/engine/out/arm64-v8a/libaeri_android.so
+          retention-days: 30

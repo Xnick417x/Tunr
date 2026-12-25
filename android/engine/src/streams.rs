@@ -1,0 +1,264 @@
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::time::{Duration, Instant};
+
+use serde_json::{Value, json};
+
+use crate::innertube::{self, Stream, Want};
+use crate::jsc::{Script, Solver};
+use crate::proxy::Over;
+use crate::webmusic::{self, Session};
+use crate::ytmapi::Api;
+
+// How long a source that refused a song is passed over for it.
+const PASS_OVER: Duration = Duration::from_secs(30 * 60);
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Source {
+    Premium,
+    Hls,
+    File,
+    Kids,
+}
+
+impl Source {
+    fn key(self) -> &'static str {
+        match self {
+            Source::Premium => "premium",
+            Source::Hls => "hls",
+            Source::File => "file",
+            Source::Kids => "kids",
+        }
+    }
+
+    fn from_key(key: &str) -> Option<Self> {
+        [Source::Premium, Source::Hls, Source::File, Source::Kids].into_iter().find(|s| s.key() == key)
+    }
+}
+
+pub struct Streams {
+    pub solver: Solver,
+    refused: Mutex<HashMap<(String, Source), Instant>>,
+    // Whether file streams play past their first MiB here, and when that was checked.
+    files: tokio::sync::Mutex<Option<(bool, Instant)>>,
+    prefer_hls: AtomicBool,
+    // The account asked about, and whether it has Premium.
+    premium: tokio::sync::Mutex<Option<(u64, bool, Instant)>>,
+}
+
+impl Streams {
+    pub fn new(dir: &std::path::Path) -> Self {
+        Self { solver: Solver::new(dir), refused: Default::default(), files: Default::default(), prefer_hls: Default::default(), premium: Default::default() }
+    }
+
+    // The player told us googlevideo turned this source down for the song.
+    pub fn note_refusal(&self, id: &str, source: &str) {
+        let Some(source) = Source::from_key(source) else { return };
+        log::warn!("{id}: {source:?} refused its stream");
+        if source == Source::File {
+            self.prefer_hls.store(true, Relaxed);
+        }
+        self.refused.lock().unwrap().insert((id.to_owned(), source), Instant::now());
+    }
+
+    fn passed_over(&self, id: &str, source: Source) -> bool {
+        self.refused.lock().unwrap().get(&(id.to_owned(), source)).is_some_and(|at| at.elapsed() < PASS_OVER)
+    }
+
+    pub async fn is_premium(&self, api: &Api, session: &Session) -> bool {
+        let epoch = api.epoch();
+        let mut slot = self.premium.lock().await;
+        if let Some((e, yes, at)) = *slot
+            && e == epoch
+            && (yes || at.elapsed() < Duration::from_secs(300))
+        {
+            return yes;
+        }
+        let yes = match session.premium(&crate::proxy::http()).await {
+            Ok(from) => from.is_some(),
+            Err(e) => {
+                log::warn!("Premium check failed: {e:#}");
+                false
+            }
+        };
+        log::info!("account has Premium: {yes}");
+        *slot = Some((epoch, yes, Instant::now()));
+        yes
+    }
+
+    // Prepares the solver ahead of the first song, when the account can use it.
+    pub async fn warm(&self, api: &Api) {
+        let Some(session) = api.account() else { return };
+        if !self.solver.ready(Script::Web)
+            && self.is_premium(api, &session).await
+            && let Err(e) = self.solver.warm(&crate::proxy::http(), Script::Web).await
+        {
+            log::warn!("solver warm-up failed: {e:#}");
+        }
+    }
+
+    pub async fn resolve(&self, api: &Api, id: &str, want: Want, high: bool) -> anyhow::Result<Value> {
+        let session = api.account();
+        let http = crate::proxy::http();
+        let mut signed_in_error = None;
+        if high
+            && let Some(s) = &session
+            && !self.passed_over(id, Source::Premium)
+            && (self.solver.ready(Script::Web) || want != Want::Play)
+            && self.is_premium(api, s).await
+        {
+            match s.audio_stream(&http, &self.solver, id, want).await {
+                Ok(audio) => return Ok(signed_in(audio)),
+                Err(e) => {
+                    log::warn!("{id}: high quality failed ({e:#})");
+                    signed_in_error = Some(e);
+                }
+            }
+        }
+        if self.prefer_hls.load(Relaxed) && !self.passed_over(id, Source::Hls) {
+            match self.hls(api, id).await {
+                Ok(v) => return Ok(v),
+                Err(e) => log::warn!("{id}: HLS failed ({e:#})"),
+            }
+        }
+        if !self.passed_over(id, Source::File) {
+            match ask(api, |http, vd| async move { innertube::audio_stream(&http, id, &vd, want).await }).await {
+                Ok(s) if self.whole(&s, innertube::UA).await => return Ok(file(s, innertube::UA, Source::File)),
+                Ok(_) => return self.hls(api, id).await,
+                Err(e) if needs_account(&e) => {
+                    let Some(s) = &session else {
+                        anyhow::ensure!(!bot_check(&e), "YouTube is checking this connection. Sign in, or try another network.");
+                        anyhow::bail!("Sign in to play this song");
+                    };
+                    if let Some(e) = signed_in_error {
+                        return Err(e);
+                    }
+                    return s.audio_stream(&http, &self.solver, id, want).await.map(signed_in);
+                }
+                Err(e) if !not_available(&e) => return Err(e),
+                Err(e) => {
+                    if let Some(s) = &session
+                        && signed_in_error.is_none()
+                        && let Ok(audio) = s.audio_stream(&http, &self.solver, id, want).await
+                    {
+                        return Ok(signed_in(audio));
+                    }
+                    let vd = api.visitor_data(false).await?;
+                    return match innertube::ios_producer_audio_stream(&http, id, &vd).await {
+                        Ok(s) => Ok(file(s, innertube::IOS_PRODUCER_UA, Source::Kids)),
+                        Err(_) => Err(e),
+                    };
+                }
+            }
+        }
+        if !self.passed_over(id, Source::Hls) {
+            return self.hls(api, id).await;
+        }
+        anyhow::ensure!(!self.passed_over(id, Source::Kids), "YouTube refused this song's stream. Try again later.");
+        let vd = api.visitor_data(false).await?;
+        Ok(file(innertube::ios_producer_audio_stream(&http, id, &vd).await?, innertube::IOS_PRODUCER_UA, Source::Kids))
+    }
+
+    // Some networks cut file streams off after 1 MiB, so that is asked for first.
+    async fn whole(&self, s: &Stream, ua: &str) -> bool {
+        const PAST: u64 = 1_200_000;
+        if s.size <= PAST + 100 {
+            return true;
+        }
+        let mut slot = self.files.lock().await;
+        if let Some((ok, at)) = *slot
+            && at.elapsed() < Duration::from_secs(if ok { 600 } else { 1800 })
+        {
+            return ok;
+        }
+        let asked = crate::proxy::http().get(format!("{}&range={PAST}-{}", s.url, PAST + 99)).header("User-Agent", ua).timeout(Duration::from_secs(6)).send().await;
+        let Ok(got) = asked else { return true };
+        let ok = got.status() != reqwest::StatusCode::FORBIDDEN;
+        log::info!("file streams play whole here: {ok}");
+        *slot = Some((ok, Instant::now()));
+        self.prefer_hls.store(!ok, Relaxed);
+        ok
+    }
+
+    async fn hls(&self, api: &Api, id: &str) -> anyhow::Result<Value> {
+        let s = ask(api, |http, vd| async move { innertube::hls_audio(&http, id, &vd).await }).await?;
+        Ok(json!({
+            "source": Source::Hls.key(), "user_agent": innertube::UA, "duration_ms": s.duration_ms, "loudness_db": s.loudness_db,
+            "itag": 234, "opus": false, "segments": s.segments.iter().map(|(at, url)| json!([at, url])).collect::<Vec<_>>(),
+        }))
+    }
+}
+
+fn file(s: Stream, ua: &str, source: Source) -> Value {
+    json!({
+        "source": source.key(), "url": s.url, "size": s.size, "duration_ms": s.duration_ms, "loudness_db": s.loudness_db,
+        "opus": s.opus, "itag": s.itag, "bitrate": s.bitrate, "user_agent": ua,
+    })
+}
+
+fn signed_in(audio: webmusic::Audio) -> Value {
+    match audio {
+        webmusic::Audio::YouTube(s) => file(s, webmusic::UA, Source::Premium),
+        webmusic::Audio::Feed(f) => json!({ "source": "feed", "url": f.url, "size": 0, "duration_ms": f.duration_ms, "user_agent": webmusic::UA }),
+    }
+}
+
+// Asks the anonymous player: over IPv6 when IPv4 is refused, then as a new visitor.
+async fn ask<T, F: Future<Output = anyhow::Result<T>>>(api: &Api, call: impl Fn(reqwest::Client, String) -> F) -> anyhow::Result<T> {
+    let ways = crate::proxy::ways();
+    let vd = api.visitor_data(false).await?;
+    let mut e = match call(ways.http(), vd.clone()).await {
+        Ok(found) => return Ok(found),
+        Err(e) => e,
+    };
+    if no_answer(&e) && ways.left_ipv6().await {
+        e = match call(ways.http(), vd.clone()).await {
+            Ok(found) => return Ok(found),
+            Err(e) => e,
+        };
+    }
+    if ipv6_may_help(&e)
+        && let Some(way) = ways.try_ipv6().await
+        && let Ok(found) = call(way.client(), vd).await
+    {
+        return Ok(found);
+    }
+    if needs_account(&e) {
+        return Err(e);
+    }
+    log::info!("player: {e:#}; retrying as a new visitor");
+    call(ways.http(), api.visitor_data(true).await?).await
+}
+
+fn needs_account(e: &anyhow::Error) -> bool {
+    let msg = e.to_string();
+    msg.contains("LOGIN_REQUIRED") || msg.contains("Premium")
+}
+
+fn bot_check(e: &anyhow::Error) -> bool {
+    e.downcast_ref::<innertube::Refused>().is_some_and(|r| r.status == "LOGIN_REQUIRED" && r.reason.to_ascii_lowercase().contains("not a bot"))
+}
+
+fn connection_refused(e: &anyhow::Error) -> bool {
+    bot_check(e)
+        || crate::proxy::hit_bot_check(e.as_ref())
+        || e.chain().any(|c| c.downcast_ref::<reqwest::Error>().and_then(reqwest::Error::status) == Some(reqwest::StatusCode::FORBIDDEN))
+}
+
+fn no_answer(e: &anyhow::Error) -> bool {
+    e.downcast_ref::<innertube::Failed>().is_some_and(|f| f.error.status().is_none())
+}
+
+fn not_available(e: &anyhow::Error) -> bool {
+    e.downcast_ref::<innertube::Refused>().is_some_and(|r| matches!(r.status.as_str(), "ERROR" | "UNPLAYABLE"))
+}
+
+fn ipv6_may_help(e: &anyhow::Error) -> bool {
+    let over = e.downcast_ref::<innertube::Refused>().map(|r| r.over).or_else(|| e.downcast_ref::<innertube::Failed>().map(|f| f.over));
+    match over {
+        Some(Over::V4) => connection_refused(e) || not_available(e),
+        Some(Over::Unknown) => connection_refused(e),
+        _ => false,
+    }
+}

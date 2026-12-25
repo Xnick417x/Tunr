@@ -1,0 +1,323 @@
+package io.github.xnick417x.aeri.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.SingletonImageLoader
+import coil3.compose.AsyncImage
+import io.github.xnick417x.aeri.BuildConfig
+import io.github.xnick417x.aeri.R
+import io.github.xnick417x.aeri.data.Account
+import io.github.xnick417x.aeri.data.Channel
+import io.github.xnick417x.aeri.data.Local
+import io.github.xnick417x.aeri.data.Loudness
+import io.github.xnick417x.aeri.data.Prefs
+import io.github.xnick417x.aeri.data.sized
+import io.github.xnick417x.aeri.engine.Engine
+import io.github.xnick417x.aeri.engine.EngineError
+import io.github.xnick417x.aeri.play.BANDS
+import io.github.xnick417x.aeri.play.EqMath
+import io.github.xnick417x.aeri.play.Playback
+import io.github.xnick417x.aeri.play.Streams
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.log2
+
+object Session {
+    suspend fun refresh() {
+        if (!Prefs.signedIn) return
+        try {
+            val a = Engine.ask<Account>("account")
+            Prefs.accountName = a.name
+            Prefs.accountPhoto = a.photo.orEmpty()
+            Prefs.premium = a.premium
+        } catch (e: EngineError) {
+            if (e.signIn) signedOut()
+        }
+    }
+
+    suspend fun signIn(cookie: String) {
+        tell("sign_in", "cookie" to cookie)
+        Prefs.signedIn = true
+        Local.ratings.clear()
+        Loads.clear()
+        refresh()
+    }
+
+    fun signedOut() {
+        Prefs.signedIn = false
+        Prefs.accountName = ""
+        Prefs.accountPhoto = ""
+        Prefs.premium = false
+        Local.ratings.clear()
+        Loads.clear()
+    }
+}
+
+@Composable
+fun SettingsScreen() {
+    val context = LocalContext.current
+    fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
+        item { TopLine(stringResource(R.string.settings_title)) }
+        section(R.string.settings_account) {
+            if (Prefs.signedIn) {
+                LaunchedEffect(Unit) { Session.refresh() }
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (Prefs.accountPhoto.isNotEmpty()) AsyncImage(sized(Prefs.accountPhoto, 144), null, Modifier.size(46.dp).clip(CircleShape)) else Icon(Glyph.CircleUser, size = 40.dp, color = Ink.dim)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        T(Prefs.accountName.ifEmpty { stringResource(R.string.settings_account) }, size = 16.sp, weight = FontWeight.SemiBold)
+                        if (Prefs.premium) T("YouTube Premium", Modifier.padding(top = 2.dp), size = 12.5.sp, color = LocalAccent.current)
+                    }
+                }
+                Action(Glyph.Users, stringResource(R.string.switch_channel)) { Sheets.show { ChannelSheet() } }
+                Toggle(stringResource(R.string.report_plays), stringResource(R.string.report_plays_desc), Prefs.reportPlays) { Prefs.reportPlays = it }
+                val ask = stringResource(R.string.sign_out_ask)
+                val yes = stringResource(R.string.sign_out)
+                Action(Glyph.LogOut, yes) {
+                    Sheets.show {
+                        Confirm(ask, yes) {
+                            act {
+                                tell("sign_out")
+                                android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                                Session.signedOut()
+                            }
+                        }
+                    }
+                }
+            } else {
+                Action(Glyph.CircleUser, stringResource(R.string.login_youtube), stringResource(R.string.nav_library_sign_in)) { Nav.open(Page.SignIn) }
+            }
+        }
+        section(R.string.settings_playback) {
+            Toggle(stringResource(R.string.settings_autoplay), stringResource(R.string.settings_autoplay_desc), Prefs.autoplay) { Prefs.autoplay = it }
+            Toggle(stringResource(R.string.settings_skip_non_music_parts), stringResource(R.string.settings_skip_non_music_parts_desc), Prefs.skipNonMusic) { Prefs.skipNonMusic = it }
+            Toggle(stringResource(R.string.settings_hide_explicit_songs), stringResource(R.string.settings_hide_explicit_songs_desc), Prefs.hideExplicit) { Prefs.hideExplicit = it }
+            Toggle(stringResource(R.string.settings_hide_videos_in_search), stringResource(R.string.settings_hide_videos_in_search_desc), Prefs.hideVideos) { Prefs.hideVideos = it }
+            Toggle(stringResource(R.string.stop_with_app), stringResource(R.string.stop_with_app_desc), Prefs.stopWithApp) { Prefs.stopWithApp = it }
+        }
+        section(R.string.settings_sound) {
+            Toggle(stringResource(R.string.settings_high_quality_audio), stringResource(R.string.settings_high_quality_audio_desc), Prefs.highQuality) { Prefs.highQuality = it }
+            Choice(
+                stringResource(R.string.volume_leveling),
+                Loudness.entries.map { stringResource(mapOf(Loudness.Off to R.string.level_off, Loudness.Quiet to R.string.level_quiet, Loudness.Normal to R.string.level_normal, Loudness.Loud to R.string.level_loud).getValue(it)) },
+                Prefs.loudnessMode.ordinal,
+            ) {
+                Prefs.loudness = Loudness.entries[it].name
+                Playback.applySound()
+            }
+            Action(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), stringResource(R.string.settings_equalizer_desc)) { Nav.open(Page.Equalizer) }
+            Action(Glyph.Gauge, stringResource(R.string.settings_playback_speed), stringResource(R.string.speed_desc)) { Sheets.show { SpeedSheet() } }
+            Toggle(stringResource(R.string.skip_silence), stringResource(R.string.skip_silence_desc), Prefs.skipSilence) {
+                Prefs.skipSilence = it
+                Playback.applySound()
+            }
+        }
+        section(R.string.settings_lyrics_and_now_playing) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                T(stringResource(R.string.lyrics_size), size = 15.sp, weight = FontWeight.Medium)
+                Slider(Prefs.lyricSize, 0.7f..1.5f, stringResource(R.string.lyrics_size), step = 0.05f) { Prefs.lyricSize = it }
+            }
+            Toggle(stringResource(R.string.show_translation), null, Prefs.translate) { Prefs.translate = it }
+            Toggle(stringResource(R.string.show_romanization), null, Prefs.romanize) { Prefs.romanize = it }
+            Toggle(stringResource(R.string.keep_screen_on), null, Prefs.keepScreenOn) { Prefs.keepScreenOn = it }
+            Toggle(stringResource(R.string.moving_background), stringResource(R.string.moving_background_desc), Prefs.movingBackground) { Prefs.movingBackground = it }
+        }
+        section(R.string.settings_storage) {
+            Toggle(stringResource(R.string.download_mobile), null, Prefs.downloadMobile) {
+                Prefs.downloadMobile = it
+                if (io.github.xnick417x.aeri.play.Downloads.waiting.isNotEmpty()) io.github.xnick417x.aeri.play.Downloads.start()
+            }
+            val sizes = listOf(256, 512, 1024, 2048, 4096)
+            Choice(stringResource(R.string.cache_limit), sizes.map { if (it < 1024) "$it MB" else "${it / 1024} GB" }, sizes.indexOf(Prefs.cacheMb).coerceAtLeast(0), stringResource(R.string.cache_limit_desc)) { Prefs.cacheMb = sizes[it] }
+            var used by remember { mutableLongStateOf(-1L) }
+            suspend fun measure() = withContext(Dispatchers.IO) { Streams.cache.cacheSpace + (SingletonImageLoader.get(context).diskCache?.size ?: 0) + runCatching { Engine.ask<Long>("cache_size") }.getOrDefault(0) }
+            LaunchedEffect(Unit) { used = measure() }
+            Action(Glyph.Trash2, stringResource(R.string.clear_cache), if (used >= 0) android.text.format.Formatter.formatShortFileSize(context, used) else null) {
+                act {
+                    val before = used
+                    withContext(Dispatchers.IO) {
+                        // The playing song keeps what it has loaded.
+                        Streams.clear(Playback.track?.id)
+                        SingletonImageLoader.get(context).diskCache?.clear()
+                    }
+                    tell("clear_cache")
+                    used = measure()
+                    Toasts.show(context.getString(R.string.settings_cache_cleared, android.text.format.Formatter.formatShortFileSize(context, (before - used).coerceAtLeast(0))))
+                }
+            }
+        }
+        section(R.string.settings_about) {
+            Action(Glyph.Info, "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", stringResource(R.string.about_app)) { open("https://github.com/Xnick417x/ytm-rs") }
+            Action(Glyph.MicVocal, stringResource(R.string.settings_lyrics), stringResource(R.string.settings_about_lyrics_sources)) { open("https://better-lyrics.boidu.dev") }
+        }
+    }
+}
+
+private fun LazyListScope.section(title: Int, content: @Composable () -> Unit) = item {
+    Column(Modifier.padding(horizontal = 12.dp).padding(top = 18.dp)) {
+        T(stringResource(title), Modifier.padding(start = 6.dp, bottom = 8.dp), size = 13.sp, weight = FontWeight.SemiBold, color = Ink.dim)
+        Column(Modifier.fillMaxWidth().clip(PanelShape).background(Ink.fill)) { content() }
+    }
+}
+
+@Composable
+private fun Switch(on: Boolean) {
+    val at by animateFloatAsState(if (on) 1f else 0f, label = "switch")
+    val accent = LocalAccent.current
+    Canvas(Modifier.size(44.dp, 26.dp)) {
+        val r = size.height / 2
+        drawRoundRect(androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), accent, at), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+        drawCircle(Color.White, r * 0.76f, Offset(r + (size.width - 2 * r) * at, r))
+    }
+}
+
+@Composable
+private fun Toggle(title: String, about: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 54.dp).toggleable(on, null, Press, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 11.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f).padding(end = 14.dp)) {
+        T(title, size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
+        if (about != null) T(about, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 16.5.sp)
+    }
+    Switch(on)
+}
+
+@Composable
+private fun Action(glyph: String, title: String, about: String? = null, onTap: () -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 54.dp).tap(onTap = onTap).padding(horizontal = 16.dp, vertical = 11.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Icon(glyph, size = 19.dp, color = Ink.dim)
+    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+        T(title, size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
+        if (about != null) T(about, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 16.5.sp)
+    }
+}
+
+@Composable
+private fun Choice(title: String, names: List<String>, now: Int, about: String? = null, onPick: (Int) -> Unit) = Column(Modifier.padding(vertical = 11.dp)) {
+    T(title, Modifier.padding(horizontal = 16.dp), size = 15.sp, weight = FontWeight.Medium)
+    if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 3, height = 16.5.sp)
+    Chips(names.mapIndexed { i, n -> n to (i == now) }, Modifier.padding(top = 9.dp), onPick)
+}
+
+@Composable
+private fun ChannelSheet() = Sheet(stringResource(R.string.switch_channel)) {
+    val load = rememberLoad("channels") { Engine.ask<List<Channel>>("channels") }
+    val problem = load.problem
+    load.value?.forEach { c ->
+        MenuRow(Glyph.CircleUser, c.name, detail = c.handle) {
+            Sheets.close()
+            act {
+                tell("use_channel", "page_id" to c.pageId.orEmpty())
+                Local.ratings.clear()
+                Loads.clear()
+                Session.refresh()
+            }
+        }
+    } ?: if (problem != null) Problem(problem) { load.refresh() } else Waiting()
+}
+
+private val PRESETS = listOf(
+    R.string.settings_eq_flat to "0,0,0,0,0,0,0,0,0,0",
+    R.string.settings_eq_bass_boost to "6,5,4,2,0.5,0,0,0,0,0",
+    R.string.settings_eq_treble_boost to "0,0,0,0,0,0.5,2,4,5,6",
+    R.string.settings_eq_vocal to "-2,-2,-1,0,2,3,3,2,0,-1",
+    R.string.settings_eq_rock to "4,3,2,0,-1,-1,1,2,3,4",
+    R.string.settings_eq_pop to "-1,1,2,3,2,0,-1,-1,1,1",
+    R.string.settings_eq_electronic to "5,4,1,0,-2,0,1,2,4,5",
+    R.string.settings_eq_acoustic to "3,3,2,1,1,1,2,3,2,2",
+    R.string.settings_eq_classical to "3,2,1,0,0,0,-1,1,2,3",
+    R.string.settings_eq_late_night to "5,4,2,0,0,0,0,1,3,4",
+)
+
+@Composable
+fun EqualizerScreen() {
+    fun set(gains: String) {
+        Prefs.eq = gains
+        Playback.applySound()
+    }
+    val gains = Prefs.gains
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
+        item { TopLine(stringResource(R.string.settings_equalizer)) }
+        item {
+            Column(Modifier.padding(horizontal = 12.dp).clip(PanelShape).background(Ink.fill)) {
+                Toggle(stringResource(R.string.settings_equalizer), stringResource(R.string.settings_equalizer_desc), Prefs.eqOn) {
+                    Prefs.eqOn = it
+                    Playback.applySound()
+                }
+            }
+        }
+        item {
+            val same = { p: String -> p.split(',').map { it.toFloat() } == gains.toList() }
+            Chips(PRESETS.map { (n, p) -> stringResource(n) to same(p) }, Modifier.padding(top = 14.dp, bottom = 6.dp)) {
+                Prefs.eqOn = true
+                set(PRESETS[it].second)
+            }
+        }
+        item { Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+        items(10) { i ->
+            val name = if (BANDS[i] >= 1000) "${(BANDS[i] / 1000).toInt()} kHz" else "${BANDS[i].toInt()} Hz"
+            Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                T(name, Modifier.size(56.dp, 18.dp), size = 13.sp, color = Ink.dim)
+                Slider(gains[i], -12f..12f, name, Modifier.weight(1f), step = 0.5f, color = LocalAccent.current) { v ->
+                    Prefs.eqOn = true
+                    set(gains.copyOf().also { it[i] = v }.joinToString(","))
+                }
+                T("%+.1f".format(gains[i]), Modifier.size(40.dp, 18.dp), size = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Curve(gains: FloatArray, modifier: Modifier) {
+    val accent = if (Prefs.eqOn) LocalAccent.current else Ink.faint
+    val points = remember(Prefs.eq) {
+        val coefs = EqMath.design(gains, 48_000.0)
+        FloatArray(97) { EqMath.curve(coefs, 31.25 * Math.pow(2.0, it / 96.0 * 9), 48_000.0).toFloat() }
+    }
+    Canvas(modifier.fillMaxWidth().height(110.dp)) {
+        val y = { db: Float -> size.height / 2 - db / 14f * size.height / 2 }
+        drawLine(Color.White.copy(alpha = 0.12f), Offset(0f, y(0f)), Offset(size.width, y(0f)), 1.dp.toPx())
+        val path = Path().apply { points.forEachIndexed { i, db -> (size.width * i / 96).let { x -> if (i == 0) moveTo(x, y(db)) else lineTo(x, y(db)) } } }
+        drawPath(path, accent, style = Stroke(2.5.dp.toPx()))
+        BANDS.forEachIndexed { i, f -> drawCircle(accent, 3.5.dp.toPx(), Offset(size.width * (log2(f / 31.25f) / 9f), y(gains[i]))) }
+    }
+}

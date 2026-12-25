@@ -1,0 +1,10 @@
+[package]
+name = "egui"
+version = "0.37.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+description = "The few egui types the shared sources name, so the engine needs no egui"
+
+[dependencies]
+emath = "0.37"
