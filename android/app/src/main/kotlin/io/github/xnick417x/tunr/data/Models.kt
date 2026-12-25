@@ -228,6 +228,7 @@ data class Stream(
     val bitrate: Long? = null,
     @SerialName("user_agent") val userAgent: String = "",
     val segments: List<List<JsonPrimitive>> = emptyList(),
+    @SerialName("wait_ms") val waitMs: Long = 0,
 )
 
 @Serializable

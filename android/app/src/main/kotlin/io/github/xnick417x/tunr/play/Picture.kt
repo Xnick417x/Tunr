@@ -105,9 +105,9 @@ object Picture {
         Toasts.show(app.getString(R.string.video_failed))
     }
 
-    private suspend fun show(app: Context, t: Track, segments: Boolean) {
+    private suspend fun show(app: Context, t: Track, segments: Boolean, slow: Boolean = false) {
         val metered = app.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
-        val s = Engine.ask<Stream>("video", "id" to t.id, "height" to if (metered) 480 else 1080, "segments" to segments)
+        val s = Engine.ask<Stream>("video", "id" to t.id, "height" to if (slow) 360 else if (metered) 480 else 1080, "segments" to segments).also { Streams.held(it) }
         val data = DataSource.Factory { PictureData(s) }
         val parts = s.segments.isNotEmpty()
         val item = MediaItem.fromUri("tunr://${t.id}/" + if (parts) "video.m3u8" else "video")
@@ -129,47 +129,72 @@ object Picture {
                 if (!refused || segments) return gone(app, t)
                 // Files are cut off on some networks; the same picture in parts isn't.
                 close()
-                job = scope.launch { runCatching { show(app, t, true) }.onFailure { if (it is EngineError) gone(app, t) } }
+                job = scope.launch { runCatching { show(app, t, true, slow) }.onFailure { if (it is EngineError) gone(app, t) } }
             }
         })
         view?.let(made::setVideoTextureView)
         made.setMediaSource(if (parts) HlsMediaSource.Factory(data).setAllowChunklessPreparation(false).createMediaSource(item) else ProgressiveMediaSource.Factory(data).createMediaSource(item))
-        made.seekTo(Playback.exo.currentPosition)
+        made.seekTo(Playback.exo.currentPosition + if (Playback.exo.isPlaying) FIRST_LEAD else 0)
         made.prepare()
-        follow(made)
+        follow(made, slow)
+        // Too slow for this size: a smaller picture instead.
+        ready = false
+        made.release()
+        show(app, t, segments, true)
     }
 
-    // Small gaps close by playing a touch faster or slower, large ones with a jump.
-    private suspend fun follow(p: ExoPlayer) {
+    // Small gaps close by playing a touch faster or slower. After a large one the picture
+    // lands ahead of the song and waits for it. Returns when it keeps falling behind.
+    private suspend fun follow(p: ExoPlayer, last: Boolean) {
         val song = Playback.exo
+        val jumps = ArrayDeque<Long>()
         var jumped = SystemClock.elapsedRealtime()
-        var lead = 300L
-        var landing = false
+        var lead = FIRST_LEAD
+        var landing = true
+        var waiting = false
+        var heard = song.currentPosition
+        var looked = jumped
         while (true) {
             val on = song.isPlaying
-            if (p.playWhenReady != on) p.playWhenReady = on
             val now = SystemClock.elapsedRealtime()
+            val base = song.playbackParameters.speed
+            val at = song.currentPosition
+            val sought = abs(at - heard - if (on) ((now - looked) * base).toLong() else 0) > 1_000
+            heard = at
+            looked = now
             if (p.playbackState == Player.STATE_READY) {
+                val gap = at - p.currentPosition
                 if (landing) {
-                    lead = (now - jumped).coerceIn(100, 2_500)
+                    lead = ((now - jumped) * base * 1.3f).toLong().coerceIn(300, 8_000)
                     landing = false
+                    waiting = gap < 0
                 }
-                val gap = song.currentPosition - p.currentPosition
-                if (abs(gap) > if (on) 900 else 60) {
-                    p.seekTo(song.currentPosition + if (on) lead else 0)
+                waiting = waiting && on && gap < -40
+                if (if (waiting) gap < -10_000 else abs(gap) > if (on) 900 else 60) {
+                    if (on && !sought) {
+                        Log.i("Tunr", "the picture is $gap ms behind")
+                        jumps.removeAll { now - it > 20_000 }
+                        jumps += now
+                        if (jumps.size > 2 && !last) return
+                    }
+                    p.seekTo(at + if (on) lead else 0)
                     jumped = now
                     landing = true
+                    waiting = false
                 } else {
-                    val base = song.playbackParameters.speed
                     val speed = if (abs(gap) < 40) base else base * (1 + (gap / 2_000f).coerceIn(-0.15f, 0.15f))
-                    if (p.playbackParameters.speed != speed) p.playbackParameters = PlaybackParameters(speed)
+                    if (!waiting && p.playbackParameters.speed != speed) p.playbackParameters = PlaybackParameters(speed)
                 }
-            } else if (p.playbackState == Player.STATE_ENDED && song.currentPosition < p.duration - 1_000) {
-                p.seekTo(song.currentPosition)
+            } else if (p.playbackState == Player.STATE_ENDED && at < p.duration - 1_000) {
+                p.seekTo(at)
             }
-            delay(250)
+            val go = on && !waiting && !landing
+            if (p.playWhenReady != go) p.playWhenReady = go
+            delay(if (waiting || landing) 40 else 250)
         }
     }
+
+    private const val FIRST_LEAD = 1_000L
 }
 
 // The list of a picture's parts, or its bytes from YouTube.

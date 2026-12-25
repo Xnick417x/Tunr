@@ -271,7 +271,7 @@ impl std::error::Error for NoH264 {}
 
 /// The best of `formats` at most `max_height` tall. Of two as tall, the lower frame rate:
 /// a 60 fps video takes twice the decoding, which 720p already can't keep up with.
-fn pick_video(formats: &[Value], max_height: u64) -> Option<VideoStream> {
+pub fn pick_video(formats: &[Value], max_height: u64) -> Option<VideoStream> {
     let range = |v: &Value| Some((v["start"].as_str()?.parse().ok()?, v["end"].as_str()?.parse().ok()?));
     formats
         .iter()

@@ -2,6 +2,7 @@ package io.github.xnick417x.tunr.play
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.database.StandaloneDatabaseProvider
@@ -23,6 +24,9 @@ import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.float
 import okhttp3.Dns
 import okhttp3.OkHttpClient
@@ -48,7 +52,20 @@ object Streams {
     // Debug builds can act as if YouTube cut files off, as it does on some networks.
     @Volatile var segmentsOnly = false
 
+    // And as if each part of a picture took this long to come (ms).
+    @Volatile var slowPicture = 0L
+
     suspend fun resolve(id: String, download: Boolean, high: Boolean): Stream {
+        return ask(id, download, high).also { held(it) }
+    }
+
+    suspend fun held(s: Stream) {
+        // YouTube holds some songs back as long as the ads its TV app would play first.
+        val until = SystemClock.elapsedRealtime() + s.waitMs
+        while (SystemClock.elapsedRealtime() < until && !withContext(Dispatchers.IO) { Fetch.opens(s) }) delay(500)
+    }
+
+    private suspend fun ask(id: String, download: Boolean, high: Boolean): Stream {
         val s = try {
             Engine.ask<Stream>("resolve", "id" to id, "download" to download, "high" to high)
         } catch (e: EngineError) {
@@ -194,6 +211,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
 
     private fun next() {
         val to = minOf(end, at + CHUNK)
+        if (stream.source == "video" && Streams.slowPicture > 0) Thread.sleep(Streams.slowPicture)
         get("${stream.url}&range=$at-${to - 1}", null)
         left = to - at
     }
@@ -255,6 +273,11 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
                 return all.filterIsInstance<T>().ifEmpty { all }
             }
         }).build()
+
+        fun opens(s: Stream) = runCatching {
+            val req = Request.Builder().url("${s.url}&range=0-0").header("User-Agent", s.userAgent).build()
+            client(s.url!!).newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
 
         // An address only answers the kind of connection it was made for.
         fun client(url: String) = if (six.containsMatchIn(url)) v6 else v4
