@@ -5,7 +5,7 @@
 <h1 align="center">Tunr</h1>
 
 <p align="center">
-  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/ytm-rs">Aeri</a></strong> — blurred glass, lyrics that follow every word, 31 themes, downloads and background playback, with no ads and no tracking.
+  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/ytm-rs">Aeri</a></strong> — blurred glass, lyrics that follow every word, 40 themes, downloads and background playback, with no ads and no tracking.
 </p>
 
 <p align="center">
@@ -38,7 +38,7 @@
 
 - **Plays in the background**: controls in the notification, on the lock screen and on headphones. The queue is still there after a restart.
 - **Lyrics that follow the song**: word by word where available, with translations and romanization. Tap a line to jump to it.
-- **31 themes**: Tunr's own look and 30 more. See [Themes](#themes).
+- **40 themes** on top of Tunr's own look. See [Themes](#themes).
 - **Blurred glass**: the bars and menus blur what's behind them, over a background that drifts in the cover's colors.
 - **Your library**: sign in to see your playlists, albums, artists and liked songs, to like songs, and to make, edit and sort playlists. Browsing and playing work without an account too.
 - **Home, Explore and search**: recommendations, charts, moods, new releases, and search with filters.
@@ -52,7 +52,7 @@
 
 ## Themes
 
-**Settings › Themes** has 31 looks. The first is Tunr's own, and the default. Of the other 30, 29 are Aeri's themes, rebuilt for the phone, and one uses the open Catppuccin palette. Each one changes the colors, the font, the background, the shapes, the player and how the lyrics move.
+**Settings › Themes** has Tunr's own look, the default, and 40 more. Of those, 29 are Aeri's themes, rebuilt for the phone, one uses the open Catppuccin palette, and ten are Tunr's own: Lilac (light purple), Blossom (pink), Petal (light pink), Ocean (blue), Sky (light blue), Reef (teal blue), Lagoon (teal), Forest (green), Sunset (orange) and Ruby (red). Each one changes the colors, the font, the background, the shapes, the player and how the lyrics move.
 
 | Theme | By | Theme | By |
 |---|---|---|---|
