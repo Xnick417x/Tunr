@@ -6,7 +6,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
@@ -54,6 +56,13 @@ object LyricsCheck {
         web.importantForAccessibility = WebView.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(gone: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (gone === view) close() else gone.destroy()
+                answer.complete(null)
+                return true
+            }
+        }
         web.addJavascriptInterface(object {
             @JavascriptInterface
             fun post(message: String) {

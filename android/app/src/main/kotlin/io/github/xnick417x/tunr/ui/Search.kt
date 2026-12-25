@@ -58,6 +58,7 @@ import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.SearchLead
 import io.github.xnick417x.tunr.data.Suggestions
 import io.github.xnick417x.tunr.data.Target
+import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.play.Playback
@@ -78,7 +79,7 @@ object Searching {
     }
 }
 
-private val FILTERS = listOf(null, "songs", "videos", "albums", "artists", "playlists", "community")
+private val FILTERS = listOf(null, "songs", "videos", "albums", "artists", "playlists", "community", "podcasts", "episodes")
 
 @Composable
 fun SearchScreen() {
@@ -196,13 +197,22 @@ private fun Result(c: Card) = when (val t = c.target) {
 
 @Composable
 private fun Results() {
-    val names = listOf(R.string.all, R.string.nav_songs, R.string.nav_videos, R.string.nav_albums, R.string.nav_artists, R.string.nav_playlists, R.string.nav_community_playlists).map { stringResource(it) }
-    val open = names.indices.filter { !(Prefs.hideVideos && FILTERS[it] == "videos") }
+    val names = listOf(R.string.all, R.string.nav_songs, R.string.nav_videos, R.string.nav_albums, R.string.nav_artists, R.string.nav_playlists, R.string.nav_community_playlists, R.string.nav_podcasts, R.string.nav_episodes).map { stringResource(it) }
+    val open = names.indices.filter { !(Prefs.hideVideos && FILTERS[it] == "videos") && (Prefs.podcasts || it < 7) }
     Chips(open.map { names[it] to (it == Searching.filter) }, Modifier.padding(top = 4.dp, bottom = 8.dp)) { Searching.filter = open[it] }
     val q = Searching.query
     when (val f = FILTERS[Searching.filter]) {
         null -> Everything(q)
         "songs", "videos" -> TrackResults(q, f == "videos")
+        "episodes" -> {
+            val load = rememberLoad("search/$f/$q") { Engine.ask<List<Track>>("search_episodes", "query" to q) }
+            Loaded(load) { found ->
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current.below().plusSides(8.dp)) {
+                    items(found.shown()) { t -> TrackRow(t, time = true) { Playback.playSong(t) } }
+                    if (found.isEmpty()) item { Note(stringResource(R.string.nav_no_results)) }
+                }
+            }
+        }
         else -> {
             val load = rememberLoad("search/$f/$q") { Engine.ask<List<Card>>("search_cards", "query" to q, "filter" to f) }
             Loaded(load) { cards ->
@@ -295,7 +305,7 @@ private fun TopResult(c: Card) {
                 T(c.title, size = 18.sp, weight = FontWeight.ExtraBold, lines = 2, height = 22.sp)
                 T(c.subtitle, Modifier.padding(top = 4.dp), size = 13.sp, color = Ink.dim, lines = 2, height = 17.sp)
             }
-            Box(Modifier.size(44.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color.White).tap { playCard(c) }, Alignment.Center) { PlayShape(false, Modifier.size(16.dp), Ink.bg) }
+            Box(Modifier.size(44.dp).clip(CircleShape).background(Ink.bright).tap { playCard(c) }, Alignment.Center) { PlayShape(false, Modifier.size(16.dp), Ink.bg) }
         }
     }
 }

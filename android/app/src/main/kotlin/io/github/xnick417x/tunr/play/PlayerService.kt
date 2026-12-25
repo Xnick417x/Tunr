@@ -10,7 +10,11 @@ import androidx.media3.common.Player
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.SessionError
+import com.google.common.collect.ImmutableList
+import io.github.xnick417x.tunr.engine.EngineError
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
@@ -29,16 +33,18 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 // Keeps the music going in the background and shows it to Android.
-class PlayerService : MediaSessionService() {
+class PlayerService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var session: MediaSession? = null
+    private var session: MediaLibrarySession? = null
+    private val catalog by lazy { Catalog(this) }
 
     override fun onCreate() {
         super.onCreate()
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_note) })
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).putExtra(MainActivity.PLAYER, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val made = MediaSession.Builder(this, Playback.exo).setSessionActivity(open).setCallback(Calls()).setMediaButtonPreferences(buttons()).build()
+        val made = MediaLibrarySession.Builder(this, Playback.exo, Calls()).setSessionActivity(open).setMediaButtonPreferences(buttons()).build()
         session = made
+        scope.launch(Dispatchers.IO) { Covers.trim(this@PlayerService) }
         scope.launch { snapshotFlow { Triple(Playback.track?.let(Likes::liked), Prefs.shuffle, Prefs.repeat) }.collect { made.setMediaButtonPreferences(buttons()) } }
     }
 
@@ -73,9 +79,47 @@ class PlayerService : MediaSessionService() {
         super.onDestroy()
     }
 
-    private inner class Calls : MediaSession.Callback {
+    // Only the phone itself, a car, a watch or the assistant sees the owner's music.
+    private fun known(c: MediaSession.ControllerInfo) = c.isTrusted || c.packageName == packageName ||
+        c.packageName in OTHERS && packageManager.getPackagesForUid(c.uid)?.contains(c.packageName) == true
+
+    private fun <T : Any> answer(run: suspend () -> LibraryResult<T>): ListenableFuture<LibraryResult<T>> {
+        val answer = SettableFuture.create<LibraryResult<T>>()
+        scope.launch {
+            answer.set(
+                try {
+                    run()
+                } catch (e: EngineError) {
+                    LibraryResult.ofError(SessionError(if (e.signIn) SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED else SessionError.ERROR_IO, e.message.orEmpty()))
+                } catch (e: IllegalArgumentException) {
+                    LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+                } catch (e: NoSuchElementException) {
+                    LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+                },
+            )
+        }
+        return answer
+    }
+
+    private fun page(all: List<MediaItem>, page: Int, size: Int) = ImmutableList.copyOf(all.drop((page.toLong() * size).coerceAtMost(all.size.toLong()).toInt()).take(size))
+
+    private inner class Calls : MediaLibrarySession.Callback {
+        override fun onGetLibraryRoot(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?) =
+            Futures.immediateFuture(LibraryResult.ofItem(catalog.root(), params))
+
+        override fun onGetChildren(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String, page: Int, pageSize: Int, params: LibraryParams?) =
+            answer { LibraryResult.ofItemList(page(catalog.children(parentId), page, pageSize), params) }
+
+        override fun onSearch(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, params: LibraryParams?) = answer {
+            session.notifySearchResultChanged(browser, query, catalog.search(query).size, params)
+            LibraryResult.ofVoid()
+        }
+
+        override fun onGetSearchResult(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, page: Int, pageSize: Int, params: LibraryParams?) =
+            answer { LibraryResult.ofItemList(page(catalog.search(query), page, pageSize), params) }
+
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(SessionCommand(LIKE, Bundle.EMPTY)).add(SessionCommand(SHUFFLE, Bundle.EMPTY)).build()
+            val commands = (if (known(controller)) MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS else MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS).buildUpon().add(SessionCommand(LIKE, Bundle.EMPTY)).add(SessionCommand(SHUFFLE, Bundle.EMPTY)).build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller).setAvailableSessionCommands(commands).build()
         }
 
@@ -95,10 +139,13 @@ class PlayerService : MediaSessionService() {
 
         // The play button of a headset or the system, after the app was closed.
         override fun onPlaybackResumption(session: MediaSession, controller: MediaSession.ControllerInfo, isForPlayback: Boolean): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            return waiting()?.let { Futures.immediateFuture(it) } ?: Futures.immediateFailedFuture(UnsupportedOperationException())
+        }
+
+        private fun waiting(): MediaSession.MediaItemsWithStartPosition? {
             val exo = Playback.exo
-            if (exo.mediaItemCount == 0) return Futures.immediateFailedFuture(UnsupportedOperationException())
-            val items = List(exo.mediaItemCount) { exo.getMediaItemAt(it) }
-            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(items, exo.currentMediaItemIndex, exo.currentPosition))
+            if (exo.mediaItemCount == 0) return null
+            return MediaSession.MediaItemsWithStartPosition(List(exo.mediaItemCount) { exo.getMediaItemAt(it) }, exo.currentMediaItemIndex, exo.currentPosition)
         }
 
         // Another app or the assistant asks for songs by id or in words.
@@ -106,17 +153,32 @@ class PlayerService : MediaSessionService() {
             val answer = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
             scope.launch {
                 val words = items.firstOrNull()?.requestMetadata?.searchQuery
+                val listed = if (words == null && items.size == 1 && known(controller)) runCatching { catalog.play(items[0].mediaId) }.getOrNull() else null
+                if (listed != null) {
+                    answer.set(MediaSession.MediaItemsWithStartPosition(listed.first, listed.second, 0))
+                    return@launch
+                }
+                // "Play music" comes as an empty search.
+                if (words?.isBlank() == true) waiting()?.let {
+                    answer.set(it)
+                    return@launch
+                }
                 val tracks = runCatching {
-                    if (words != null) find(words) else items.mapNotNull { Engine.ask<Track?>("song", "id" to it.mediaId) }
+                    if (words?.isBlank() == true) catalog.any() else if (words != null) find(words) else items.mapNotNull { Engine.ask<Track?>("song", "id" to it.mediaId) }
                 }.getOrDefault(emptyList())
-                val made = Playback.adopt(tracks)
-                answer.set(MediaSession.MediaItemsWithStartPosition(made, if (words != null || start == C.INDEX_UNSET) 0 else start, position))
+                if (tracks.isEmpty()) {
+                    answer.setException(UnsupportedOperationException())
+                    return@launch
+                }
+                val (made, first) = Playback.adopt(tracks, if (words != null || start == C.INDEX_UNSET) 0 else start.coerceIn(tracks.indices))
+                answer.set(MediaSession.MediaItemsWithStartPosition(made, first, position))
             }
             return answer
         }
     }
 
     companion object {
+        private val OTHERS = setOf("com.google.android.projection.gearhead", "com.google.android.googlequicksearchbox", "com.google.android.carassistant", "com.google.android.wearable.app")
         const val LIKE = "tunr.like"
         const val SHUFFLE = "tunr.shuffle"
 

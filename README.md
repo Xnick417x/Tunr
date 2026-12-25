@@ -5,7 +5,7 @@
 <h1 align="center">Tunr</h1>
 
 <p align="center">
-  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/ytm-rs">Aeri</a></strong> — blurred glass, lyrics that follow every word, 40 themes, downloads and background playback, with no ads and no tracking.
+  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/ytm-rs">Aeri</a></strong> — blurred glass, lyrics that follow every word, 42 themes, music videos, podcasts, downloads and background playback, with no ads and no tracking.
 </p>
 
 <p align="center">
@@ -37,22 +37,26 @@
 ## Features
 
 - **Plays in the background**: controls in the notification, on the lock screen and on headphones. The queue is still there after a restart.
-- **Lyrics that follow the song**: word by word where available, with translations and romanization. Tap a line to jump to it.
-- **40 themes** on top of Tunr's own look. See [Themes](#themes).
+- **Lyrics that follow the song**: word by word where available, with translations and romanization. Tap a line to jump to it. Tap the cover or swipe it up to open them.
+- **42 themes**, light and dark. See [Themes](#themes).
 - **Blurred glass**: the bars and menus blur what's behind them, over a background that drifts in the cover's colors.
 - **Your library**: sign in to see your playlists, albums, artists and liked songs, to like songs, and to make, edit and sort playlists. Browsing and playing work without an account too.
+- **Music videos**: switch a song to its video and back while it plays, or fill the screen with it.
+- **Podcasts**: search shows and episodes, skip back 10 or ahead 30 seconds, and go on where you left off.
 - **Home, Explore and search**: recommendations, charts, moods, new releases, and search with filters.
 - **Queue**: drag to reorder, play next, radio, shuffle, repeat, and autoplay of similar songs at the end.
 - **Downloads**: keep songs, albums and playlists on the phone and play them without a connection.
 - **Sound**: 10-band equalizer, volume leveling, speed and pitch, and skipping silence.
 - **Skips what isn't music** in music videos, using [SponsorBlock](https://sponsor.ajay.app).
 - **Sleep timer**: after 5 to 90 minutes, or at the end of the song.
+- **Two home screen widgets**, 4x2 and 2x2, with the playing song and its buttons. Both can be resized.
+- **Android Auto**: your lists, search and playback in the car. See [Good to know](#good-to-know).
 - **YouTube Music links** open in Tunr, and can be shared to it.
-- **23 languages**: most text comes from Aeri's translations. Text that only the phone app has is in English for now.
+- **23 languages**: most text comes from Aeri's translations. The phone app's own text was translated by AI, so corrections are welcome.
 
 ## Themes
 
-**Settings › Themes** has Tunr's own look, the default, and 40 more. Of those, 29 are Aeri's themes, rebuilt for the phone, one uses the open Catppuccin palette, and ten are Tunr's own: Lilac (light purple), Blossom (pink), Petal (light pink), Ocean (blue), Sky (light blue), Reef (teal blue), Lagoon (teal), Forest (green), Sunset (orange) and Ruby (red). Each one changes the colors, the font, the background, the shapes, the player and how the lyrics move.
+**Settings › Themes** has 42 themes. The default is Tunr's own look. Of the others, 29 are Aeri's themes, rebuilt for the phone, one uses the open Catppuccin palette, and eleven are Tunr's own: Light, Lilac (light purple), Blossom (pink), Petal (light pink), Ocean (blue), Sky (light blue), Reef (teal blue), Lagoon (teal), Forest (green), Sunset (orange) and Ruby (red). Each one changes the colors, the font, the background, the shapes, the player and how the lyrics move.
 
 | Theme | By | Theme | By |
 |---|---|---|---|
@@ -120,11 +124,12 @@ The APK is then in `android/app/build/outputs/apk/debug/`. It runs on 64-bit ARM
 
 ## Privacy
 
-Tunr has no ads, no analytics and no server of its own. It talks to YouTube Music, and to the services that lyrics and SponsorBlock come from. [PRIVACY.md](PRIVACY.md) lists each one and what it receives.
+Tunr has no ads, no analytics and no server of its own. It talks to YouTube Music, to the services that lyrics and SponsorBlock come from, and to GitHub to check for updates. [PRIVACY.md](PRIVACY.md) lists each one and what it receives.
 
 ## Good to know
 
 - Tunr is unofficial and isn't connected to YouTube or Google. When YouTube Music changes something, playback, sign-in or lyrics can stop working until it's fixed.
+- Android Auto only lists apps from outside Google Play after you turn on **Unknown sources** in its developer settings.
 - Some songs need an account, and songs only for Premium members need YouTube Premium.
 
 ## Contributing

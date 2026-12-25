@@ -42,6 +42,7 @@ sealed interface Page {
     data object Settings : Page
     data object Equalizer : Page
     data object Themes : Page
+    data object Credits : Page
     data object SignIn : Page
 }
 
@@ -70,7 +71,9 @@ object Nav {
         tab = t
     }
 
-    fun open(p: Page) {
+    fun open(to: Page) {
+        // An episode names its show as its artist.
+        val p = if (to is Page.Artist && to.id.startsWith("MPSP")) Page.Playlist(to.id) else to
         player = false
         Sheets.close()
         if (page != p) stack.add(p)

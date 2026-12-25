@@ -108,13 +108,13 @@ object Streams {
     }
 
     // The song's segments as the playlist the player expects.
-    fun playlist(s: Stream): ByteArray {
+    fun playlist(s: Stream, kind: String = "aac"): ByteArray {
         val starts = s.segments.map { it[0].float }
         val total = maxOf(s.durationMs / 1000f, (starts.lastOrNull() ?: 0f) + 0.1f)
         val lengths = starts.indices.map { (starts.getOrElse(it + 1) { total }) - starts[it] }
         return buildString {
             append("#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:${(lengths.maxOrNull() ?: 10f).toInt() + 1}\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-MEDIA-SEQUENCE:0\n")
-            lengths.forEachIndexed { i, l -> append("#EXTINF:%.5f,\n$i.aac\n".format(java.util.Locale.ROOT, l)) }
+            lengths.forEachIndexed { i, l -> append("#EXTINF:%.5f,\n$i.$kind\n".format(java.util.Locale.ROOT, l)) }
             append("#EXT-X-ENDLIST\n")
         }.encodeToByteArray()
     }
@@ -172,7 +172,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
             transferStarted(spec)
             return end - at
         }
-        val url = if (stream.segments.isEmpty()) stream.url!! else stream.segments[spec.uri.lastPathSegment!!.removeSuffix(".aac").toInt()][1].content
+        val url = if (stream.segments.isEmpty()) stream.url!! else stream.segments[spec.uri.lastPathSegment!!.substringBefore('.').toInt()][1].content
         val got = get(url, if (at > 0) "bytes=$at-" else null)
         if (at > 0 && got.code != 206) got.body!!.source().skip(at)
         val length = got.body!!.contentLength().let { if (it >= 0 && at > 0 && got.code != 206) it - at else it }

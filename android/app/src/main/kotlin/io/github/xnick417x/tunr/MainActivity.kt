@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -23,7 +24,10 @@ import io.github.xnick417x.tunr.ui.Tunr
 import io.github.xnick417x.tunr.ui.Fonts
 import io.github.xnick417x.tunr.ui.Look
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.ui.CrashSheet
 import io.github.xnick417x.tunr.ui.Nav
+import io.github.xnick417x.tunr.ui.Sheets
+import io.github.xnick417x.tunr.ui.Toasts
 import io.github.xnick417x.tunr.ui.Themes
 import io.github.xnick417x.tunr.ui.act
 import io.github.xnick417x.tunr.ui.openLink
@@ -39,7 +43,10 @@ class MainActivity : ComponentActivity() {
         Fonts.init(assets)
         Themes.init(assets)
         LyricsCheck.activity = WeakReference(this)
-        if (savedInstanceState == null) opened(intent)
+        if (savedInstanceState == null) {
+            opened(intent)
+            news()
+        }
         setContent {
             LaunchedEffect(Playback.track?.id) { Look.follow(application as App, Playback.track) }
             // Asked for with the first song, when it's clear what it's for.
@@ -49,6 +56,13 @@ class MainActivity : ComponentActivity() {
             }
             Tunr()
         }
+    }
+
+    // A crash the last time, or a newer version, is told about once.
+    private fun news() = act {
+        if (Crash.fresh()) return@act Toasts.show(getString(R.string.crashed), getString(R.string.report)) { Sheets.show { CrashSheet() } }
+        val v = Updates.look() ?: return@act
+        Toasts.show(getString(R.string.update_ready, v), getString(R.string.settings_download)) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.PAGE))) } }
     }
 
     // Connecting is what makes Android run the player as a service.
@@ -72,6 +86,7 @@ class MainActivity : ComponentActivity() {
     private fun opened(i: Intent) {
         if (BuildConfig.DEBUG && i.hasExtra("segments")) Streams.segmentsOnly = i.getBooleanExtra("segments", false)
         if (BuildConfig.DEBUG) i.getStringExtra("theme")?.let { Prefs.theme = it }
+        if (BuildConfig.DEBUG && i.hasExtra("crash")) throw IllegalStateException("a crash asked for, from https://a.test/key=1")
         if (i.getBooleanExtra(PLAYER, false)) Nav.player = true
         when (i.action) {
             Intent.ACTION_VIEW -> i.dataString?.let(::openLink)

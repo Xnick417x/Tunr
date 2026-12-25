@@ -45,6 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlin.math.pow
 
@@ -148,7 +149,7 @@ object Playback {
             .setDurationMs(t.duration?.times(1000L))
             .setIsPlayable(true)
             .setIsBrowsable(false)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+            .setMediaType(if (t.episode) MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE else MediaMetadata.MEDIA_TYPE_MUSIC)
             .setExtras(Bundle().apply { putBoolean("explicit", t.explicit) })
             .build()
         return MediaItem.Builder().setMediaId(t.id).setUri("tunr://${t.id}/").setMediaMetadata(meta).setTag(e).build()
@@ -156,12 +157,30 @@ object Playback {
 
     private fun entries(tracks: List<Track>, order: Int, auto: Boolean = false) = tracks.mapIndexed { i, t -> Entry(t, ++keys, order + i, auto) }
 
-    // Items for songs asked for from outside the app.
-    fun adopt(tracks: List<Track>): List<MediaItem> {
+    // Items for songs asked for from outside the app, and which of them to start with.
+    fun adopt(tracks: List<Track>, start: Int = 0, from: String = ""): Pair<List<MediaItem>, Int> {
         round++
-        from = ""
-        return entries(tracks, 0).map(::item)
+        filling?.cancel()
+        filling = null
+        this.from = from
+        val all = entries(tracks, 0)
+        val first = all.getOrNull(start) ?: return all.map(::item) to 0
+        if (!Prefs.shuffle) return all.map(::item) to start
+        return (listOf(first) + (all - first).shuffled()).map(::item) to 0
     }
+
+    // Puts another version of a song in its place, as far in as it was.
+    fun swap(key: Long, t: Track, shift: Long = 0) {
+        val i = queue.indexOfFirst { it.key == key }
+        val old = queue.getOrNull(i) ?: return
+        // A shorter version starts over rather than ending at once.
+        val at = (exo.currentPosition + shift).coerceAtLeast(0).takeIf { it < (t.duration ?: Int.MAX_VALUE) * 1000L - 5_000 } ?: 0
+        val mine = i == index
+        exo.replaceMediaItem(i, item(Entry(t, ++keys, old.order, old.auto)))
+        if (mine) exo.seekTo(i, at)
+    }
+
+    fun skip(ms: Long) = seek((exo.currentPosition + ms).coerceIn(0, duration.coerceAtLeast(1) - 1))
 
     private fun nextOrder() = (queue.maxOfOrNull { it.order } ?: -1) + 1
 
@@ -232,9 +251,17 @@ object Playback {
     // A playlist longer than its first page keeps being added while it plays.
     fun playAll(c: Collection, start: Int = 0, shuffle: Boolean = false) {
         play(c.tracks, start, c.title, shuffle)
+        more(c.continuation ?: return)
+    }
+
+    // The songs just adopted are only in the queue once the media session puts them there.
+    fun moreOnce(items: List<MediaItem>, next: String) = more(next) { exo.mediaItemCount > 0 && exo.getMediaItemAt(0).mediaId == items[0].mediaId }
+
+    private fun more(first: String, there: () -> Boolean = { true }) {
         val mine = round
-        var next = c.continuation ?: return
+        var next = first
         filling = scope.launch {
+            withTimeoutOrNull(10_000) { while (!there()) delay(50) } ?: return@launch
             try {
                 while (true) {
                     val p = Engine.ask<TrackPage>("playlist_more", "continuation" to next)
@@ -397,6 +424,7 @@ object Playback {
         if (filling?.isActive == true || queue.isEmpty()) return
         if (!force && (!Prefs.autoplay || exo.repeatMode != Player.REPEAT_MODE_OFF || queue.size - index > 2)) return
         val seed = queue.last().track
+        if (seed.episode && !force) return
         val mine = round
         filling = scope.launch {
             try {
@@ -444,6 +472,7 @@ object Playback {
     }
 
     private var lastTick = 0L
+    private var kept = 0L
 
     private fun tick() {
         position = exo.currentPosition
@@ -456,6 +485,10 @@ object Playback {
         val s = position / 1000.0
         skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 }?.let { exo.seekTo((it[1] * 1000).toLong()) }
         heardAt = s
+        if (t.episode && now - kept > 5_000) {
+            kept = now
+            Local.leave(t.id, position.takeIf { it < duration - 20_000 })
+        }
         val before = heard
         heard += step
         if (before < 10 && heard >= 10 && noted != t.id) {
@@ -504,6 +537,7 @@ object Playback {
         applySound()
         Lyric.load(t)
         t ?: return
+        if (t.episode && exo.currentPosition < 1_000) Local.place(t.id).takeIf { it > 15_000 }?.let(::seek)
         Likes.look(t)
         if (Prefs.skipNonMusic && (t.video || t.musicVideo)) scope.launch {
             val found = runCatching { Engine.ask<List<List<Double>>>("sponsor", "id" to t.id, "duration" to (t.duration ?: 0)) }.getOrDefault(emptyList())

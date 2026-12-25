@@ -6,12 +6,11 @@
     <string name="nav_artists">Nghệ sĩ</string>
     <string name="nav_back">Trở lại</string>
     <string name="nav_charts">Biểu đồ</string>
-    <string name="nav_charts_country">Quốc gia cho bảng xếp hạng</string>
-    <string name="nav_charts_global">Toàn cầu</string>
     <string name="nav_clear_search">Xóa tìm kiếm</string>
     <string name="nav_community_playlists">Danh sách phát của cộng đồng</string>
     <string name="nav_did_you_mean">Có phải bạn muốn tìm %1$s?</string>
     <string name="nav_empty">Chưa có gì ở đây</string>
+    <string name="nav_episodes">Tập</string>
     <string name="nav_explore">Khám phá</string>
     <string name="nav_featured_on">Nổi bật trên</string>
     <string name="nav_history">Nhật ký</string>
@@ -24,6 +23,7 @@
     <string name="nav_no_results">Không có kết quả</string>
     <string name="nav_offline">Bạn đang ngoại tuyến</string>
     <string name="nav_playlists">Danh sách phát</string>
+    <string name="nav_podcasts">Podcast</string>
     <string name="nav_refresh">Làm mới</string>
     <string name="nav_remove_recent_search">Xóa khỏi các tìm kiếm gần đây</string>
     <string name="nav_search_music">Tìm bài hát, album hoặc nghệ sĩ</string>
@@ -35,6 +35,8 @@
     <string name="nav_top_songs">Những bài hát hàng đầu</string>
     <string name="nav_videos">Video</string>
     <string name="player_copy_lyrics">Sao chép lời bài hát</string>
+    <string name="player_exit_full_screen">Thoát toàn màn hình</string>
+    <string name="player_full_screen">Toàn màn hình</string>
     <string name="player_go_to_album">Đi tới album</string>
     <string name="player_go_to_artist">Tới nghệ sĩ</string>
     <string name="player_lyrics_copied">Đã sao chép lời bài hát</string>
@@ -45,6 +47,7 @@
     <string name="player_more">Thêm</string>
     <string name="player_no_lyrics">Không có lời cho bài hát này</string>
     <string name="player_no_related">Không có nội dung liên quan cho bài hát này</string>
+    <string name="player_nothing_playing">Không có gì đang phát</string>
     <string name="player_play_next">Chơi tiếp</string>
     <string name="player_related">Liên quan</string>
     <string name="player_repeat_all">Lặp lại tất cả</string>
@@ -90,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps thay vì 128 kbps, đối với các tài khoản có YouTube Premium. Áp dụng từ bài hát tiếp theo.</string>
     <string name="settings_lyrics">Lời bài hát</string>
     <string name="settings_lyrics_and_now_playing">Lời bài hát và hiện đang phát</string>
+    <string name="settings_open_in_browser">Mở trong trình duyệt</string>
     <string name="settings_playback">Phát nhạc</string>
     <string name="settings_playback_speed">Tốc độ và hiệu ứng</string>
+    <string name="settings_show_podcasts">Hiển thị podcast</string>
+    <string name="settings_show_podcasts_desc">Các chương trình và tập podcast: bộ lọc Podcast trên Trang chủ, trong kết quả tìm kiếm và những podcast bạn đã lưu trong thư viện của mình.</string>
     <string name="settings_skip_non_music_parts">Bỏ qua những phần không phải âm nhạc</string>
     <string name="settings_skip_non_music_parts_desc">Chuyển qua phần trò chuyện, tiểu phẩm và thời gian nghỉ của nhà tài trợ trong các video âm nhạc, được cộng đồng SponsorBlock đánh dấu. Các bài hát trong album không có bất kỳ bài hát nào.</string>
     <string name="settings_sound">Âm thanh</string>
@@ -143,6 +149,7 @@
     <string name="ui_share">Chia sẻ</string>
     <string name="ui_shuffle">Xáo trộn</string>
     <string name="ui_shuffle_play">Chơi ngẫu nhiên</string>
+    <string name="ui_song">Bài hát</string>
     <string name="ui_song_info">Thông tin bài hát</string>
     <string name="ui_song_options">Tùy chọn bài hát</string>
     <string name="ui_sort">Sắp xếp</string>
@@ -152,4 +159,6 @@
     <string name="ui_try_again">Thử lại</string>
     <string name="ui_unlike">Bỏ thích</string>
     <string name="ui_up_next">Tiếp theo</string>
+    <string name="ui_video">Video</string>
+    <string name="window_update_available">Đã có bản cập nhật</string>
 </resources>

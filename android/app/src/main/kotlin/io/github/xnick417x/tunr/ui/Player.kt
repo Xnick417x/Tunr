@@ -12,8 +12,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Size
@@ -67,6 +70,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,9 +85,35 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.play.Entry
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Lyric
+import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.play.Playback
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+// Tapping the cover or swiping it up brings up the lyrics. Down is left to the player, which closes.
+@Composable
+private fun Modifier.opensLyrics(tap: Boolean, onOpen: () -> Unit): Modifier {
+    val open by rememberUpdatedState(onOpen)
+    val label = stringResource(R.string.settings_lyrics)
+    val swiped = pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var up = 0f
+            awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
+                if (over < 0) {
+                    change.consume()
+                    up = -over
+                }
+            } ?: return@awaitEachGesture
+            val done = verticalDrag(down.id) {
+                up -= it.positionChange().y
+                it.consume()
+            }
+            if (done && up > 48.dp.toPx()) open()
+        }
+    }
+    return if (tap) swiped.clickable(null, null, onClickLabel = label) { open() } else swiped
+}
 
 // Swiping sideways changes the song, as on most players.
 @Composable
@@ -118,7 +148,7 @@ fun MiniPlayer(t: Track) {
         Modifier.fillMaxWidth().height(64.dp).tap(label) { Nav.player = true }.drawWithContent {
             drawContent()
             val h = 2.dp.toPx()
-            drawRect(Color.White.copy(alpha = 0.10f), androidx.compose.ui.geometry.Offset(0f, size.height - h), Size(size.width, h))
+            drawRect(Ink.veil(0.10f), androidx.compose.ui.geometry.Offset(0f, size.height - h), Size(size.width, h))
             drawRect(accent, androidx.compose.ui.geometry.Offset(0f, size.height - h), Size(size.width * part.coerceIn(0f, 1f), h))
         }.padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -156,7 +186,7 @@ fun NowPlaying(open: Boolean) {
     Box(Modifier.fillMaxSize().background(Ink.bg)) {
         PlayerBackground(t, open && Playback.playing)
         val sideways = LocalWindowInfo.current.containerSize.let { it.width > it.height }
-        if (Themes.now.cover == "full" && panel == null && !sideways) FullCover(t)
+        if (Themes.now.cover == "full" && panel == null && !sideways && !Picture.wanted(t)) FullCover(t)
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             val wide = maxWidth > maxHeight && maxWidth > 560.dp
             Column(Modifier.fillMaxSize()) {
@@ -164,7 +194,7 @@ fun NowPlaying(open: Boolean) {
                 if (wide) {
                     Row(Modifier.weight(1f).padding(horizontal = 20.dp)) {
                         Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Center, Alignment.CenterHorizontally) {
-                            BigCover(t, Modifier.weight(1f, fill = false))
+                            BigCover(t, Modifier.weight(1f, fill = false)) { panel = Panel.Lyrics }
                             Controls(t, compact = true, title = true)
                         }
                         Column(Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp)) {
@@ -174,9 +204,9 @@ fun NowPlaying(open: Boolean) {
                     }
                 } else {
                     AnimatedContent(panel, Modifier.weight(1f), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, label = "panel") { p ->
-                        if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = if (Themes.now.cover == "wide") 6.dp else 24.dp), Alignment.Center) { BigCover(t, bare = Themes.now.cover == "full") }
+                        if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = if (Themes.now.cover == "wide") 6.dp else 24.dp), Alignment.Center) { BigCover(t, bare = Themes.now.cover == "full" && !Picture.wanted(t)) { panel = Panel.Lyrics } }
                         else Column {
-                            SmallHead(t)
+                            SmallHead(t) { panel = null }
                             Box(Modifier.weight(1f)) { Shown(p, t) }
                         }
                     }
@@ -189,7 +219,7 @@ fun NowPlaying(open: Boolean) {
 }
 
 @Composable
-private fun KeepOn(on: Boolean) {
+fun KeepOn(on: Boolean) {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(on) {
         view.keepScreenOn = on
@@ -208,20 +238,22 @@ private fun Shown(p: Panel, t: Track) = when (p) {
 private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
     IconButton(Glyph.ChevronDown, stringResource(R.string.ui_close_now_playing), icon = 24.dp) { Nav.player = false }
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
-        if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 1.dp), size = 13.sp, weight = FontWeight.SemiBold)
+        val e = Playback.entry
+        if (e != null && !t.episode) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
+        if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 2.dp), size = 11.5.sp, color = Ink.dim)
     }
     IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { TrackMenu(t) } }
 }
 
 @Composable
-private fun BigCover(t: Track, modifier: Modifier = Modifier, bare: Boolean = false) {
+private fun BigCover(t: Track, modifier: Modifier = Modifier, bare: Boolean = false, onLyrics: () -> Unit) {
     // The cover is behind everything already; only the swipe is left here.
-    if (bare) return Box(modifier.fillMaxSize().swipeSongs())
+    if (bare) return Box(modifier.fillMaxSize().swipeSongs().opensLyrics(true, onLyrics))
+    if (Picture.wanted(t)) return BigPicture(t, modifier, onLyrics)
     val look = Themes.now
     val turn = if (look.cover == "record") Modifier.turning(60, true) else Modifier
     val size by animateFloatAsState(if (Playback.playing || Playback.loading) 1f else 0.88f, spring(0.7f, 320f), label = "size")
-    Crossfade(t, modifier.swipeSongs(), tween(350), label = "cover") { shown ->
+    Crossfade(t, modifier.swipeSongs().opensLyrics(true, onLyrics), tween(350), label = "cover") { shown ->
         BoxWithConstraints(Modifier.graphicsLayer {
             scaleX = size
             scaleY = size
@@ -231,6 +263,21 @@ private fun BigCover(t: Track, modifier: Modifier = Modifier, bare: Boolean = fa
             Cover(shown.thumbs, side, Modifier.size(side).shadow(30.dp, look.big).then(turn).then(edge), look.big, shown.id)
             if (look.cover == "record") Grooves(Modifier.size(side))
         }
+    }
+}
+
+// The cover stays until the video's first picture is there.
+@Composable
+private fun BigPicture(t: Track, modifier: Modifier, onLyrics: () -> Unit) {
+    val shape = RoundedCornerShape(minOf(Themes.now.coverRadius, 18f).dp)
+    val full = stringResource(R.string.player_full_screen)
+    Box(modifier.swipeSongs().opensLyrics(false, onLyrics).aspectRatio(Picture.ratio.coerceIn(0.56f, 2.4f)).shadow(24.dp, shape).clip(shape).background(Color.Black).clickable(null, null, onClickLabel = full) { Picture.full = true }, Alignment.Center) {
+        if (!Picture.full) PictureFrame(Modifier.fillMaxSize())
+        if (!Picture.ready) {
+            Cover(t.thumbs, 400.dp, Modifier.fillMaxSize(), RectangleShape, t.id)
+            Spinner(color = Color.White)
+        }
+        Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))) { IconButton(Glyph.Expand, full, size = 38.dp, icon = 17.dp, color = Color.White) { Picture.full = true } }
     }
 }
 
@@ -268,8 +315,8 @@ private fun FullCover(t: Track) {
 }
 
 @Composable
-private fun SmallHead(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-    Cover(t.thumbs, 52.dp, Modifier.size(52.dp), CardShape, t.id)
+private fun SmallHead(t: Track, onCover: () -> Unit) = Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Cover(t.thumbs, 52.dp, Modifier.size(52.dp).clickable(null, null, onClick = onCover), CardShape, t.id)
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
         T(t.title, size = 16.sp, weight = FontWeight.ExtraBold)
         T(t.artist, Modifier.padding(top = 2.dp), size = 13.5.sp, color = Ink.dim)
@@ -305,7 +352,8 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
         val accent = LocalAccent.current
         val shuffle = Prefs.shuffle
         val repeat = Prefs.repeat
-        IconButton(Glyph.Shuffle, stringResource(if (shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (shuffle) accent else Ink.text) { Playback.toggleShuffle() }
+        if (t.episode) Hop("10", stringResource(R.string.back_10)) { Playback.skip(-10_000) }
+        else IconButton(Glyph.Shuffle, stringResource(if (shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (shuffle) accent else Ink.text) { Playback.toggleShuffle() }
         IconButton(Glyph.SkipBack, stringResource(R.string.ui_previous), size = 56.dp, icon = 28.dp) { Playback.previous() }
         PlayButton(if (compact) 56.dp else 70.dp)
         IconButton(Glyph.SkipForward, stringResource(R.string.ui_next), size = 56.dp, icon = 28.dp) { Playback.next() }
@@ -314,8 +362,16 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
             Player.REPEAT_MODE_ALL -> R.string.player_repeat_all
             else -> R.string.player_repeat_off
         }
-        IconButton(if (repeat == Player.REPEAT_MODE_ONE) Glyph.Repeat1 else Glyph.Repeat, stringResource(name), color = if (repeat != Player.REPEAT_MODE_OFF) accent else Ink.text) { Playback.cycleRepeat() }
+        if (t.episode) Hop("30", stringResource(R.string.ahead_30), ahead = true) { Playback.skip(30_000) }
+        else IconButton(if (repeat == Player.REPEAT_MODE_ONE) Glyph.Repeat1 else Glyph.Repeat, stringResource(name), color = if (repeat != Player.REPEAT_MODE_OFF) accent else Ink.text) { Playback.cycleRepeat() }
     }
+}
+
+// The icon font only has the arrow that turns back, so the other one is its mirror image.
+@Composable
+private fun Hop(secs: String, label: String, ahead: Boolean = false, onTap: () -> Unit) = Box(contentAlignment = Alignment.Center) {
+    IconButton(Glyph.RotateCcw, label, Modifier.graphicsLayer { scaleX = if (ahead) -1f else 1f }, icon = 28.dp, onTap = onTap)
+    T(secs, Modifier.clearAndSetSemantics {}, size = 8.5.sp, weight = FontWeight.Bold)
 }
 
 @Composable

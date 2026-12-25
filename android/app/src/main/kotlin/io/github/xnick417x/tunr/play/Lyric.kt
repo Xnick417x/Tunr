@@ -43,8 +43,8 @@ object Lyric {
         picked = 0
         shift = 0
         problem = null
-        loading = t != null
-        t ?: return
+        loading = t != null && !t.episode
+        if (t == null || t.episode) return
         job = scope.launch {
             try {
                 sources = fetch(t)

@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">Списки відтворення спільноти</string>
     <string name="nav_did_you_mean">Можливо, ви мали на увазі %1$s?</string>
     <string name="nav_empty">Тут поки нічого немає</string>
+    <string name="nav_episodes">Епізоди</string>
     <string name="nav_explore">Огляд</string>
     <string name="nav_featured_on">Участь у</string>
     <string name="nav_history">Історія</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">Немає результатів</string>
     <string name="nav_offline">Ви офлайн</string>
     <string name="nav_playlists">Списки відтворення</string>
+    <string name="nav_podcasts">Подкасти</string>
     <string name="nav_refresh">Оновити</string>
     <string name="nav_remove_recent_search">Видалити з недавніх запитів</string>
     <string name="nav_search_music">Пошук пісень, альбомів і виконавців</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">Популярні треки</string>
     <string name="nav_videos">Відео</string>
     <string name="player_copy_lyrics">Копіювати текст</string>
+    <string name="player_exit_full_screen">Вийти з повноекранного режиму</string>
+    <string name="player_full_screen">Повноекранний режим</string>
     <string name="player_go_to_album">До альбому</string>
     <string name="player_go_to_artist">До виконавця</string>
     <string name="player_lyrics_copied">Текст скопійовано</string>
@@ -43,6 +47,7 @@
     <string name="player_more">Більше</string>
     <string name="player_no_lyrics">Для цього треку немає тексту</string>
     <string name="player_no_related">Немає схожих для цього треку</string>
+    <string name="player_nothing_playing">Нічого не грає</string>
     <string name="player_play_next">Відтворити наступним</string>
     <string name="player_related">Схожі</string>
     <string name="player_repeat_all">Повторювати все</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 кбіт/с замість 128 кбіт/с для облікових записів із YouTube Premium. Діє з наступного треку.</string>
     <string name="settings_lyrics">Тексти пісень</string>
     <string name="settings_lyrics_and_now_playing">Текст і екран відтворення</string>
+    <string name="settings_open_in_browser">Відкрити в браузері</string>
     <string name="settings_playback">Відтворення</string>
     <string name="settings_playback_speed">Швидкість і ефекти</string>
+    <string name="settings_show_podcasts">Показувати подкасти</string>
+    <string name="settings_show_podcasts_desc">Додає фільтр подкастів на головну, показує програми й випуски в пошуку, а збережені подкасти — у бібліотеці.</string>
     <string name="settings_skip_non_music_parts">Пропускати фрагменти без музики</string>
     <string name="settings_skip_non_music_parts_desc">Пропускає розмови, сценки та рекламні вставки, позначені спільнотою SponsorBlock. В альбомних версіях таких фрагментів немає.</string>
     <string name="settings_sound">Звук</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">Поділитися</string>
     <string name="ui_shuffle">Перемішати</string>
     <string name="ui_shuffle_play">Відтворити впереміш</string>
+    <string name="ui_song">Трек</string>
     <string name="ui_song_info">Про трек</string>
     <string name="ui_song_options">Дії з треком</string>
     <string name="ui_sort">Сортування</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">Спробувати знову</string>
     <string name="ui_unlike">Зняти вподобайку</string>
     <string name="ui_up_next">Далі</string>
+    <string name="ui_video">Відео</string>
+    <string name="window_update_available">Доступне оновлення</string>
 </resources>

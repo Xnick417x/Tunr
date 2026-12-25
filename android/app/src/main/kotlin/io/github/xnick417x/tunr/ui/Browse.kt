@@ -108,7 +108,7 @@ fun HomeScreen() {
     LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current) {
         item(key = "top") {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.foundation.Image(painterResource(R.drawable.ic_logo), null, Modifier.size(34.dp))
+                androidx.compose.foundation.Image(painterResource(if (Themes.now.light) R.drawable.ic_logo_dark else R.drawable.ic_logo), null, Modifier.size(34.dp))
                 T(stringResource(R.string.app_name), Modifier.weight(1f).padding(start = 8.dp), size = 22.sp, weight = FontWeight.ExtraBold)
                 IconButton(Glyph.RefreshCw, stringResource(R.string.nav_refresh), icon = 19.dp) { load.refresh() }
                 AccountButton()
@@ -298,16 +298,16 @@ fun LibraryScreen() {
             return@LazyColumn
         }
         item {
-            val names = listOf(R.string.nav_playlists, R.string.nav_albums, R.string.nav_artists).map { stringResource(it) }
+            val names = listOfNotNull(R.string.nav_playlists, R.string.nav_albums, R.string.nav_artists, R.string.nav_podcasts.takeIf { Prefs.podcasts }).map { stringResource(it) }
             Chips(names.mapIndexed { i, n -> n to (i == tab) }) { tab = it }
         }
-        item(key = "cards/$tab") { LibraryCards(tab) }
+        item(key = "cards/$tab") { LibraryCards(if (Prefs.podcasts) tab else tab.coerceAtMost(2)) }
     }
 }
 
 @Composable
 private fun LibraryCards(tab: Int) {
-    val method = listOf("saved_playlists", "saved_albums", "saved_artists")[tab]
+    val method = listOf("saved_playlists", "saved_albums", "saved_artists", "saved_podcasts")[tab]
     val load = rememberLoad("library/$method") { Engine.ask<List<Card>>(method) }
     val cards = load.value
     val problem = load.problem

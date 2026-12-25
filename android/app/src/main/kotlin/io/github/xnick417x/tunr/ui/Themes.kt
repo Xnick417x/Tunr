@@ -63,6 +63,7 @@ data class Theme(
     val bg: String = "#0c0a0e",
     val text: String = "#f2f0f5",
     val dim: String = "#b2acba",
+    val light: Boolean = false,
     // "cover" follows the song, "system" the phone.
     val accent: String = "cover",
     val menu: String? = null,
@@ -130,7 +131,7 @@ data class Theme(
     // The player is dimmed already, so its sheets need less tint to stay readable.
     val sheetColor by lazy { if (menu == null) Color(0x9E2A2630) else lerp(menuColor, Color.White, 0.05f).copy(alpha = 0.72f) }
     val sheetOnPlayer by lazy { if (menu == null) Color(0x6B3A3642) else lerp(menuColor, Color.White, 0.09f).copy(alpha = 0.55f) }
-    val edgeBrush by lazy { Brush.verticalGradient(listOf(Color.White.copy(alpha = edge), Color.White.copy(alpha = edge * 0.3f))) }
+    val edgeBrush by lazy { (if (light) Color.Black else Color.White).let { Brush.verticalGradient(listOf(it.copy(alpha = edge), it.copy(alpha = edge * 0.3f))) } }
     val washColor by lazy { wash?.let(::color) }
     val lightColors by lazy { lights.map(::color) }
     val seekColor by lazy { if (seek == "accent") null else color(seek) }
@@ -160,9 +161,15 @@ object Themes {
         if (!::all.isInitialized) all = listOf(own) + json.decodeFromString<List<Theme>>(assets.open("themes.json").bufferedReader().readText())
     }
 
+    // The cover's color, dark enough to read on a light page.
+    private fun onLight(c: Color): Color {
+        val by = (0.36f / (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue).coerceAtLeast(0.01f)).coerceAtMost(1f)
+        return Color(c.red * by, c.green * by, c.blue * by)
+    }
+
     @Composable
     fun accent(t: Theme = now): Color = when (t.accent) {
-        "cover" -> Look.art.accent
+        "cover" -> if (t.light) onLight(Look.art.accent) else Look.art.accent
         "system" -> colorResource(android.R.color.system_accent1_300)
         else -> remember(t.accent) { Color(0xFF000000 or t.accent.removePrefix("#").toLong(16)) }
     }
@@ -223,19 +230,19 @@ private fun ThemePreview(t: Theme, modifier: Modifier) = Box(modifier.background
                 val style = TextStyle(fontFamily = Fonts.of(t.lyricFont), fontWeight = FontWeight(t.lyricWeight), fontSize = (13.5f * t.lyricSize).sp, letterSpacing = t.lyricSpacing.em)
                 Line("Turn it up", style, if (t.band.isEmpty()) t.sungColor.copy(alpha = (t.past.firstOrNull()?.first() ?: 0.4f).coerceIn(0.12f, 0.6f)) else t.sungColor)
                 Line("sing along", style, t.singerColors.getOrNull(1) ?: if (t.band.isEmpty()) t.sungColor else Color(0xFFFFB03A))
-                Line("all night", style, Color.White.copy(alpha = if (t.unsung < 0.9f) t.unsung + 0.08f else 0.8f))
+                Line("all night", style, (if (t.light) t.textColor else Color.White).copy(alpha = if (t.unsung < 0.9f) t.unsung + 0.08f else 0.8f))
             }
         }
         Row(
             Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape((t.barRadius / 1.8f).dp)).background(lerp(t.barColor.copy(alpha = 1f), Color.White, 0.06f).copy(alpha = 0.85f)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))) {
+            Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background((if (t.light) Color.Black else Color.White).copy(alpha = 0.2f))) {
                 val line = if (t.seekColors.size > 1) Modifier.background(Brush.horizontalGradient(t.seekColors)) else Modifier.background(accent)
                 Box(Modifier.fillMaxWidth(0.55f).height(3.dp).clip(CircleShape).then(line))
             }
             Spacer(Modifier.size(9.dp))
-            Box(Modifier.size(17.dp).clip(CircleShape).background(if (t.play == "disc") Color.White else Color.Transparent), Alignment.Center) {
+            Box(Modifier.size(17.dp).clip(CircleShape).background(if (t.play == "disc") (if (t.light) t.textColor else Color.White) else Color.Transparent), Alignment.Center) {
                 PlayShape(false, Modifier.size(if (t.play == "disc") 7.dp else 12.dp), if (t.play == "disc") t.bgColor else t.textColor)
             }
         }

@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">社群播放清單</string>
     <string name="nav_did_you_mean">你是不是要找 %1$s？</string>
     <string name="nav_empty">這裡還沒有任何內容</string>
+    <string name="nav_episodes">單集</string>
     <string name="nav_explore">探索</string>
     <string name="nav_featured_on">收錄於</string>
     <string name="nav_history">歷史記錄</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">沒有結果</string>
     <string name="nav_offline">你已離線</string>
     <string name="nav_playlists">播放清單</string>
+    <string name="nav_podcasts">Podcast</string>
     <string name="nav_refresh">重新整理</string>
     <string name="nav_remove_recent_search">從最近的搜尋中移除</string>
     <string name="nav_search_music">搜尋歌曲、專輯、藝人</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">熱門歌曲</string>
     <string name="nav_videos">影片</string>
     <string name="player_copy_lyrics">複製歌詞</string>
+    <string name="player_exit_full_screen">退出全螢幕</string>
+    <string name="player_full_screen">全螢幕</string>
     <string name="player_go_to_album">前往專輯</string>
     <string name="player_go_to_artist">前往藝人</string>
     <string name="player_lyrics_copied">已複製歌詞</string>
@@ -43,6 +47,7 @@
     <string name="player_more">更多</string>
     <string name="player_no_lyrics">沒有歌詞</string>
     <string name="player_no_related">這首歌沒有相關內容</string>
+    <string name="player_nothing_playing">沒有在播放</string>
     <string name="player_play_next">接著播放</string>
     <string name="player_related">相關內容</string>
     <string name="player_repeat_all">全部重複播放</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">有 YouTube Premium 的帳戶用 256 kbps 而非 128 kbps。從下一首開始生效。</string>
     <string name="settings_lyrics">歌詞</string>
     <string name="settings_lyrics_and_now_playing">歌詞和正在播放</string>
+    <string name="settings_open_in_browser">在瀏覽器開啟</string>
     <string name="settings_playback">播放</string>
     <string name="settings_playback_speed">速度與效果</string>
+    <string name="settings_show_podcasts">顯示 Podcast</string>
+    <string name="settings_show_podcasts_desc">Podcast 節目和單集：首頁的 Podcast 篩選、搜尋結果，還有你存在媒體庫裡的。</string>
     <string name="settings_skip_non_music_parts">略過非音樂段落</string>
     <string name="settings_skip_non_music_parts_desc">照 SponsorBlock 社群標的，把音樂影片裡的聊天、短劇和業配跳掉。專輯裡的歌本來就沒有。</string>
     <string name="settings_sound">聲音</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">分享</string>
     <string name="ui_shuffle">隨機</string>
     <string name="ui_shuffle_play">隨機播放</string>
+    <string name="ui_song">歌曲</string>
     <string name="ui_song_info">歌曲資訊</string>
     <string name="ui_song_options">歌曲選項</string>
     <string name="ui_sort">排序</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">再試一次</string>
     <string name="ui_unlike">移除喜歡</string>
     <string name="ui_up_next">即將播放</string>
+    <string name="ui_video">影片</string>
+    <string name="window_update_available">有可用更新</string>
 </resources>

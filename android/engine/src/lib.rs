@@ -41,6 +41,8 @@ mod themes_site;
 #[path = "shim/turnstile.rs"]
 mod turnstile;
 #[path = "../../../src/vault.rs"]
+mod plain_vault;
+#[path = "shim/vault.rs"]
 mod vault;
 #[path = "../../../src/webmusic.rs"]
 mod webmusic;

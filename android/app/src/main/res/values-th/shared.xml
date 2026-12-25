@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">เพลย์ลิสต์ชุมชน</string>
     <string name="nav_did_you_mean">คุณหมายถึง %1$s หรือไม่</string>
     <string name="nav_empty">ยังไม่มีสิ่งใดที่นี่</string>
+    <string name="nav_episodes">ตอน</string>
     <string name="nav_explore">สำรวจ</string>
     <string name="nav_featured_on">นำเสนอเมื่อ</string>
     <string name="nav_history">ประวัติ</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">ไม่มีผลลัพธ์</string>
     <string name="nav_offline">คุณออฟไลน์อยู่</string>
     <string name="nav_playlists">เพลย์ลิสต์</string>
+    <string name="nav_podcasts">พอดแคสต์</string>
     <string name="nav_refresh">รีเฟรช</string>
     <string name="nav_remove_recent_search">ลบออกจากการค้นหาล่าสุด</string>
     <string name="nav_search_music">ค้นหาเพลง อัลบั้ม หรือศิลปิน</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">เพลงฮิต</string>
     <string name="nav_videos">วิดีโอ</string>
     <string name="player_copy_lyrics">คัดลอกเนื้อเพลง</string>
+    <string name="player_exit_full_screen">ออกจากโหมดเต็มหน้าจอ</string>
+    <string name="player_full_screen">เต็มหน้าจอ</string>
     <string name="player_go_to_album">ไปที่อัลบั้ม</string>
     <string name="player_go_to_artist">ไปที่ศิลปิน</string>
     <string name="player_lyrics_copied">คัดลอกเนื้อเพลงแล้ว</string>
@@ -43,6 +47,7 @@
     <string name="player_more">เพิ่มเติม</string>
     <string name="player_no_lyrics">ไม่มีเนื้อเพลงสำหรับเพลงนี้</string>
     <string name="player_no_related">ไม่มีรายการที่เกี่ยวข้องสำหรับเพลงนี้</string>
+    <string name="player_nothing_playing">ไม่มีอะไรเล่น</string>
     <string name="player_play_next">เล่นถัดไป</string>
     <string name="player_related">ที่เกี่ยวข้อง</string>
     <string name="player_repeat_all">ทำซ้ำทั้งหมด</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps แทนที่จะเป็น 128 kbps สำหรับบัญชีที่มี YouTube Premium ประยุกต์จากเพลงถัดไป</string>
     <string name="settings_lyrics">เนื้อเพลง</string>
     <string name="settings_lyrics_and_now_playing">เนื้อเพลงและตอนนี้กำลังเล่นอยู่</string>
+    <string name="settings_open_in_browser">เปิดในเบราว์เซอร์</string>
     <string name="settings_playback">การเล่น</string>
     <string name="settings_playback_speed">ความเร็วและเอฟเฟกต์</string>
+    <string name="settings_show_podcasts">แสดงพอดแคสต์</string>
+    <string name="settings_show_podcasts_desc">รายการและตอนของพอดแคสต์: ตัวกรองพอดแคสต์ในหน้าแรก ในผลการค้นหา และรายการที่คุณบันทึกไว้ในห้องสมุด</string>
     <string name="settings_skip_non_music_parts">ข้ามส่วนที่ไม่ใช่เพลง</string>
     <string name="settings_skip_non_music_parts_desc">กระโดดข้ามการพูดคุย การละเล่น และการพักสปอนเซอร์ในมิวสิกวิดีโอ ตามที่ชุมชน SponsorBlock ทำเครื่องหมายไว้ เพลงในอัลบั้มไม่มีเลย</string>
     <string name="settings_sound">เสียง</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">แบ่งปัน</string>
     <string name="ui_shuffle">สุ่ม</string>
     <string name="ui_shuffle_play">สุ่มเล่น</string>
+    <string name="ui_song">เพลง</string>
     <string name="ui_song_info">ข้อมูลเพลง</string>
     <string name="ui_song_options">ตัวเลือกเพลง</string>
     <string name="ui_sort">เรียงลำดับ</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">ลองอีกครั้ง</string>
     <string name="ui_unlike">ลบไลค์</string>
     <string name="ui_up_next">ต่อไป</string>
+    <string name="ui_video">วีดีโอ</string>
+    <string name="window_update_available">มีการอัปเดตแล้ว</string>
 </resources>

@@ -191,6 +191,7 @@ impl Engine {
                 json!({ "tracks": p.tracks, "continuation": p.continuation })
             }
             "search_cards" => json!(ytm::search_cards(api, need(a, "query")?, filter(need(a, "filter")?)?, auth).await?),
+            "search_episodes" => json!(ytm::search_episodes(api, need(a, "query")?, auth).await?),
             "search_library" => {
                 let scope = if on(a, "uploads") { Scope::Uploads } else { Scope::Library };
                 let r = ytm::search_in(api, need(a, "query")?, scope).await?;
@@ -227,6 +228,14 @@ impl Engine {
             }
             "song" => json!(ytm::song(api, need(a, "id")?, auth).await?),
             "song_version" => json!(ytm::paired_song(api, need(a, "id")?).await?),
+            "video_version" => {
+                let song: Track = serde_json::from_value(a["track"].clone())?;
+                let paired = if auth { ytm::paired_video(api, &song.id).await.ok().flatten() } else { None };
+                match paired {
+                    Some(m) => json!({ "track": m.video, "offset": m.offset_ms }),
+                    None => json!({ "track": ytm::searched_video(api, &song).await? }),
+                }
+            }
             "radio" => json!(ytm::radio(api, a["id"].as_str().unwrap_or(""), opt(a, "mix"), auth, a["limit"].as_u64().unwrap_or(50) as usize).await?),
             "related" => json!(ytm::related(api, need(a, "id")?, auth).await?),
             "credits" => json!(ytm::credits(api, need(a, "id")?).await?.iter().map(|c| json!({ "role": c.role, "names": c.names })).collect::<Vec<_>>()),
@@ -240,6 +249,8 @@ impl Engine {
                 let want = if on(a, "download") { Want::Opus } else { Want::Play };
                 self.streams.resolve(api, need(a, "id")?, want, on(a, "high")).await?
             }
+            // Only the picture: the song's own stream keeps playing the sound.
+            "video" => self.streams.video(api, need(a, "id")?, a["height"].as_u64().unwrap_or(720), on(a, "segments")).await?,
             "stream_refused" => {
                 self.streams.note_refusal(need(a, "id")?, need(a, "source")?);
                 Value::Null
@@ -296,6 +307,7 @@ impl Engine {
             "saved_playlists" => json!(ytm::saved_playlists(api).await?),
             "saved_albums" => json!(ytm::saved_albums(api).await?),
             "saved_artists" => json!(ytm::subscribed_artists(api).await?),
+            "saved_podcasts" => json!(ytm::saved_podcasts(api).await?),
             "history" => json!(ytm::history(api).await?),
             "uploads" => json!(ytm::uploads(api).await?),
             "rating" => json!(match ytm::song_rating(api, need(a, "id")?).await? {
@@ -440,6 +452,9 @@ mod tests {
             ("suggest", json!({ "input": "daft" })),
             ("radio", json!({ "id": id })),
             ("related", json!({ "id": id })),
+            ("search_episodes", json!({ "query": "radiolab" })),
+            ("search_cards", json!({ "query": "radiolab", "filter": "podcasts" })),
+            ("video_version", json!({ "track": track })),
             ("moods", json!({})),
             ("charts", json!({})),
             ("new_albums", json!({})),

@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">Playlist della community</string>
     <string name="nav_did_you_mean">Forse intendevi %1$s?</string>
     <string name="nav_empty">Qui non c’è ancora nulla</string>
+    <string name="nav_episodes">Episodi</string>
     <string name="nav_explore">Esplora</string>
     <string name="nav_featured_on">Presente in</string>
     <string name="nav_history">Cronologia</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">Nessun risultato</string>
     <string name="nav_offline">Sei offline</string>
     <string name="nav_playlists">Playlist</string>
+    <string name="nav_podcasts">Podcast</string>
     <string name="nav_refresh">Aggiorna</string>
     <string name="nav_remove_recent_search">Rimuovi dalle ricerche recenti</string>
     <string name="nav_search_music">Cerca brani, album e artisti</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">Brani più ascoltati</string>
     <string name="nav_videos">Video</string>
     <string name="player_copy_lyrics">Copia testo</string>
+    <string name="player_exit_full_screen">Esci da schermo intero</string>
+    <string name="player_full_screen">Schermo intero</string>
     <string name="player_go_to_album">Vai all’album</string>
     <string name="player_go_to_artist">Vai all’artista</string>
     <string name="player_lyrics_copied">Testo copiato</string>
@@ -43,6 +47,7 @@
     <string name="player_more">Altro</string>
     <string name="player_no_lyrics">Testo non disponibile</string>
     <string name="player_no_related">Nessun contenuto correlato per questo brano</string>
+    <string name="player_nothing_playing">Nessun brano in riproduzione</string>
     <string name="player_play_next">Riproduci come prossimo</string>
     <string name="player_related">Correlati</string>
     <string name="player_repeat_all">Ripeti tutto</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">256 kbps invece di 128 kbps per gli account con YouTube Premium. Si applica dal brano successivo.</string>
     <string name="settings_lyrics">Testi</string>
     <string name="settings_lyrics_and_now_playing">Testi e In riproduzione</string>
+    <string name="settings_open_in_browser">Apri nel browser</string>
     <string name="settings_playback">Riproduzione</string>
     <string name="settings_playback_speed">Velocità ed effetti</string>
+    <string name="settings_show_podcasts">Mostra i podcast</string>
+    <string name="settings_show_podcasts_desc">Mostra programmi ed episodi nella ricerca, aggiunge il filtro Podcast alla home e mostra quelli salvati nella raccolta.</string>
     <string name="settings_skip_non_music_parts">Salta le parti senza musica</string>
     <string name="settings_skip_non_music_parts_desc">Salta dialoghi, scenette e sponsorizzazioni segnalati dalla comunità di SponsorBlock nei video musicali. Le versioni da album non contengono questi segmenti.</string>
     <string name="settings_sound">Audio</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">Condividi</string>
     <string name="ui_shuffle">Casuale</string>
     <string name="ui_shuffle_play">Riproduzione casuale</string>
+    <string name="ui_song">Brano</string>
     <string name="ui_song_info">Info brano</string>
     <string name="ui_song_options">Opzioni del brano</string>
     <string name="ui_sort">Ordina</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">Riprova</string>
     <string name="ui_unlike">Rimuovi il «Mi piace»</string>
     <string name="ui_up_next">In coda</string>
+    <string name="ui_video">Video</string>
+    <string name="window_update_available">Aggiornamento disponibile</string>
 </resources>

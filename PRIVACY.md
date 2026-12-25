@@ -1,6 +1,6 @@
 # Privacy
 
-Tunr has no accounts of its own, no ads and no analytics, and sends no crash reports. It has no server. It only talks to the services below, for the features that need them. Each of them sees your IP address, as any website does.
+Tunr has no accounts of its own, no ads and no analytics, and sends nothing about crashes by itself. It has no server. It only talks to the services below, for the features that need them. Each of them sees your IP address, as any website does.
 
 - **YouTube Music and Google** (`music.youtube.com`, `youtube.com`, `youtubei.googleapis.com`, `googlevideo.com`, `googleusercontent.com`, `accounts.google.com`): browsing, playback, covers, likes, playlists and sign-in. When you're signed in, the songs you play count toward your YouTube Music history. **Settings › Keep YouTube Music history** turns that off.
 - **Lyrics cache** (`lyrics.aerimusic.app`, run by Aeri's developer): receives the song's YouTube ID, title, artist, album and length, and passes the request on to Better Lyrics when it doesn't have the lyrics. Aeri says it keeps lyrics per song, not per person, and logs no IP addresses and no song names.
@@ -9,9 +9,19 @@ Tunr has no accounts of its own, no ads and no analytics, and sends no crash rep
 - **Google Translate** (`translate.googleapis.com`, `clients5.google.com`): receives lyric lines that Better Lyrics couldn't translate or romanize.
 - **SponsorBlock** (`sponsor.ajay.app`), while **Skip non-music parts** is on: receives the first four characters of a hash of the video's ID. It never sees which video is playing.
 
+- **GitHub** (`api.github.com`), while **Check for updates** is on: is asked once a day for the newest version's number. Nothing about you is sent.
+
+## Crash reports
+
+If Tunr crashes, it saves the technical details, its version, your Android version and your phone's model on the phone. Web and email addresses are taken out. Nothing is sent. **Settings › Report a problem** shows you the text, and you choose whether to post it as a public issue on GitHub or delete it.
+
+## Android Auto and other apps
+
+A connected car, a watch and Google's assistant can read your lists through Tunr to show and play them. Other apps only see what's playing, as with any music player.
+
 ## What stays on your phone
 
-Your sign-in, queue, listening and search history, settings, downloads and the cache are kept in the app's private storage, which other apps can't read. The sign-in isn't separately encrypted yet. Android's backup is off for Tunr, so none of it is copied to the cloud. You can clear the history and the cache in the app. Uninstalling Tunr removes everything.
+Your sign-in, queue, listening and search history, settings, downloads and the cache are kept in the app's private storage, which other apps can't read. The sign-in is also encrypted with a key kept in Android's keystore. Android's backup is off for Tunr, so none of it is copied to the cloud. You can clear the history and the cache in the app. Uninstalling Tunr removes everything.
 
 ## Permissions
 

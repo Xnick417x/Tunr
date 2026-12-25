@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">社区播放列表</string>
     <string name="nav_did_you_mean">你是不是要找 %1$s？</string>
     <string name="nav_empty">这里还没有任何内容</string>
+    <string name="nav_episodes">情节</string>
     <string name="nav_explore">探索</string>
     <string name="nav_featured_on">精选于</string>
     <string name="nav_history">播放记录</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">没有结果</string>
     <string name="nav_offline">你已离线</string>
     <string name="nav_playlists">播放列表</string>
+    <string name="nav_podcasts">播客</string>
     <string name="nav_refresh">刷新</string>
     <string name="nav_remove_recent_search">从最近的搜索中删除</string>
     <string name="nav_search_music">搜索歌曲、专辑或歌手</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">热门歌曲</string>
     <string name="nav_videos">视频</string>
     <string name="player_copy_lyrics">复制歌词</string>
+    <string name="player_exit_full_screen">退出全屏</string>
+    <string name="player_full_screen">全屏</string>
     <string name="player_go_to_album">前往相册</string>
     <string name="player_go_to_artist">前往艺术家</string>
     <string name="player_lyrics_copied">已复制歌词</string>
@@ -43,6 +47,7 @@
     <string name="player_more">更多</string>
     <string name="player_no_lyrics">这首歌没有歌词</string>
     <string name="player_no_related">此歌曲没有相关推荐</string>
+    <string name="player_nothing_playing">没有播放</string>
     <string name="player_play_next">播放下一个</string>
     <string name="player_related">相关推荐</string>
     <string name="player_repeat_all">重复所有</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">对于 YouTube Premium 帐户，速度为 256 kbps，而不是 128 kbps。从下一首歌曲开始应用。</string>
     <string name="settings_lyrics">歌词</string>
     <string name="settings_lyrics_and_now_playing">歌词并正在播放</string>
+    <string name="settings_open_in_browser">在浏览器中打开</string>
     <string name="settings_playback">播放</string>
     <string name="settings_playback_speed">速度与效果</string>
+    <string name="settings_show_podcasts">显示播客</string>
+    <string name="settings_show_podcasts_desc">播客节目和剧集：首页、搜索结果以及您保存在媒体库中的播客过滤器。</string>
     <string name="settings_skip_non_music_parts">跳过非音乐部分</string>
     <string name="settings_skip_non_music_parts_desc">跳过音乐视频中的谈话、短剧和赞助商中断，如 SponsorBlock 社区所标记。专辑里的歌曲都没有。</string>
     <string name="settings_sound">声音</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">分享</string>
     <string name="ui_shuffle">随机播放</string>
     <string name="ui_shuffle_play">随机播放</string>
+    <string name="ui_song">歌</string>
     <string name="ui_song_info">歌曲信息</string>
     <string name="ui_song_options">歌曲选项</string>
     <string name="ui_sort">排序</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">再试一次</string>
     <string name="ui_unlike">删除喜欢</string>
     <string name="ui_up_next">接下来</string>
+    <string name="ui_video">视频</string>
+    <string name="window_update_available">可用更新</string>
 </resources>

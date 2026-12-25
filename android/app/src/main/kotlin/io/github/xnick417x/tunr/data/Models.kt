@@ -36,6 +36,9 @@ data class Track(
     @SerialName("stands_for") val standsFor: String? = null,
 ) {
     val artist get() = artists.joinToString(", ") { it.name }
+    // An episode's show stands where a song's artist does.
+    val episode get() = artists.any { it.id?.startsWith("MPSP") == true }
+    val moves get() = video || musicVideo
     val url get() = "https://music.youtube.com/watch?v=$id"
 }
 
@@ -77,11 +80,14 @@ object TargetSerializer : KSerializer<Target> {
 @Serializable
 data class Card(
     val title: String,
-    val subtitle: String = "",
+    @SerialName("subtitle") val about: String = "",
     val thumbs: List<Thumb> = emptyList(),
     val target: Target,
     val round: Boolean = false,
-)
+) {
+    // The engine calls a podcast's show a playlist too.
+    val subtitle get() = if ((target as? Target.Playlist)?.id?.startsWith("MPSP") == true) about.removePrefix("Playlist").removePrefix(" • ") else about
+}
 
 @Serializable
 data class Songs(val tracks: List<Track>, val rows: Int = 4)

@@ -10,6 +10,7 @@
     <string name="nav_community_playlists">समुदाय की प्लेलिस्ट</string>
     <string name="nav_did_you_mean">क्या आपका मतलब %1$s था?</string>
     <string name="nav_empty">यहां अभी कुछ भी नहीं है</string>
+    <string name="nav_episodes">एपिसोड्स</string>
     <string name="nav_explore">एक्सप्लोर करें</string>
     <string name="nav_featured_on">पर विशेष रुप से प्रदर्शित</string>
     <string name="nav_history">इतिहास</string>
@@ -22,6 +23,7 @@
     <string name="nav_no_results">कोई परिणाम नहीं</string>
     <string name="nav_offline">आप ऑफ़लाइन हैं</string>
     <string name="nav_playlists">प्लेलिस्ट</string>
+    <string name="nav_podcasts">पॉडकास्ट</string>
     <string name="nav_refresh">ताज़ा करें</string>
     <string name="nav_remove_recent_search">हाल की खोजों से हटाएँ</string>
     <string name="nav_search_music">गाने, एल्बम या कलाकार खोजें</string>
@@ -33,6 +35,8 @@
     <string name="nav_top_songs">शीर्ष गीत</string>
     <string name="nav_videos">वीडियो</string>
     <string name="player_copy_lyrics">गीत कॉपी करें</string>
+    <string name="player_exit_full_screen">पूर्ण स्क्रीन से बाहर निकलें</string>
+    <string name="player_full_screen">पूर्ण स्क्रीन</string>
     <string name="player_go_to_album">एल्बम पर जाएँ</string>
     <string name="player_go_to_artist">कलाकार के पास जाएँ</string>
     <string name="player_lyrics_copied">गीत कॉपी किए गए</string>
@@ -43,6 +47,7 @@
     <string name="player_more">और अधिक</string>
     <string name="player_no_lyrics">इस गीत के लिए कोई गीत नहीं है</string>
     <string name="player_no_related">इस गाने से संबंधित कुछ नहीं है</string>
+    <string name="player_nothing_playing">कुछ भी नहीं चल रहा है</string>
     <string name="player_play_next">अगला खेलें</string>
     <string name="player_related">संबंधित</string>
     <string name="player_repeat_all">सभी को दोहराएं</string>
@@ -88,8 +93,11 @@
     <string name="settings_high_quality_audio_desc">YouTube प्रीमियम वाले खातों के लिए 128 केबीपीएस के बजाय 256 केबीपीएस। अगले गीत से लागू होता है.</string>
     <string name="settings_lyrics">गाने के बोल</string>
     <string name="settings_lyrics_and_now_playing">गीत और अब चल रहा है</string>
+    <string name="settings_open_in_browser">ब्राउज़र में खोलें</string>
     <string name="settings_playback">प्लेबैक</string>
     <string name="settings_playback_speed">गति और प्रभाव</string>
+    <string name="settings_show_podcasts">पॉडकास्ट दिखाएं</string>
+    <string name="settings_show_podcasts_desc">पॉडकास्ट शो और एपिसोड: होम पर एक पॉडकास्ट फ़िल्टर, खोज परिणामों में, और जिन्हें आपने अपनी लाइब्रेरी में सहेजा है।</string>
     <string name="settings_skip_non_music_parts">गैर-संगीत भागों को छोड़ें</string>
     <string name="settings_skip_non_music_parts_desc">SponsorBlock समुदाय द्वारा चिह्नित, संगीत वीडियो में बातचीत, प्रहसन और प्रायोजक ब्रेक पर ध्यान दें। एल्बम गानों में कोई नहीं है.</string>
     <string name="settings_sound">ध्वनि</string>
@@ -141,6 +149,7 @@
     <string name="ui_share">साझा करें</string>
     <string name="ui_shuffle">फेरबदल</string>
     <string name="ui_shuffle_play">शफ़ल प्ले</string>
+    <string name="ui_song">गाना</string>
     <string name="ui_song_info">गाने की जानकारी</string>
     <string name="ui_song_options">गाने के विकल्प</string>
     <string name="ui_sort">क्रमबद्ध करें</string>
@@ -150,4 +159,6 @@
     <string name="ui_try_again">पुनः प्रयास करें</string>
     <string name="ui_unlike">लाइक हटाएं</string>
     <string name="ui_up_next">आगे</string>
+    <string name="ui_video">वीडियो</string>
+    <string name="window_update_available">अपडेट उपलब्ध है</string>
 </resources>
