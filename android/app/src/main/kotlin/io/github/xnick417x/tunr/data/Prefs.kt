@@ -33,6 +33,7 @@ object Prefs {
     var loudness by pref(Loudness.Normal.name)
     var speed by pref(1f)
     var pitch by pref(0f)
+    var bass by pref(0)
     var repeat by pref(0)
     var shuffle by pref(false)
     var stopWithApp by pref(false)

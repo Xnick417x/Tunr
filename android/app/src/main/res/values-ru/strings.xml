@@ -25,7 +25,7 @@
     <string name="delete_playlist">Удалить «%1$s»? Это нельзя отменить.</string>
     <string name="description">Описание</string>
     <string name="pitch">Высота тона</string>
-    <string name="speed_desc">Слушайте треки быстрее, медленнее или в другой тональности</string>
+    <string name="speed_desc">Слушайте треки быстрее, медленнее, в другой тональности или с усиленными басами</string>
     <string name="skip_silence">Пропускать тишину</string>
     <string name="skip_silence_desc">Пропускает тихие места в треках</string>
     <string name="volume_leveling">Выравнивание громкости</string>

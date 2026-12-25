@@ -25,7 +25,7 @@
     <string name="delete_playlist">%1$s을(를) 삭제할까요? 되돌릴 수 없습니다.</string>
     <string name="description">설명</string>
     <string name="pitch">음높이</string>
-    <string name="speed_desc">노래를 더 빠르게, 느리게 또는 다른 키로 재생합니다</string>
+    <string name="speed_desc">노래를 더 빠르게, 느리게, 다른 키로 또는 저음을 키워 재생합니다</string>
     <string name="skip_silence">무음 건너뛰기</string>
     <string name="skip_silence_desc">노래의 조용한 부분을 건너뜁니다</string>
     <string name="volume_leveling">음량 맞추기</string>

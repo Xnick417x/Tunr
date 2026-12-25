@@ -25,7 +25,7 @@
     <string name="delete_playlist">Ștergi %1$s? Acțiunea nu poate fi anulată.</string>
     <string name="description">Descriere</string>
     <string name="pitch">Tonalitate</string>
-    <string name="speed_desc">Redă melodiile mai repede, mai încet sau în altă tonalitate</string>
+    <string name="speed_desc">Redă melodiile mai repede, mai încet, în altă tonalitate sau cu mai mult bas</string>
     <string name="skip_silence">Sari peste liniște</string>
     <string name="skip_silence_desc">Sare peste porțiunile fără sunet din melodii</string>
     <string name="volume_leveling">Nivelarea volumului</string>

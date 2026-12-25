@@ -25,7 +25,7 @@
     <string name="delete_playlist">Usunąć: %1$s? Tego nie można cofnąć.</string>
     <string name="description">Opis</string>
     <string name="pitch">Wysokość dźwięku</string>
-    <string name="speed_desc">Odtwarzaj utwory szybciej, wolniej lub w innej tonacji</string>
+    <string name="speed_desc">Odtwarzaj utwory szybciej, wolniej, w innej tonacji lub z mocniejszym basem</string>
     <string name="skip_silence">Pomijaj ciszę</string>
     <string name="skip_silence_desc">Przeskakuj ciche fragmenty utworów</string>
     <string name="volume_leveling">Wyrównywanie głośności</string>

@@ -25,7 +25,7 @@
     <string name="delete_playlist">%1$s silinsin mi? Bu işlem geri alınamaz.</string>
     <string name="description">Açıklama</string>
     <string name="pitch">Perde</string>
-    <string name="speed_desc">Şarkıları daha hızlı, daha yavaş veya başka bir tonda çal</string>
+    <string name="speed_desc">Şarkıları daha hızlı, daha yavaş, başka bir tonda veya daha fazla basla çal</string>
     <string name="skip_silence">Sessizliği atla</string>
     <string name="skip_silence_desc">Şarkılardaki sessiz bölümleri atlar</string>
     <string name="volume_leveling">Ses dengeleme</string>

@@ -8,11 +8,17 @@ import io.github.xnick417x.tunr.data.at
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.play.BANDS
+import io.github.xnick417x.tunr.play.Bass
 import io.github.xnick417x.tunr.play.EqMath
 import io.github.xnick417x.tunr.play.Fetch
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.ui.Theme
 import androidx.compose.ui.graphics.luminance
+import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessor
+import io.github.xnick417x.tunr.play.SoundProcessor
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -30,6 +36,73 @@ class CoreTest {
             val room = EqMath.headroom(coefs, rate)
             for (f in 20..20_000 step 50) assertTrue(EqMath.curve(coefs, f.toDouble(), rate) + room <= 0.05)
         }
+    }
+
+    private fun tone(hz: Double, loud: Double, n: Int) = loud * kotlin.math.sin(2 * Math.PI * hz * n / 48_000)
+
+    @Test
+    fun `bass boost lifts the lows only`() {
+        fun lift(hz: Double): Double {
+            val bass = Bass(48_000.0, 2, 100)
+            val top = (0 until 48_000).maxOf { n -> DoubleArray(2) { tone(hz, 0.2, n) }.also(bass::process).let { f -> if (n > 24_000) kotlin.math.abs(f[0]) else 0.0 } }
+            return 20 * kotlin.math.log10(top / 0.2)
+        }
+        assertEquals(10.0, lift(20.0), 0.3)
+        assertEquals(5.0, lift(100.0), 0.3)
+        assertEquals(0.0, lift(2_000.0), 0.1)
+    }
+
+    // The sound as the phone gets it: 16-bit stereo through the player's own processor.
+    private fun played(hz: Double, bass: Int): Double {
+        val sound = SoundProcessor()
+        sound.configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
+        sound.flush(AudioProcessor.StreamMetadata.DEFAULT)
+        sound.set(0f, null, bass)
+        var power = 0.0
+        for (part in 0 until 50) {
+            val given = ByteBuffer.allocateDirect(960 * 4).order(ByteOrder.nativeOrder())
+            for (n in 0 until 960) repeat(2) { given.putShort((tone(hz, 0.2, part * 960 + n) * 32767).toInt().toShort()) }
+            given.flip()
+            sound.queueInput(given)
+            val got = sound.output
+            while (got.hasRemaining()) (got.short / 32768.0).let { if (part >= 25) power += it * it }
+        }
+        return 10 * kotlin.math.log10(power)
+    }
+
+    @Test
+    fun `bass boost is heard in what the player puts out`() {
+        assertEquals(9.0, played(50.0, 100) - played(50.0, 0), 1.0)
+        assertEquals(0.0, played(1_000.0, 100) - played(1_000.0, 0), 0.1)
+        println("lift at 40, 60, 100, 200, 1000 Hz: " + listOf(40.0, 60.0, 100.0, 200.0, 1000.0).map { "%.1f".format(played(it, 100) - played(it, 0)) })
+    }
+
+    @Test
+    fun `bass boost keeps loud songs clean`() {
+        val bass = Bass(48_000.0, 1, 100)
+        val out = DoubleArray(96_000) { n -> doubleArrayOf(tone(50.0, 0.9, n)).also(bass::process)[0] }.copyOfRange(48_000, 96_000)
+        assertTrue(out.all { kotlin.math.abs(it) <= 0.9001 })
+        // How much of the second to tenth overtone there is, against the tone itself.
+        fun part(hz: Double) = kotlin.math.hypot(out.indices.sumOf { out[it] * kotlin.math.sin(2 * Math.PI * hz * it / 48_000) }, out.indices.sumOf { out[it] * kotlin.math.cos(2 * Math.PI * hz * it / 48_000) })
+        val dirt = kotlin.math.sqrt((2..10).sumOf { part(50.0 * it).let { p -> p * p } }) / part(50.0)
+        assertTrue("$dirt", dirt < 0.03)
+    }
+
+    @Test
+    fun `bass boost glides, and leaves no trace once off`() {
+        val bass = Bass(48_000.0, 1, 0)
+        assertFalse(bass.on)
+        var last = 0.0
+        for (n in 0 until 144_000) {
+            if (n == 0) bass.set(100)
+            if (n == 48_000) bass.set(0)
+            val f = doubleArrayOf(tone(50.0, 0.25, n))
+            if (bass.on) bass.process(f)
+            assertTrue("a click at $n", kotlin.math.abs(f[0] - last) < 0.006)
+            last = f[0]
+        }
+        assertFalse(bass.on)
+        assertEquals(tone(50.0, 0.25, 143_999), last, 0.0)
     }
 
     @Test

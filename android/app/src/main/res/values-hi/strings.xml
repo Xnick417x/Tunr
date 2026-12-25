@@ -25,7 +25,7 @@
     <string name="delete_playlist">%1$s मिटाएं? इसे वापस नहीं लाया जा सकता।</string>
     <string name="description">विवरण</string>
     <string name="pitch">सुर</string>
-    <string name="speed_desc">गाने तेज़, धीमे या किसी और सुर में चलाएं</string>
+    <string name="speed_desc">गाने तेज़, धीमे, किसी और सुर में या ज़्यादा बास के साथ चलाएं</string>
     <string name="skip_silence">खामोशी छोड़ें</string>
     <string name="skip_silence_desc">गानों के शांत हिस्से छोड़ देता है</string>
     <string name="volume_leveling">आवाज़ बराबर रखें</string>

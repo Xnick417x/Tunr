@@ -25,7 +25,7 @@
     <string name="delete_playlist">هل تريد حذف %1$s؟ لا يمكن التراجع عن ذلك.</string>
     <string name="description">الوصف</string>
     <string name="pitch">طبقة الصوت</string>
-    <string name="speed_desc">شغّل الأغاني أسرع أو أبطأ أو بطبقة مختلفة</string>
+    <string name="speed_desc">شغّل الأغاني أسرع أو أبطأ أو بطبقة مختلفة أو بجهير أقوى</string>
     <string name="skip_silence">تخطي الصمت</string>
     <string name="skip_silence_desc">يتجاوز المقاطع الصامتة في الأغاني</string>
     <string name="volume_leveling">موازنة الصوت</string>

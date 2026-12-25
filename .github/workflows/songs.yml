@@ -1,0 +1,23 @@
+name: Song alert
+
+# GitHub doesn't notify the owner about an issue opened in their own name, which is how the phone's daily check does it.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  tell:
+    name: Tell the owner
+    if: github.event.issue.user.login == github.repository_owner && contains(github.event.issue.labels.*.name, 'songs')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - run: gh issue comment "$ISSUE" --body "@$OWNER the daily check on your phone says songs may not play in Tunr."

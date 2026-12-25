@@ -131,6 +131,41 @@ jobs:
             adb push android/engine/desktop-only-tests.txt /data/local/tmp/skip.txt
             adb shell "cd /data/local/tmp && chmod 755 engine-tests && TMPDIR=/data/local/tmp HOME=/data/local/tmp ./engine-tests --exact \$(sed 's/^/--skip /' skip.txt)"
 
+  # YouTube refuses songs to GitHub's servers, so a phone at home runs this once a day.
+  phone-check:
+    name: Song check for a phone
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android/engine
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android/engine
+      - name: Build
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libclang-dev
+          cargo install cargo-ndk --version 4.1.2 --locked
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          fi
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK"
+          cargo ndk -t arm64-v8a -P 31 test --no-run --locked --lib
+          found=$(find target/aarch64-linux-android -type f -executable -name 'tunr_android*' ! -name '*.*' | head -1)
+          [ -n "$found" ] || { echo "::error::No test program was built"; exit 1; }
+          "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip -o song-check "$found"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: song-check-${{ github.sha }}
+          path: android/engine/song-check
+          retention-days: 30
+
   app:
     name: App lint and tests
     runs-on: ubuntu-24.04

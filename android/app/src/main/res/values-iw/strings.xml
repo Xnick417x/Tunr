@@ -25,7 +25,7 @@
     <string name="delete_playlist">למחוק את %1$s? אי אפשר לבטל את הפעולה.</string>
     <string name="description">תיאור</string>
     <string name="pitch">גובה צליל</string>
-    <string name="speed_desc">ניגון שירים מהר יותר, לאט יותר או בסולם אחר</string>
+    <string name="speed_desc">ניגון שירים מהר יותר, לאט יותר, בסולם אחר או עם יותר בס</string>
     <string name="skip_silence">דילוג על שקט</string>
     <string name="skip_silence_desc">מדלג על קטעים שקטים בשירים</string>
     <string name="volume_leveling">איזון עוצמה</string>

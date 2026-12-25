@@ -25,7 +25,7 @@
     <string name="delete_playlist">Eliminare %1$s? L\'azione non può essere annullata.</string>
     <string name="description">Descrizione</string>
     <string name="pitch">Tonalità</string>
-    <string name="speed_desc">Riproduci i brani più veloci, più lenti o in un\'altra tonalità</string>
+    <string name="speed_desc">Riproduci i brani più veloci, più lenti, in un\'altra tonalità o con più bassi</string>
     <string name="skip_silence">Salta i silenzi</string>
     <string name="skip_silence_desc">Salta i tratti silenziosi dei brani</string>
     <string name="volume_leveling">Livella il volume</string>
