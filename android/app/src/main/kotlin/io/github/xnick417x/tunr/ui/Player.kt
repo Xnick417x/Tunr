@@ -352,7 +352,7 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
         val accent = LocalAccent.current
         val shuffle = Prefs.shuffle
         val repeat = Prefs.repeat
-        if (t.episode) Hop(Glyph.RotateCcw, "10", stringResource(R.string.back_10)) { Playback.skip(-10_000) }
+        if (t.episode) Hop("10", stringResource(R.string.back_10)) { Playback.skip(-10_000) }
         else IconButton(Glyph.Shuffle, stringResource(if (shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (shuffle) accent else Ink.text) { Playback.toggleShuffle() }
         IconButton(Glyph.SkipBack, stringResource(R.string.ui_previous), size = 56.dp, icon = 28.dp) { Playback.previous() }
         PlayButton(if (compact) 56.dp else 70.dp)
@@ -362,14 +362,15 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
             Player.REPEAT_MODE_ALL -> R.string.player_repeat_all
             else -> R.string.player_repeat_off
         }
-        if (t.episode) Hop(Glyph.RotateCw, "30", stringResource(R.string.ahead_30)) { Playback.skip(30_000) }
+        if (t.episode) Hop("30", stringResource(R.string.ahead_30), ahead = true) { Playback.skip(30_000) }
         else IconButton(if (repeat == Player.REPEAT_MODE_ONE) Glyph.Repeat1 else Glyph.Repeat, stringResource(name), color = if (repeat != Player.REPEAT_MODE_OFF) accent else Ink.text) { Playback.cycleRepeat() }
     }
 }
 
+// The icon font only has the arrow that turns back, so the other one is its mirror image.
 @Composable
-private fun Hop(glyph: String, secs: String, label: String, onTap: () -> Unit) = Box(contentAlignment = Alignment.Center) {
-    IconButton(glyph, label, icon = 28.dp, onTap = onTap)
+private fun Hop(secs: String, label: String, ahead: Boolean = false, onTap: () -> Unit) = Box(contentAlignment = Alignment.Center) {
+    IconButton(Glyph.RotateCcw, label, Modifier.graphicsLayer { scaleX = if (ahead) -1f else 1f }, icon = 28.dp, onTap = onTap)
     T(secs, Modifier.clearAndSetSemantics {}, size = 8.5.sp, weight = FontWeight.Bold)
 }
 

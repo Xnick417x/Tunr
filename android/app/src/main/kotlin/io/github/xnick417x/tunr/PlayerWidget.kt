@@ -88,7 +88,9 @@ class PlayerWidget : AppWidgetProvider() {
             val n = now()
             val art = n.track?.let { pictures(context, it) }
             fun made(layout: Int) = RemoteViews(context.packageName, layout).apply { fill(context, n, art) }
-            manager.updateAppWidget(me, RemoteViews(mapOf(SizeF(120f, 40f) to made(R.layout.widget_small), SizeF(220f, 110f) to made(R.layout.widget_large))))
+            // The narrowest has no room for words next to the buttons.
+            val narrow = made(R.layout.widget_small).apply { for (id in listOf(R.id.title, R.id.artist)) setViewVisibility(id, View.GONE) }
+            manager.updateAppWidget(me, RemoteViews(mapOf(SizeF(120f, 40f) to narrow, SizeF(230f, 40f) to made(R.layout.widget_small), SizeF(220f, 110f) to made(R.layout.widget_large))))
         }
 
         private suspend fun pictures(context: Context, t: Track): Pair<Bitmap?, Bitmap> {
