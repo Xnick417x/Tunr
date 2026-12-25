@@ -628,6 +628,9 @@ pub struct App {
     /// Asked to play (shuffled?) before its songs are here: a playlist's first page, or
     /// an album's or artist's songs (`Req::PlayCollection`).
     play_pending: Option<(Target, bool)>,
+    /// The playlist asked to play didn't load. The error that follows shows, though a
+    /// playlist's load is otherwise only something to show (`Req::browses`).
+    play_failed: bool,
     /// Albums and playlists asked to go next (`true`) or into the queue before their songs
     /// are here (`Req::PlayCollection`), in the order asked.
     queue_pending: Vec<(Target, bool)>,
@@ -1543,6 +1546,7 @@ impl App {
             queue_list: None,
             played_title: None,
             play_pending: None,
+            play_failed: false,
             queue_pending: Vec::new(),
             link_pending: None,
             link_asks: 0,
@@ -2687,7 +2691,7 @@ impl eframe::App for App {
         let now = ctx.input(|i| i.time);
         let wall = clock();
         let focused = ctx.input(|i| i.focused);
-        let pointer_over = ctx.input(|i| i.pointer.hover_pos()).is_some();
+        let pointer_over = self.mini.clicks_activate() && ctx.input(|i| i.pointer.hover_pos()).is_some();
         let lost_focus = self.was_focused && !focused;
         let refocused = window_refocused(&mut self.was_focused, focused);
         let hidden = self.in_tray || ctx.input(|i| i.viewport().minimized == Some(true));
@@ -3424,6 +3428,7 @@ impl eframe::App for App {
         self.zoom = ctx.zoom_factor();
         dev::dev_script(ctx, raw);
         if self.focus_mini_active
+            && self.mini.clicks_activate()
             && raw.events.iter().any(|e| matches!(e, egui::Event::PointerButton { pressed: true, .. }))
         {
             self.focus_mini_interacted = true;
@@ -4174,9 +4179,17 @@ fn offline_text(on_downloads: bool) -> &'static str {
     }
 }
 
+/// The toast for a request that couldn't reach YouTube Music, if it needs one. `browsing`:
+/// it only loaded a page or list to show. Downloads shows none of those, so a load for
+/// elsewhere (Home at launch, a page left meanwhile) says nothing over the songs that play.
+fn offline_toast(on_downloads: bool, browsing: bool) -> Option<&'static str> {
+    (!(on_downloads && browsing)).then(|| offline_text(on_downloads))
+}
+
 /// `msg` without the request URLs reqwest's errors name ("… for url (https://…)"), which
-/// tell a listener nothing and run a toast across the window (#361). The log keeps them.
-fn without_urls(mut msg: String) -> String {
+/// tell a listener nothing and run a toast across the window (#361), and name the song a
+/// lyrics search was for, which the log leaves out too (`main.rs`).
+pub fn without_urls(mut msg: String) -> String {
     const AT: &str = " for url (";
     while let Some(start) = msg.find(AT) {
         // Up to the bracket that closes it.
@@ -4221,6 +4234,18 @@ mod artist_column_tests {
 
 #[cfg(test)]
 mod toast_tests {
+    #[test]
+    fn downloads_is_quiet_about_pages_that_could_not_load() {
+        use super::offline_toast;
+        // Home or the library, loading behind Downloads: nothing on it waits for them.
+        assert_eq!(offline_toast(true, true), None);
+        // Something done from there (a like, a save) still says it didn't work.
+        assert!(offline_toast(true, false).is_some());
+        // Anywhere else, both say so.
+        assert!(offline_toast(false, true).is_some());
+        assert!(offline_toast(false, false).is_some());
+    }
+
     #[test]
     fn toasts_leave_request_urls_out() {
         let msg = "Home failed: error sending request for url (https://music.youtube.com/youtubei/v1/browse?prettyPrint=false)";

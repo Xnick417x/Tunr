@@ -278,6 +278,13 @@ impl Req {
         }
     }
 
+    /// Whether it only loads a page or list to show, rather than doing something the
+    /// listener asked for. Some are asked for without a visit: Home and the library at
+    /// launch, the playlists kept downloaded.
+    fn browses(&self) -> bool {
+        matches!(self, Req::Home(..) | Req::MoreQuickPicks(_) | Req::Explore(..) | Req::Mood(_) | Req::Search(_) | Req::SearchIn { .. } | Req::SearchMore { .. } | Req::Album { .. } | Req::Artist(_) | Req::Playlist { .. } | Req::Library | Req::History | Req::ListenAgain(..) | Req::ListenAgainMore(_) | Req::Uploads)
+    }
+
     /// Background requests fail quietly (logged, no toast).
     fn quiet(&self) -> bool {
         matches!(self, Req::Suggest { .. } | Req::Suggestions { .. } | Req::Account | Req::Channels | Req::ServerQueue | Req::SongRating { .. } | Req::Art { .. } | Req::Radio { smart: true, .. } | Req::Prefetch { .. } | Req::StageNext { .. } | Req::GaplessStarted { .. } | Req::HomeMore(..) | Req::Lyrics { .. } | Req::Segments { .. } | Req::Heatmap { .. } | Req::HookPreview { .. } | Req::ArtistPicture { .. } | Req::MusicVideo(_) | Req::LyricsExtras { .. } | Req::Comments { .. } | Req::CommentsPage { .. } | Req::CommentAction { .. } | Req::Related { .. } | Req::Reachable | Req::KeptListed { .. } | Req::SongAlbum(_))
@@ -779,8 +786,9 @@ pub enum Resp {
     SpeedDialChanged { pinned: bool },
     Error(String),
     /// A request failed because YouTube Music can't be reached at all (no connection):
-    /// one plain message for all of them, not each one's error (#353).
-    Offline,
+    /// one plain message for all of them, not each one's error (#353). `browsing`: it only
+    /// loaded something to show (`Req::browses`).
+    Offline { browsing: bool },
     /// A page's load (`Backend::request_load`) answered `Error` or `Offline`: that answer,
     /// with the load it was for, so a late one ends only its own page's wait.
     LoadFailed { load: u64, failed: Box<Resp> },
@@ -1732,7 +1740,7 @@ impl Backend {
                 let _ = this.tx.send(Resp::ended(id, load));
             }
             let resp = match (load, resp) {
-                (Some(load), Some(failed @ (Resp::Error(_) | Resp::Offline))) => Some(Resp::LoadFailed { load, failed: Box::new(failed) }),
+                (Some(load), Some(failed @ (Resp::Error(_) | Resp::Offline { .. }))) => Some(Resp::LoadFailed { load, failed: Box::new(failed) }),
                 (_, resp) => resp,
             };
             // Asked as another sign-in or channel than the one now used: it isn't this one's.
@@ -1860,7 +1868,7 @@ impl Backend {
         let api = &*self.api;
         // Personalised pages ask as the account when signed in, like music.youtube.com.
         let me = self.is_logged_in();
-        let (what, quiet) = (req.name(), req.quiet());
+        let (what, quiet, browsing) = (req.name(), req.quiet(), req.browses());
         let res: anyhow::Result<Option<Resp>> = async {
             Ok(Some(match req {
                 Req::Home(params, videos) => Resp::Home(ytm::home(api, params.as_deref(), me, videos).await?),
@@ -2504,7 +2512,7 @@ impl Backend {
         res.unwrap_or_else(|e| {
             log::warn!("{what} failed: {e:#}");
             match unreachable(&e) {
-                true => (!quiet).then_some(Resp::Offline),
+                true => (!quiet).then_some(Resp::Offline { browsing }),
                 false => (!quiet).then(|| Resp::Error(crate::tr!("backend-error", operation = what, error = e.to_string()))),
             }
         })
@@ -2989,7 +2997,7 @@ impl Backend {
             bare_song: &bare_song,
             main_artist: &main_artist,
         };
-        let mut set = self.lyrics.fetch(&query, ytm::lyrics(&self.api, &t.id)).await.unwrap_or_else(|e| {
+        let mut set = self.lyrics.fetch(&query, ytm::lyrics(&self.api, &t.id, query.duration.unwrap_or(0) as i32 * 1000)).await.unwrap_or_else(|e| {
             log::warn!("lyrics failed: {e:#}");
             LyricsSet { incomplete: true, ..Default::default() }
         });
@@ -3514,8 +3522,8 @@ impl Backend {
             cell.get_or_try_init(|| async {
                 let found = this.look_up_song(&video, premium, clean).await?;
                 match &found {
-                    Some(s) => log::info!("song version of {} \"{}\": {} \"{}\"", video.id, video.title, s.id, s.title),
-                    None => log::info!("song version of {} \"{}\": none found", video.id, video.title),
+                    Some(s) => log::info!("song version of {}: {}", video.id, s.id),
+                    None => log::info!("song version of {}: none found", video.id),
                 }
                 anyhow::Ok(found)
             })
@@ -3555,8 +3563,8 @@ impl Backend {
         }
         let found = ytm::searched_video(&self.api, song).await?;
         match &found {
-            Some(v) => log::info!("music video of {} \"{}\": {} \"{}\"", song.id, song.title, v.id, v.title),
-            None => log::info!("music video of {} \"{}\": none found", song.id, song.title),
+            Some(v) => log::info!("music video of {}: {}", song.id, v.id),
+            None => log::info!("music video of {}: none found", song.id),
         }
         Ok(found.map(|video| ytm::MusicVideo { video, offset_ms: 0 }))
     }
@@ -3885,10 +3893,13 @@ impl Backend {
 
     /// A song as its download keeps it, and its cover to go in the file.
     async fn as_saved(&self, t: &Track) -> (Track, Option<Vec<u8>>) {
-        let cover = match model::pick(&t.thumbs, 120).map(|u| sized(u, 1200)) {
-            Some(url) => async { self.http().get(url).send().await?.error_for_status()?.bytes().await }.await.ok().map(|b| b.to_vec()),
-            None => None,
-        };
+        let mut cover = None;
+        for url in cover_urls(&t.thumbs) {
+            cover = async { self.http().get(url).send().await?.error_for_status()?.bytes().await }.await.ok().map(|b| b.to_vec());
+            if cover.is_some() {
+                break;
+            }
+        }
         let mut t = t.clone();
         // Not every list gives a song's plays (album pages often don't): keep them with the download.
         if t.plays.is_none() {
@@ -6497,6 +6508,13 @@ pub fn art_url(t: &Track) -> Option<String> {
     model::pick(&t.thumbs, 120).map(|u| sized(u, 544))
 }
 
+/// Where a download's cover can come from, best first: a video's largest thumbnail, which
+/// not every video has, then the largest one listed.
+fn cover_urls(thumbs: &[model::Thumb]) -> Vec<String> {
+    let Some(listed) = model::pick(thumbs, 1200) else { return Vec::new() };
+    model::ytimg_max(listed).into_iter().chain([sized(listed, 1200)]).collect()
+}
+
 /// A downloaded song's saved lyrics are as good as a fresh look's: saved within the time
 /// the lyrics cache believes an answer, every Unison source with its credit, and NetEase's
 /// in while that source is on (it may just have been switched on). Lyrics saved while a
@@ -6639,6 +6657,21 @@ mod lyrics_edit_tests {
 }
 
 #[cfg(test)]
+mod browses_tests {
+    use super::Req;
+
+    #[test]
+    fn only_loading_something_to_show_is_browsing() {
+        assert!(Req::Home(None, false).browses());
+        assert!(Req::Library.browses());
+        // A playlist kept downloaded, at launch.
+        assert!(Req::Playlist { id: "PL1".into(), load: 1, stream: true }.browses());
+        assert!(!Req::Like { video_id: "a".into(), like: true }.browses());
+        assert!(!Req::DeletePlaylist("PL1".into()).browses());
+    }
+}
+
+#[cfg(test)]
 mod unreachable_tests {
     use anyhow::Context;
 
@@ -6678,6 +6711,30 @@ Content-Length: 0
             let refused = http.get("https://music.youtube.com/").send().await.unwrap_err();
             assert!(!super::unreachable(&anyhow::Error::new(refused)), "{answer}");
         }
+    }
+}
+
+#[cfg(test)]
+mod cover_urls_tests {
+    use super::cover_urls;
+    use crate::model::Thumb;
+
+    fn thumb(url: &str, width: u32, height: u32) -> Thumb {
+        Thumb { url: url.into(), width, height }
+    }
+
+    #[test]
+    fn a_videos_cover_is_its_largest_thumbnail() {
+        let listed = [thumb("https://i.ytimg.com/vi/abc/sddefault.jpg?s=1", 400, 225), thumb("https://i.ytimg.com/vi/abc/hq720.jpg?s=2", 800, 450)];
+        // The largest listed is there for a video without a maxresdefault.
+        assert_eq!(cover_urls(&listed), ["https://i.ytimg.com/vi/abc/maxresdefault.jpg", "https://i.ytimg.com/vi/abc/hq720.jpg?s=2"]);
+    }
+
+    #[test]
+    fn a_songs_cover_is_its_album_art_at_1200() {
+        let listed = [thumb("https://lh3.googleusercontent.com/x=w60-h60-l90-rj", 60, 60), thumb("https://lh3.googleusercontent.com/x=w120-h120-l90-rj", 120, 120)];
+        assert_eq!(cover_urls(&listed), ["https://lh3.googleusercontent.com/x=w1200-h1200-l90-rj"]);
+        assert!(cover_urls(&[]).is_empty());
     }
 }
 
