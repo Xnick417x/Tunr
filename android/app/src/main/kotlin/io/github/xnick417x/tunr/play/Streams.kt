@@ -53,11 +53,13 @@ object Streams {
     @Volatile var segmentsOnly = false
 
     suspend fun resolve(id: String, download: Boolean, high: Boolean): Stream {
-        val s = ask(id, download, high)
+        return ask(id, download, high).also { held(it) }
+    }
+
+    suspend fun held(s: Stream) {
         // YouTube holds some songs back as long as the ads its TV app would play first.
         val until = SystemClock.elapsedRealtime() + s.waitMs
         while (SystemClock.elapsedRealtime() < until && !withContext(Dispatchers.IO) { Fetch.opens(s) }) delay(500)
-        return s
     }
 
     private suspend fun ask(id: String, download: Boolean, high: Boolean): Stream {

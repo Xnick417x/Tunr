@@ -107,7 +107,7 @@ object Picture {
 
     private suspend fun show(app: Context, t: Track, segments: Boolean) {
         val metered = app.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
-        val s = Engine.ask<Stream>("video", "id" to t.id, "height" to if (metered) 480 else 1080, "segments" to segments)
+        val s = Engine.ask<Stream>("video", "id" to t.id, "height" to if (metered) 480 else 1080, "segments" to segments).also { Streams.held(it) }
         val data = DataSource.Factory { PictureData(s) }
         val parts = s.segments.isNotEmpty()
         val item = MediaItem.fromUri("tunr://${t.id}/" + if (parts) "video.m3u8" else "video")

@@ -12,7 +12,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
-use crate::innertube::{Refused, Stream, Want};
+use crate::innertube::{NoH264, Refused, Stream, VideoStream, Want, pick_video};
 use crate::jsc::{Player, Solver};
 use crate::locale::ENGLISH;
 use crate::webmusic::{self, Session};
@@ -68,6 +68,41 @@ pub async fn audio_stream(http: &reqwest::Client, session: &Session, visitor: &s
         return Ok(Found { stream, user_agent: tv.user_agent, available_at });
     }
     Err(last.unwrap_or_else(|| anyhow::anyhow!("no TV to ask")))
+}
+
+/// The picture of `video_id`, at most `max_height` tall, and when it may be fetched, as
+/// [`audio_stream`]'s.
+pub async fn video_stream(http: &reqwest::Client, session: &Session, visitor: &str, solver: &Solver, player: &Player, video_id: &str, max_height: u64) -> anyhow::Result<(VideoStream, Option<f64>)> {
+    let mut last = None;
+    for tv in &TVS {
+        let resp = ask(http, session, visitor, tv, video_id, player.sts).await?;
+        let ads = ads(&resp);
+        let available_at = (ads > 0.0).then(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs_f64().ceil() + ads);
+        let (picked, format) = match playable(&resp, Want::Play).and_then(|_| picture(&resp, max_height)) {
+            Ok(found) => found,
+            Err(e) => {
+                log::info!("TV ({}): the picture of {video_id}: {e:#}", tv.name);
+                last = Some(e);
+                continue;
+            }
+        };
+        let url = webmusic::solved(solver, player, &resp, &format).await?.url;
+        log::info!("TV ({}): the picture of {video_id}, {}p, {ads:.1} s of ads first", tv.name, picked.height);
+        return Ok((VideoStream { url, user_agent: tv.user_agent.to_owned(), ..picked }, available_at));
+    }
+    Err(last.unwrap_or_else(|| anyhow::anyhow!("no TV to ask")))
+}
+
+/// The video to show from an answer, with the format it's from, whose URL is yet to be solved.
+fn picture(resp: &Value, max_height: u64) -> anyhow::Result<(VideoStream, Value)> {
+    let mut formats = resp["streamingData"]["adaptiveFormats"].as_array().cloned().unwrap_or_default();
+    formats.retain(|f| f["drmFamilies"].is_null() && (f["url"].is_string() || f["signatureCipher"].is_string()));
+    let mut listed = formats.clone();
+    // `pick_video` takes only those with a URL, which one in a cipher has too.
+    listed.iter_mut().filter(|f| !f["url"].is_string()).for_each(|f| f["url"] = json!(""));
+    let picked = pick_video(&listed, max_height).ok_or(NoH264)?;
+    let format = formats.into_iter().find(|f| f["itag"] == picked.itag).ok_or(NoH264)?;
+    Ok((picked, format))
 }
 
 async fn ask(http: &reqwest::Client, session: &Session, visitor: &str, tv: &Tv, video_id: &str, sts: u32) -> anyhow::Result<Value> {
@@ -280,6 +315,23 @@ mod tests {
         assert!(why(&ok(json!([]))).contains("no audio"));
         let refused = json!({"playabilityStatus": {"status": "UNPLAYABLE", "reason": "The page needs to be reloaded."}});
         assert!(playable(&refused, Want::Play).unwrap_err().is::<Refused>());
+    }
+
+    #[test]
+    fn a_picture_is_taken_with_its_url_in_a_cipher_too() {
+        let f = |itag: u32, height: u32, extra: Value| {
+            let mut f = json!({"itag": itag, "mimeType": "video/mp4; codecs=\"avc1.64001f\"", "width": 100, "height": height, "initRange": {"start": "0", "end": "700"}, "indexRange": {"start": "701", "end": "900"}});
+            extra.as_object().unwrap().iter().for_each(|(k, v)| f[k] = v.clone());
+            f
+        };
+        let resp = json!({"streamingData": {"adaptiveFormats": [
+            f(137, 1080, json!({"url": "https://a/137"})),
+            f(136, 720, json!({"signatureCipher": "s=1&url=x"})),
+            f(135, 480, json!({"url": "https://a/135"})),
+        ]}});
+        let got = |max| picture(&resp, max).map(|(v, f)| (v.height, f["itag"].as_u64().unwrap())).unwrap();
+        assert_eq!((got(1080), got(720), got(480)), ((1080, 137), (720, 136), (480, 135)));
+        assert!(picture(&json!({"streamingData": {"adaptiveFormats": [f(136, 720, json!({"url": "https://a/", "drmFamilies": ["WIDEVINE"]}))]}}), 720).is_err());
     }
 
     #[test]

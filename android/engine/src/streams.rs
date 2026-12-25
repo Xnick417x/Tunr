@@ -5,8 +5,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::innertube::{self, Stream, Want};
-use crate::jsc::{Script, Solver};
+use crate::innertube::{self, Stream, VideoStream, Want};
+use crate::jsc::{Player, Script, Solver};
 use crate::proxy::Over;
 use crate::tv;
 use crate::webmusic::{self, Session};
@@ -227,16 +227,32 @@ impl Streams {
         Err(last.unwrap_or_else(|| anyhow::anyhow!("YouTube refused this song's stream. Try again later.")))
     }
 
+    async fn tv_player(&self, api: &Api, s: &Session) -> anyhow::Result<(reqwest::Client, Player, String)> {
+        let http = crate::proxy::http();
+        let player = self.solver.player(&http, Script::Tv).await?;
+        let visitor = match &s.visitor_data {
+            Some(v) => v.clone(),
+            None => api.visitor_data(false).await?,
+        };
+        Ok((http, player, visitor))
+    }
+
+    async fn tv_video(&self, api: &Api, s: &Session, id: &str, height: u64) -> anyhow::Result<Value> {
+        let ask = async {
+            let (http, player, visitor) = self.tv_player(api, s).await?;
+            tv::video_stream(&http, s, &visitor, &self.solver, &player, id, height).await
+        };
+        let (v, available_at) = tokio::time::timeout(TV_LIMIT, ask).await.unwrap_or_else(|_| Err(tv::TimedOut(TV_LIMIT).into()))?;
+        let mut found = picture(&v);
+        found["wait_ms"] = json!(hold(available_at, crate::unix_ms() as f64 / 1000.0)?);
+        Ok(found)
+    }
+
     async fn tv(&self, api: &Api, s: &Session, id: &str, want: Want) -> anyhow::Result<Value> {
         anyhow::ensure!(!self.tv.lock().unwrap().resting(Instant::now()), "turned away too often, asked again later");
         let asked = Instant::now();
         let ask = async {
-            let http = crate::proxy::http();
-            let player = self.solver.player(&http, Script::Tv).await?;
-            let visitor = match &s.visitor_data {
-                Some(v) => v.clone(),
-                None => api.visitor_data(false).await?,
-            };
+            let (http, player, visitor) = self.tv_player(api, s).await?;
             tv::audio_stream(&http, s, &visitor, &self.solver, &player, id, want).await
         };
         let found = tokio::time::timeout(TV_LIMIT, ask).await.unwrap_or_else(|_| Err(tv::TimedOut(TV_LIMIT).into()));
@@ -275,8 +291,13 @@ impl Streams {
 
     // As a file, or in parts where files are cut off or the app found its file refused.
     pub async fn video(&self, api: &Api, id: &str, height: u64, segments: bool) -> anyhow::Result<Value> {
-        let v = ask(api, |http, vd| async move { innertube::video_stream(&http, id, &vd, height).await }).await?;
-        let mut found = json!({ "source": "video", "url": v.url, "size": v.size, "itag": v.itag, "width": v.width, "height": v.height, "user_agent": innertube::ua() });
+        let v = ask(api, |http, vd| async move { innertube::video_stream(&http, id, &vd, height).await }).await;
+        let v = match (v, api.account()) {
+            (Err(e), Some(s)) if needs_account(&e) || not_available(&e) => return self.tv_video(api, &s, id, height).await,
+            (v, _) => v?,
+        };
+        let mut found = picture(&v);
+        found["user_agent"] = json!(innertube::ua());
         if (segments || self.prefer_hls.load(Relaxed) || v.size.is_none())
             && let Some(master) = &v.hls
         {
@@ -293,6 +314,10 @@ impl Streams {
             "itag": 234, "opus": false, "segments": s.segments.iter().map(|(at, url)| json!([at, url])).collect::<Vec<_>>(),
         }))
     }
+}
+
+fn picture(v: &VideoStream) -> Value {
+    json!({ "source": "video", "url": v.url, "size": v.size, "itag": v.itag, "width": v.width, "height": v.height, "user_agent": v.user_agent })
 }
 
 fn file(s: Stream, ua: &str, source: Source) -> Value {
