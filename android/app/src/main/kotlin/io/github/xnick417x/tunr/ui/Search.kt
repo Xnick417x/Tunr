@@ -130,7 +130,7 @@ fun SearchScreen() {
                         if (enter && e.type == KeyEventType.KeyDown) go(Searching.text.text)
                         enter
                     }.onFocusChanged { if (!it.isFocused) typing = false }.semantics { contentDescription = label },
-                    textStyle = TextStyle(color = Ink.text, fontSize = 15.sp, fontFamily = Fonts.inter),
+                    textStyle = TextStyle(color = Ink.text, fontSize = 15.sp, fontFamily = Fonts.text),
                     cursorBrush = SolidColor(LocalAccent.current),
                     singleLine = true,
                     interactionSource = touch,
@@ -290,7 +290,7 @@ private fun TopResult(c: Card) {
             Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(PanelShape).background(Ink.fill).tap(hold = { Sheets.show { if (song != null) TrackMenu(song) else CardMenu(c) } }) { openCard(c) }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Cover(c.thumbs, 76.dp, Modifier.size(76.dp), if (c.round) CircleShape else RoundedCornerShape(8.dp), song?.id)
+            Cover(c.thumbs, 76.dp, Modifier.size(76.dp), if (c.round) CircleShape else CardShape, song?.id)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 T(c.title, size = 18.sp, weight = FontWeight.ExtraBold, lines = 2, height = 22.sp)
                 T(c.subtitle, Modifier.padding(top = 4.dp), size = 13.sp, color = Ink.dim, lines = 2, height = 17.sp)

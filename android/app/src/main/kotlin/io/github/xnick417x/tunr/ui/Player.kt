@@ -8,8 +8,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -20,8 +22,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +38,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,17 +48,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -113,7 +124,9 @@ fun MiniPlayer(t: Track) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f).swipeSongs(), verticalAlignment = Alignment.CenterVertically) {
-            Cover(t.thumbs, 46.dp, Modifier.size(46.dp), CardShape, t.id)
+            val vinyl = Themes.now.vinyl
+            if (vinyl > 0) Cover(t.thumbs, 46.dp, Modifier.size(46.dp).turning(vinyl, Playback.playing), CircleShape, t.id)
+            else Cover(t.thumbs, 46.dp, Modifier.size(46.dp), CardShape, t.id)
             Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T(t.title, Modifier.weight(1f, fill = false), weight = FontWeight.SemiBold)
@@ -141,7 +154,9 @@ fun NowPlaying(open: Boolean) {
     androidx.activity.compose.BackHandler(open && Sheets.now == null) { if (panel != null) panel = null else Nav.player = false }
     KeepOn(open && panel == Panel.Lyrics && Playback.playing && Prefs.keepScreenOn)
     Box(Modifier.fillMaxSize().background(Ink.bg)) {
-        ArtBackground(0.8f, open && Playback.playing, Modifier.fillMaxSize())
+        PlayerBackground(t, open && Playback.playing)
+        val sideways = LocalWindowInfo.current.containerSize.let { it.width > it.height }
+        if (Themes.now.cover == "full" && panel == null && !sideways) FullCover(t)
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             val wide = maxWidth > maxHeight && maxWidth > 560.dp
             Column(Modifier.fillMaxSize()) {
@@ -159,7 +174,7 @@ fun NowPlaying(open: Boolean) {
                     }
                 } else {
                     AnimatedContent(panel, Modifier.weight(1f), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, label = "panel") { p ->
-                        if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), Alignment.Center) { BigCover(t) }
+                        if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = if (Themes.now.cover == "wide") 6.dp else 24.dp), Alignment.Center) { BigCover(t, bare = Themes.now.cover == "full") }
                         else Column {
                             SmallHead(t)
                             Box(Modifier.weight(1f)) { Shown(p, t) }
@@ -200,17 +215,56 @@ private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 8.
 }
 
 @Composable
-private fun BigCover(t: Track, modifier: Modifier = Modifier) {
+private fun BigCover(t: Track, modifier: Modifier = Modifier, bare: Boolean = false) {
+    // The cover is behind everything already; only the swipe is left here.
+    if (bare) return Box(modifier.fillMaxSize().swipeSongs())
+    val look = Themes.now
+    val turn = if (look.cover == "record") Modifier.turning(60, true) else Modifier
     val size by animateFloatAsState(if (Playback.playing || Playback.loading) 1f else 0.88f, spring(0.7f, 320f), label = "size")
     Crossfade(t, modifier.swipeSongs(), tween(350), label = "cover") { shown ->
         BoxWithConstraints(Modifier.graphicsLayer {
             scaleX = size
             scaleY = size
         }) {
-            val side = minOf(maxWidth, maxHeight, 460.dp)
-            Cover(shown.thumbs, side, Modifier.size(side).shadow(30.dp, RoundedCornerShape(12.dp)), RoundedCornerShape(12.dp), shown.id)
+            val side = minOf(maxWidth, maxHeight, if (look.cover == "plain") 460.dp else 620.dp)
+            val edge = if (look.coverEdge > 0) Modifier.border(1.dp, Color.White.copy(alpha = look.coverEdge), look.big) else Modifier
+            Cover(shown.thumbs, side, Modifier.size(side).shadow(30.dp, look.big).then(turn).then(edge), look.big, shown.id)
+            if (look.cover == "record") Grooves(Modifier.size(side))
         }
     }
+}
+
+// One turn every so many seconds, on from where it stopped.
+@Composable
+private fun Modifier.turning(secs: Int, on: Boolean): Modifier {
+    var at by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(secs, on) {
+        var last = 0L
+        while (on) withFrameNanos { now ->
+            if (last > 0) at = (at + (now - last) / 1e9f * 360 / secs) % 360
+            last = now
+        }
+    }
+    return graphicsLayer { rotationZ = at }
+}
+
+@Composable
+private fun Grooves(modifier: Modifier) = Canvas(modifier) {
+    val r = size.minDimension / 2
+    drawCircle(Color.Black.copy(alpha = 0.32f), r)
+    for (i in 4..9) drawCircle(Color.White.copy(alpha = 0.06f), r * i / 10, style = Stroke(1.dp.toPx()))
+    drawCircle(Color.Black.copy(alpha = 0.75f), r * 0.17f)
+    drawCircle(Color.White.copy(alpha = 0.8f), r * 0.025f)
+}
+
+@Composable
+private fun FullCover(t: Track) {
+    val fade = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.2f to Color.Transparent))
+        drawRect(Brush.verticalGradient(0.5f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+    }
+    Crossfade(t, fade, tween(500), label = "full") { Cover(it.thumbs, 460.dp, Modifier.fillMaxWidth().aspectRatio(0.72f), RectangleShape, it.id) }
 }
 
 @Composable
@@ -225,21 +279,26 @@ private fun SmallHead(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal
 
 @Composable
 private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, title: Boolean = !compact) = Column(modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-    if (title) Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val album = t.album?.id
-                T(t.title, Modifier.weight(1f, fill = false).tap(enabled = album != null, role = null) { Nav.open(Page.Album(album!!)) }.basicMarquee(), size = if (compact) 18.sp else 22.sp, weight = FontWeight.ExtraBold)
-                if (t.explicit) Explicit()
+    if (title) {
+        val down = Likes.of(t) == "dislike"
+        val dislike = @Composable {
+            if (Prefs.signedIn) IconButton(Glyph.ThumbsDown, stringResource(if (down) R.string.ui_remove_dislike else R.string.ui_dislike_song), color = if (down) LocalAccent.current else Ink.text) { Likes.rate(t, if (down) "none" else "dislike") }
+        }
+        val middle = Themes.now.title == "center"
+        Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (middle) Box(Modifier.size(44.dp)) { dislike() }
+            Column(Modifier.weight(1f).padding(start = if (middle) 8.dp else 0.dp, end = 8.dp), horizontalAlignment = if (middle) Alignment.CenterHorizontally else Alignment.Start) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val album = t.album?.id
+                    T(t.title, Modifier.weight(1f, fill = false).tap(enabled = album != null, role = null) { Nav.open(Page.Album(album!!)) }.basicMarquee(), size = if (compact) 18.sp else 22.sp, weight = FontWeight(Themes.now.titleWeight))
+                    if (t.explicit) Explicit()
+                }
+                val artist = t.artists.firstOrNull { it.id != null }?.id
+                T(t.artist, Modifier.padding(top = 3.dp).tap(enabled = artist != null, role = null) { Nav.open(Page.Artist(artist!!)) }, size = 16.sp, weight = FontWeight.SemiBold, color = Ink.text.copy(alpha = 0.7f))
             }
-            val artist = t.artists.firstOrNull { it.id != null }?.id
-            T(t.artist, Modifier.padding(top = 3.dp).tap(enabled = artist != null, role = null) { Nav.open(Page.Artist(artist!!)) }, size = 16.sp, weight = FontWeight.SemiBold, color = Ink.text.copy(alpha = 0.7f))
+            if (!middle) dislike()
+            Heart(Likes.liked(t), icon = 25.dp) { Playback.like() }
         }
-        if (Prefs.signedIn) {
-            val down = Likes.of(t) == "dislike"
-            IconButton(Glyph.ThumbsDown, stringResource(if (down) R.string.ui_remove_dislike else R.string.ui_dislike_song), color = if (down) LocalAccent.current else Ink.text) { Likes.rate(t, if (down) "none" else "dislike") }
-        }
-        Heart(Likes.liked(t), icon = 25.dp) { Playback.like() }
     }
     Seek()
     Row(Modifier.fillMaxWidth().padding(top = if (compact) 0.dp else 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -264,7 +323,8 @@ private fun Seek() {
     var held by remember { mutableStateOf<Float?>(null) }
     val long = Playback.duration.coerceAtLeast(1).toFloat()
     val at = held ?: Playback.position.toFloat().coerceIn(0f, long)
-    Slider(at, 0f..long, stringResource(R.string.ui_seek), onEnd = {
+    val look = Themes.now
+    Slider(at, 0f..long, stringResource(R.string.ui_seek), color = look.seekColor ?: LocalAccent.current, thick = look.seekPx.dp, thumb = look.seekThumb, band = look.seekColors, onEnd = {
         Playback.seek(it.toLong())
         held = null
     }) { held = it }

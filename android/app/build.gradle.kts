@@ -39,9 +39,9 @@ android {
         buildConfig = true
     }
 
-    // The desktop app's own fonts, so both look the same.
+    // The desktop app's own fonts, which its themes use too.
     sourceSets["main"].assets.directories += "../../assets/fonts"
-    androidResources { ignoreAssetsPattern = "!DMSans*:!GoogleSans*:!Figtree*:!InstrumentSans*:!*.txt:!*.md" }
+    androidResources { ignoreAssetsPattern = "!*.txt:!*.md" }
 
     lint { checkReleaseBuilds = false }
 }

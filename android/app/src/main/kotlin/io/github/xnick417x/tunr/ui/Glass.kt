@@ -44,10 +44,8 @@ fun Modifier.behindGlass(b: Backdrop) = onGloballyPositioned { b.origin = it.pos
     drawLayer(b.layer)
 }
 
-private val EDGE = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.06f)))
-
 @Composable
-fun Modifier.glass(shape: Shape, tint: Color = Color(0x8C16131A), blur: Dp = 28.dp): Modifier {
+fun Modifier.glass(shape: Shape, tint: Color = Themes.now.barColor, blur: Dp = 28.dp): Modifier {
     val behind = LocalBackdrop.current ?: return clip(shape).drawBehind { drawRect(Ink.menu) }
     val pane = rememberGraphicsLayer()
     var at by remember { mutableStateOf(Offset.Zero) }
@@ -61,5 +59,5 @@ fun Modifier.glass(shape: Shape, tint: Color = Color(0x8C16131A), blur: Dp = 28.
             drawLayer(pane)
             drawRect(tint)
         }
-        .border(0.8.dp, EDGE, shape)
+        .border(0.8.dp, Themes.now.edgeBrush, shape)
 }

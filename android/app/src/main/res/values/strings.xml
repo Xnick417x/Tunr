@@ -38,6 +38,11 @@
     <string name="show_translation">Show translations</string>
     <string name="show_romanization">Show romanization</string>
     <string name="keep_screen_on">Keep the screen on with lyrics</string>
+    <string name="appearance">Appearance</string>
+    <string name="themes">Themes</string>
+    <string name="theme_default">Default</string>
+    <string name="theme_by">by %1$s</string>
+    <string name="themes_credit">Most of these themes come from Aeri, and were first made for Better Lyrics by the people named under them. Hold a theme to open the original.</string>
     <string name="moving_background">Moving background</string>
     <string name="moving_background_desc">The cover\'s colors drift slowly behind the player</string>
     <string name="stop_with_app">Stop when the app is closed</string>

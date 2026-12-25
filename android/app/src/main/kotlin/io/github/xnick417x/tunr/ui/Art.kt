@@ -6,11 +6,14 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,14 +25,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -40,12 +47,12 @@ import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.at
 import io.github.xnick417x.tunr.play.Downloads
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.pow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private const val N = 64
 
@@ -188,9 +195,47 @@ object Look {
     }
 }
 
+// What the theme puts behind every page.
+@Composable
+fun PageBackground(accent: Color) {
+    val t = Themes.now
+    when (t.page) {
+        "moving", "still" -> ArtBackground(t.pageDim, false, Modifier.fillMaxSize(), still = t.page == "still")
+        "accent" -> Glow(accent, 0.20f)
+        else -> t.washColor?.let { Glow(it, 0.34f) }
+    }
+}
+
+// And behind the player.
+@Composable
+fun PlayerBackground(track: Track, moving: Boolean) {
+    val t = Themes.now
+    when (t.back) {
+        "accent" -> Glow(LocalAccent.current, 0.34f)
+        "cover" -> {
+            Crossfade(track, Modifier.fillMaxSize(), tween(900), label = "behind") { Cover(it.thumbs, 460.dp, Modifier.fillMaxSize(), RectangleShape, it.id) }
+            // A bright cover gets a darker veil, so the words over it stay readable.
+            val veil by animateFloatAsState((0.56f + Look.art.brightness * 0.34f).coerceAtMost(0.84f), tween(900), label = "veil")
+            Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black, alpha = veil) }
+        }
+        else -> ArtBackground(t.backDim, moving, Modifier.fillMaxSize(), still = t.back == "still")
+    }
+    if (t.lightColors.isNotEmpty()) Canvas(Modifier.fillMaxSize()) {
+        t.lightColors.forEachIndexed { i, c ->
+            val at = Offset(size.width * if (i % 2 == 0) 0.1f else 0.95f, size.height * if (i % 2 == 0) 0.3f else 0.62f)
+            drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.22f), Color.Transparent), at, size.width * 0.85f))
+        }
+    }
+}
+
+@Composable
+private fun Glow(color: Color, alpha: Float) = Canvas(Modifier.fillMaxSize()) {
+    drawRect(Brush.verticalGradient(listOf(color.copy(alpha = alpha), Color.Transparent), 0f, size.height * 0.62f))
+}
+
 // The cover's colors drifting slowly (Kawarp, MIT, Better Lyrics), as on the desktop.
 @Composable
-fun ArtBackground(dim: Float, moving: Boolean, modifier: Modifier = Modifier) {
+fun ArtBackground(dim: Float, moving: Boolean, modifier: Modifier = Modifier, still: Boolean = false) {
     val (art, before) = Look.art to Look.before
     // Bright covers are turned down so white text stays readable.
     fun dimmed(a: Art): Float {
@@ -208,10 +253,11 @@ fun ArtBackground(dim: Float, moving: Boolean, modifier: Modifier = Modifier) {
         return
     }
     var time by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(moving, Prefs.movingBackground) {
-        while (moving && Prefs.movingBackground) {
+    val (vivid, speed) = Themes.now.vivid to Themes.now.speed
+    LaunchedEffect(moving, still, speed, Prefs.movingBackground) {
+        while (moving && !still && Prefs.movingBackground) {
             delay(40)
-            time += 0.04f
+            time += 0.04f * speed
         }
     }
     val warp = remember { warp() }
@@ -228,6 +274,8 @@ fun ArtBackground(dim: Float, moving: Boolean, modifier: Modifier = Modifier) {
             },
         ) {
             warp.set(size.width, size.height, time, Look.blend.value, dimmed(art), dimmed(before))
+            warp.setFloatUniform("vivid", vivid)
+            warp.setFloatUniform("bend", if (still) 0f else 1f)
             warp.setInputShader("a", now)
             warp.setInputShader("b", old)
             drawRect(brush)
@@ -256,6 +304,8 @@ uniform float2 size;
 uniform float time;
 uniform float blend;
 uniform float2 dims;
+uniform float vivid;
+uniform float bend;
 
 float3 mod289(float3 x) { return x - floor(x / 289.0) * 289.0; }
 float2 mod289(float2 x) { return x - floor(x / 289.0) * 289.0; }
@@ -286,14 +336,14 @@ float snoise(float2 v) {
 float3 grade(float3 color, float vignette) {
   color *= vignette;
   float gray = dot(color, float3(0.299, 0.587, 0.114));
-  return mix(float3(gray), color, 1.5);
+  return mix(float3(gray), color, vivid);
 }
 
 half4 main(float2 at) {
   float2 here = at / size;
   float2 uv = (here - 0.5) / 1.2 + 0.5;
   float t = time * 0.05;
-  float weight = 1.0 - smoothstep(0.0, 0.7, length(uv - 0.5));
+  float weight = bend - bend * smoothstep(0.0, 0.7, length(uv - 0.5));
   float n1 = snoise(uv * 0.35 + float2(t, t * 0.7));
   float n2 = snoise(uv * 0.35 + float2(-t * 0.8, t * 0.5) + float2(50.0, 50.0));
   float n3 = snoise(uv * 0.9 + float2(t * 1.2, -t) + float2(100.0, 0.0));

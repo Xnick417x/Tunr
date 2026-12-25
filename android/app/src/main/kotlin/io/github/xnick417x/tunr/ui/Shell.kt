@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun Tunr() {
-    val accent by animateColorAsState(Look.art.accent, tween(900), label = "accent")
+    val accent by animateColorAsState(Themes.accent(), tween(900), label = "accent")
     val behind = rememberBackdrop()
     val whole = rememberBackdrop()
     val track = Playback.track
@@ -86,7 +86,7 @@ fun Tunr() {
             })
             Box(Modifier.fillMaxSize().behindGlass(whole).hidden(Sheets.now != null)) {
                 Box(Modifier.fillMaxSize().behindGlass(behind).hidden(Nav.player)) {
-                    ArtBackground(0.42f, false, Modifier.fillMaxSize())
+                    PageBackground(accent)
                     Pages(track != null)
                 }
                 CompositionLocalProvider(LocalBackdrop provides behind) {
@@ -143,6 +143,7 @@ private fun Show(p: Page) = when (p) {
     Page.Downloaded -> DownloadsScreen()
     Page.Settings -> SettingsScreen()
     Page.Equalizer -> EqualizerScreen()
+    Page.Themes -> ThemesScreen()
     Page.SignIn -> SignInScreen()
 }
 
@@ -194,7 +195,7 @@ private fun ToastHost(modifier: Modifier) {
     }
     val lift = if (Nav.player) 90.dp else 146.dp
     AnimatedContent(now, modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = lift, start = 20.dp, end = 20.dp), transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith (fadeOut() + slideOutVertically { it / 2 }) }, label = "toast") { t ->
-        if (t != null) Row(Modifier.glass(PanelShape, Color(0xC016131A)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (t != null) Row(Modifier.glass(PanelShape, Themes.now.barColor.copy(alpha = 0.75f)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             T(t.text, Modifier.weight(1f, fill = false), lines = 3, height = 18.sp, weight = FontWeight.Medium)
             t.action?.let { a ->
                 Pill(a, Modifier.padding(start = 12.dp), small = true) {

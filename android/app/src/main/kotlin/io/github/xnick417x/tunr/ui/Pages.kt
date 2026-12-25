@@ -99,7 +99,7 @@ fun CollectionScreen(id: String, album: Boolean) {
 
 @Composable
 private fun CollectionHead(c: Collection) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Cover(c.thumbs, 232.dp, Modifier.size(232.dp).shadow(24.dp, RoundedCornerShape(12.dp)), RoundedCornerShape(12.dp))
+    Cover(c.thumbs, 232.dp, Modifier.size(232.dp).shadow(24.dp, Themes.now.big), Themes.now.big)
     T(c.title, Modifier.padding(top = 20.dp), size = 24.sp, weight = FontWeight.ExtraBold, lines = 3, align = TextAlign.Center, height = 29.sp)
     if (c.artists.isNotEmpty()) {
         val artist = c.artists.first()

@@ -30,13 +30,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -47,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.LyricLine
@@ -55,9 +61,11 @@ import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Playback
-import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 @Composable
 fun LyricsView(modifier: Modifier = Modifier) {
@@ -117,7 +125,7 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     val rest = with(LocalDensity.current) { anchor.toDp() }
     LazyColumn(Modifier.fillMaxSize().then(fade), state, PaddingValues(top = if (l.synced) rest else 28.dp, bottom = if (l.synced) maxHeight - rest else 80.dp)) {
         itemsIndexed(l.lines) { i, line ->
-            Line(line, l, active == i, if (l.synced && !reading) abs(i - active.coerceAtLeast(0)) else 0, { time }) {
+            Line(line, l, active == i, if (l.synced && !reading) i - active.coerceAtLeast(0) else 0, { time }) {
                 if (l.synced) {
                     Playback.seek((line.start + Lyric.shift).toLong())
                     reading = false
@@ -137,18 +145,25 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
 
 @Composable
 private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: () -> Long, onTap: () -> Unit) {
-    val scale by animateFloatAsState(if (active || !l.synced) 1f else 0.95f, tween(166), label = "scale")
-    val light by animateFloatAsState(if (active || !l.synced) 1f else if (away == 0) 0.75f else 0.55f, tween(330), label = "light")
-    val soft by animateDpAsState(if (away < 2) 0.dp else (away - 1).coerceAtMost(4).times(0.9f).dp, tween(330), label = "soft")
-    val right = line.agent == "v2"
-    val size = (28 * Prefs.lyricSize).sp
+    val look = Themes.now
+    val steps = if (away < 0) look.past else look.upcoming
+    // What the theme gives a line this far from the sung one.
+    val step = if (active || !l.synced || away == 0 || steps.isEmpty()) null else steps[(abs(away) - 1).coerceAtMost(steps.lastIndex)]
+    val scale by animateFloatAsState(if (active || !l.synced) 1f else look.restScale, tween(if (look.restScale < 0.9f) 320 else 166), label = "scale")
+    val light by animateFloatAsState(if (active || !l.synced) 1f else step?.get(0) ?: if (away == 0) 0.75f else 0.55f, tween(330), label = "light")
+    val soft by animateDpAsState(step?.get(1)?.dp ?: if (abs(away) < 2) 0.dp else (abs(away) - 1).coerceAtMost(4).times(0.9f).dp, tween(330), label = "soft")
+    val gone by animateFloatAsState(if (look.exit && away < 0 && l.synced) 1f else 0f, tween(600), label = "gone")
+    val right = line.agent == "v2" && !look.oneSide
+    val size = (28 * Prefs.lyricSize * look.lyricSize).sp
+    val inks = Inks(look, line.agent, away < 0)
     Column(
-        Modifier.fillMaxWidth().clip(CardShape).tap(enabled = l.synced, role = null, onTap = onTap).padding(horizontal = 24.dp, vertical = 11.dp)
+        Modifier.fillMaxWidth().clip(CardShape).tap(enabled = l.synced, role = null, onTap = onTap).padding(horizontal = 24.dp, vertical = look.lyricGap.dp)
             .then(if (soft > 0.dp) Modifier.blur(soft, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
                 alpha = light
+                translationX = gone * (if (right) 80 else -80).dp.toPx()
                 transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
             },
         horizontalAlignment = if (right) Alignment.End else Alignment.Start,
@@ -157,14 +172,14 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
             Break(line, active, time)
             return@Column
         }
-        val style = TextStyle(fontFamily = Fonts.inter, fontSize = size, lineHeight = size * 1.25f, fontWeight = FontWeight.ExtraBold, textAlign = if (right) TextAlign.End else TextAlign.Start)
+        val style = TextStyle(fontFamily = Fonts.of(look.lyricFont), fontSize = size, lineHeight = size * look.lyricHeight, letterSpacing = look.lyricSpacing.em, fontWeight = FontWeight(look.lyricWeight), textAlign = if (right) TextAlign.End else TextAlign.Start)
         val main = remember(line) { line.parts.filterNot { it.bg } }
         val behind = remember(line) { line.parts.filter { it.bg } }
-        if (main.isEmpty()) Sung(line.text, emptyList(), line, active || !l.synced, style, time)
-        else Sung(main.joinToString("") { it.text }, main, line, active, style, time)
+        if (main.isEmpty()) Sung(line.text, emptyList(), line, active || !l.synced, style, inks, time)
+        else Sung(main.joinToString("") { it.text }, main, line, active, style, inks, time)
         if (behind.isNotEmpty()) {
             val small = style.copy(fontSize = size * 0.7f, lineHeight = size * 0.9f, fontWeight = FontWeight.SemiBold)
-            Box(Modifier.padding(top = 4.dp)) { Sung(behind.joinToString("") { it.text }, behind, line, active, small, time) }
+            Box(Modifier.padding(top = 4.dp)) { Sung(behind.joinToString("") { it.text }, behind, line, active, small, inks, time) }
         }
         val extra = style.copy(fontSize = size * 0.55f, lineHeight = size * 0.72f, fontWeight = FontWeight.Medium, color = Ink.text.copy(alpha = 0.65f))
         line.romanization?.takeIf { Prefs.romanize && it.isNotBlank() && it != line.text }?.let { androidx.compose.foundation.text.BasicText(it, Modifier.padding(top = 4.dp), extra) }
@@ -175,42 +190,84 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
     }
 }
 
+// The colors of a line's words, sung and unsung.
+private class Inks(val look: Theme, agent: String?, past: Boolean) {
+    private val singer = look.singerColors.getOrNull(((agent?.removePrefix("v")?.toIntOrNull() ?: 1) - 1).mod(look.singerColors.size.coerceAtLeast(1)))
+    val sung = singer ?: look.sungColor
+    val unsung = (singer ?: if (look.bandColors.isEmpty()) look.sungColor else Color.White).copy(alpha = look.unsung)
+    // Burnt words stay burnt.
+    val stays = past && look.bandColors.isNotEmpty()
+    val glow = if (look.glow > 0) sung.copy(alpha = look.glow) else null
+    val lift = look.bounce.getOrElse(0) { 0f }
+    val grow = look.bounce.getOrElse(1) { 1f } - 1
+    val moves = lift > 0 || look.rise > 0
+}
+
 // Dim words with a bright copy swept in over each as it's sung.
 @Composable
-private fun Sung(text: String, parts: List<LyricPart>, line: LyricLine, active: Boolean, style: TextStyle, time: () -> Long) {
+private fun Sung(text: String, parts: List<LyricPart>, line: LyricLine, active: Boolean, style: TextStyle, inks: Inks, time: () -> Long) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val ranges = remember(parts) {
         var at = 0
         parts.map { p -> (at until at + p.text.length).also { at += p.text.length } }
     }
-    val lit by animateFloatAsState(if (active) 1f else 0f, tween(if (active) 120 else 500), label = "lit")
+    // A word sung in several parts moves as one: when it starts and ends, for each part.
+    val spans = remember(parts) {
+        val starts = parts.indices.filter { i -> i == 0 || parts[i - 1].text.lastOrNull()?.isWhitespace() != false || parts[i].text.first().isWhitespace() }
+        parts.indices.map { i ->
+            val last = (starts.find { it > i } ?: parts.size) - 1
+            parts[starts.last { it <= i }].start to parts[last].let { it.start + it.dur }
+        }
+    }
+    val on = active || inks.stays
+    val lit by animateFloatAsState(if (on) 1f else 0f, tween(if (on) 120 else 500), label = "lit")
+    val whole = parts.isEmpty() || inks.look.fill == "line"
     androidx.compose.foundation.text.BasicText(
         text,
         Modifier.drawWithContent {
             val l = layout ?: return@drawWithContent
-            drawText(l, Color.White.copy(alpha = 0.36f))
-            if (lit <= 0f) return@drawWithContent
-            if (parts.isEmpty()) {
-                drawText(l, Color.White.copy(alpha = lit))
-                return@drawWithContent
+            val em = l.layoutInput.style.fontSize.toPx()
+                        val stroke = inks.look.strokeColor
+            // Compose keeps the last shadow and style it drew with, so each draw names its own.
+            fun plain(color: Color) = drawText(l, color, shadow = Shadow.None, drawStyle = Fill)
+            fun sung(alpha: Float) {
+                plain(inks.sung.copy(alpha = alpha))
+                if (stroke != null) drawText(l, stroke.copy(alpha = alpha), drawStyle = Stroke(em * 0.03f))
             }
+            if (lit <= 0f || whole || !inks.moves) plain(inks.unsung)
+            if (lit <= 0f) return@drawWithContent
+            // The glow alone: the text that casts it is all but clear.
+            if (inks.glow != null && !inks.stays) drawText(l, inks.sung.copy(alpha = 0.02f), shadow = Shadow(inks.glow.copy(alpha = inks.glow.alpha * lit * 0.8f), Offset.Zero, em * 0.45f), drawStyle = Fill)
+            if (whole) return@drawWithContent sung(lit)
             val now = time()
             for ((i, p) in parts.withIndex()) {
                 if (p.text.isBlank()) continue
                 val dur = p.dur.coerceAtLeast(60)
                 val done = ((now - p.start + dur * 0.1f) / (dur * 1.1f)).coerceIn(0f, 1f)
-                if (done <= 0f) continue
+                if (done <= 0f && !inks.moves) continue
                 val r = ranges[i]
-                for (box in boxes(l, r.first, r.last)) {
-                    val back = l.getBidiRunDirection(r.first) == ResolvedTextDirection.Rtl
-                    clipRect(box.left - 1, box.top, box.right + 1, box.bottom) {
-                        if (done >= 1f) {
-                            drawText(l, Color.White.copy(alpha = lit))
-                        } else {
-                            val soft = (box.width * 0.35f).coerceAtLeast(12f)
+                val back = l.getBidiRunDirection(r.first) == ResolvedTextDirection.Rtl
+                val (from, to) = spans[i]
+                val moved = ((now - from) / (to - from).coerceAtLeast(60).toFloat()).coerceIn(0f, 1f)
+                val hop = sin(moved * PI.toFloat())
+                val up = (inks.lift * em * hop + inks.look.rise.dp.toPx() * moved) * lit
+                for (box in boxes(l, r.first, r.last)) withTransform({
+                    translate(0f, -up)
+                    scale(1 + inks.grow * hop * lit, 1 + inks.grow * hop * lit, box.center)
+                    clipRect(box.left - 1, box.top, box.right + 1, box.bottom)
+                }) {
+                    if (inks.moves) plain(inks.unsung)
+                    when {
+                        done <= 0f -> {}
+                        done >= 1f -> sung(lit)
+                        inks.look.fill == "word" -> sung(lit * (done * 3).coerceAtMost(1f))
+                        else -> {
+                            val band = inks.look.bandColors
+                            val soft = (box.width * if (band.isEmpty()) 0.35f else 0.9f).coerceAtLeast(12f)
                             val edge = (box.width + soft) * done
-                            val (from, to) = if (back) box.right - edge + soft to box.right - edge else box.left + edge - soft to box.left + edge
-                            drawText(l, Brush.horizontalGradient(listOf(Color.White, Color.Transparent), from, to), alpha = lit)
+                            val (dim, lead) = if (back) box.right - edge + soft to box.right - edge else box.left + edge - soft to box.left + edge
+                            val colors = if (band.isEmpty()) listOf(inks.sung, inks.sung.copy(alpha = 0f)) else listOf(inks.sung) + band.asReversed() + band.first().copy(alpha = 0f)
+                            drawText(l, Brush.horizontalGradient(colors, dim, lead), alpha = lit, shadow = Shadow.None, drawStyle = Fill)
                         }
                     }
                 }
