@@ -85,10 +85,6 @@ import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
 import kotlinx.coroutines.launch
 
-// The player is dimmed already, so its sheets need less tint to stay readable.
-private val SHEET = Color(0x9E2A2630)
-private val SHEET_ON_PLAYER = Color(0x6B3A3642)
-
 // Holds the open sheet, sliding it in and out over a dimmed page.
 @Composable
 fun SheetHost() {
@@ -117,7 +113,7 @@ fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable Co
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 8.dp)
             .onSizeChanged { height = it.height.coerceAtLeast(1).toFloat() }
             .graphicsLayer { translationY = slide.value * size.height }
-            .glass(RoundedCornerShape(22.dp), if (Nav.player) SHEET_ON_PLAYER else SHEET, 36.dp)
+            .glass(Themes.now.sheet, if (Nav.player) Themes.now.sheetOnPlayer else Themes.now.sheetColor, 36.dp)
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
         Column(
@@ -150,7 +146,7 @@ fun MenuRow(glyph: String?, label: String, color: Color = Ink.text, detail: Stri
 
 @Composable
 private fun SongHead(t: Track) = Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-    Cover(t.thumbs, 48.dp, Modifier.size(48.dp), RoundedCornerShape(6.dp), t.id)
+    Cover(t.thumbs, 48.dp, Modifier.size(48.dp), ThumbShape, t.id)
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
         T(t.title, size = 15.sp, weight = FontWeight.SemiBold)
         T(t.line(), Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim)
@@ -274,7 +270,7 @@ fun CardMenu(c: Card) = Sheet {
     val queued = stringResource(R.string.added_to_queue)
     val next = stringResource(R.string.plays_next)
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Cover(c.thumbs, 48.dp, Modifier.size(48.dp), if (c.round) CircleShape else RoundedCornerShape(6.dp))
+        Cover(c.thumbs, 48.dp, Modifier.size(48.dp), if (c.round) CircleShape else ThumbShape)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             T(c.title, size = 15.sp, weight = FontWeight.SemiBold)
             if (c.subtitle.isNotEmpty()) T(c.subtitle, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim)
@@ -365,7 +361,7 @@ fun Field(text: String, hint: String, glyph: String? = null, focus: Boolean = fa
                 text,
                 onChange,
                 Modifier.fillMaxWidth().focusRequester(here).semantics { contentDescription = hint },
-                textStyle = TextStyle(color = Ink.text, fontSize = 14.5.sp, fontFamily = Fonts.inter),
+                textStyle = TextStyle(color = Ink.text, fontSize = 14.5.sp, fontFamily = Fonts.text),
                 cursorBrush = SolidColor(LocalAccent.current),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -439,7 +435,7 @@ private fun AddToPlaylist(tracks: List<Track>) = Sheet(stringResource(R.string.u
                 }.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Cover(c.thumbs, 44.dp, Modifier.size(44.dp), RoundedCornerShape(5.dp))
+                Cover(c.thumbs, 44.dp, Modifier.size(44.dp), ThumbShape)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     T(c.title, weight = FontWeight.SemiBold, size = 14.5.sp)
                     if (c.subtitle.isNotEmpty()) T(c.subtitle, Modifier.padding(top = 2.dp), size = 12.5.sp, color = Ink.dim)

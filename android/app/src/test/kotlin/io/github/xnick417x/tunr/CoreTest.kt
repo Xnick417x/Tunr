@@ -11,6 +11,8 @@ import io.github.xnick417x.tunr.play.BANDS
 import io.github.xnick417x.tunr.play.EqMath
 import io.github.xnick417x.tunr.play.Fetch
 import io.github.xnick417x.tunr.play.Streams
+import io.github.xnick417x.tunr.ui.Theme
+import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -62,5 +64,24 @@ class CoreTest {
         assertEquals("https://lh3.googleusercontent.com/abc=w544-h544-l90-rj", small.at(544))
         assertEquals("3:05", clock(185))
         assertEquals("1:01:01", clock(3661))
+    }
+
+    @Test
+    fun everyThemeIsReadable() {
+        val themes = listOf(Theme()) + json.decodeFromString<List<Theme>>(java.io.File("src/main/assets/themes.json").readText())
+        assertEquals(31, themes.map { it.id }.toSet().size)
+        for (t in themes) {
+            fun light(c: androidx.compose.ui.graphics.Color) = c.luminance() + 0.05f
+            for (c in listOf(t.textColor, t.dimColor)) assertTrue("${t.id}: text", light(c) / light(t.bgColor) >= 4.5f)
+            for (c in listOf(t.sheetColor, t.sheetOnPlayer, t.faintColor)) assertTrue(t.id, c.alpha > 0.4f)
+            (t.lightColors + t.seekColors + t.singerColors + t.bandColors + listOfNotNull(t.seekColor, t.strokeColor, t.washColor, t.sungColor)).forEach { assertEquals(t.id, 1f, it.alpha) }
+            assertTrue(t.id, (t.past + t.upcoming).all { it.size == 2 && it[0] in 0f..1f })
+            assertTrue(t.id, t.back in setOf("moving", "still", "accent", "cover") && t.page in setOf("moving", "still", "accent", "solid"))
+            assertTrue(t.id, t.font in FONTS && t.lyricFont in FONTS && t.cover in setOf("plain", "wide", "full", "record"))
+        }
+    }
+
+    private companion object {
+        val FONTS = setOf("inter", "google", "figtree", "dm", "instrument")
     }
 }

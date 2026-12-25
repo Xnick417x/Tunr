@@ -15,12 +15,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -33,6 +36,9 @@ fun Slider(
     modifier: Modifier = Modifier,
     step: Float = 0f,
     color: Color = Color.White,
+    thick: Dp = 4.dp,
+    thumb: Boolean = true,
+    band: List<Color> = emptyList(),
     onEnd: (Float) -> Unit = {},
     onChange: (Float) -> Unit,
 ) {
@@ -69,11 +75,12 @@ fun Slider(
         },
     ) {
         val part = if (long > 0) ((value - range.start) / long).coerceIn(0f, 1f) else 0f
-        val w = (if (held) 7.dp else 4.dp).toPx()
+        val w = (if (held) maxOf(7.dp, thick + 2.dp) else thick).toPx()
         val y = size.height / 2
         val x = w / 2 + (size.width - w) * part
         drawLine(Color.White.copy(alpha = 0.2f), Offset(w / 2, y), Offset(size.width - w / 2, y), w, StrokeCap.Round)
-        drawLine(color, Offset(w / 2, y), Offset(x, y), w, StrokeCap.Round)
-        drawCircle(color, (if (held) 9.dp else 6.dp).toPx(), Offset(x.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), y))
+        val paint = if (band.size > 1) Brush.horizontalGradient(band, 0f, size.width) else SolidColor(color)
+        drawLine(paint, Offset(w / 2, y), Offset(x, y), w, StrokeCap.Round)
+        if (thumb || held) drawCircle(paint, (if (held) 9.dp else 6.dp).toPx(), Offset(x.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), y))
     }
 }

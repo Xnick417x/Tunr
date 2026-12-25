@@ -1,41 +1,39 @@
-name: Android engine
+name: Android
 
-# Builds the Rust engine for phones. The app around it is built on the developer's phone.
+# Checks every change to the app or its engine. Nothing here publishes a release.
 on:
   push:
-    branches: [Master, android-app]
-    paths:
-      - android/engine/**
+    branches-ignore: [main]
+    paths: &paths
+      - android/**
       - .github/workflows/android-engine.yml
-      - locales/en-US/**
+      - locales/**
       - assets/ejs/**
-      - src/backend.rs
-      - src/cache.rs
-      - src/innertube.rs
-      - src/jsc.rs
-      - src/link.rs
-      - src/locale.rs
-      - src/lyrics.rs
-      - src/lyrics_cache.rs
-      - src/model.rs
-      - src/proxy.rs
-      - src/webmusic.rs
-      - src/ytm.rs
-      - src/ytmapi.rs
+      - assets/fonts/**
+      - src/**
+  pull_request:
+    paths: *paths
   workflow_dispatch:
+    inputs:
+      signed:
+        description: "Also sign the APK with the release key"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-engine-${{ github.ref }}
+  group: android-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
+  RELEASE_CERT: 04c2efb5d99c85c26b6bd91e22ebcc81c7c8ddc4ca6dee69228d97fa11b1ad5a
   NDK: '29.0.14206865'
 
 jobs:
   engine:
+    name: Engine build and lint
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     defaults:
@@ -77,3 +75,144 @@ jobs:
           name: engine-${{ github.sha }}
           path: android/engine/out/arm64-v8a/libtunr_android.so
           retention-days: 30
+
+  engine-tests:
+    name: Engine tests on Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android/engine
+          cache-on-failure: true
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libclang-dev
+          cargo install cargo-ndk --version 4.1.2 --locked
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          fi
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build
+        working-directory: android/engine
+        run: |
+          cargo ndk -t x86_64 -P 31 test --no-run --locked --lib
+          find target/x86_64-linux-android -type f -executable -name 'tunr_android*' ! -name '*.*' | tee found.txt
+          [ -s found.txt ] || { echo "::error::No test program was built"; find target/x86_64-linux-android -type f -executable | head -40; exit 1; }
+          cp "$(head -1 found.txt)" "$RUNNER_TEMP/engine-tests"
+          file "$RUNNER_TEMP/engine-tests"
+      # The skipped tests cover other languages, Jams and online themes, which only the desktop app has.
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          cores: 4
+          script: |
+            adb push "$RUNNER_TEMP/engine-tests" /data/local/tmp/engine-tests
+            adb push android/engine/desktop-only-tests.txt /data/local/tmp/skip.txt
+            adb shell "cd /data/local/tmp && chmod 755 engine-tests && TMPDIR=/data/local/tmp HOME=/data/local/tmp ./engine-tests --exact \$(sed 's/^/--skip /' skip.txt)"
+
+  app:
+    name: App lint and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Translations are up to date
+        run: |
+          python3 android/strings.py
+          git diff --exit-code || { echo "::error::Run android/strings.py and commit the result"; exit 1; }
+      - name: Lint and unit tests
+        working-directory: android
+        run: ./gradlew :app:lintDebug :app:testDebugUnitTest --continue --console=plain
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: app-reports
+          path: android/app/build/reports
+          retention-days: 7
+
+  apk:
+    name: Release APK builds
+    needs: engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: actions/download-artifact@v5
+        with:
+          name: engine-${{ github.sha }}
+          path: android/app/src/main/jniLibs/arm64-v8a
+      - name: Build
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --console=plain
+      - name: Look inside
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          unzip -l "$apk" > files.txt
+          for f in lib/arm64-v8a/libtunr_android.so assets/themes.json classes.dex; do
+            grep -q " $f$" files.txt || { echo "::error::$f is missing from the APK"; exit 1; }
+          done
+          nm -D --defined-only android/app/src/main/jniLibs/arm64-v8a/libtunr_android.so > names.txt
+          for n in start call; do
+            grep -q "Java_io_github_xnick417x_tunr_engine_Native_$n$" names.txt || { echo "::error::The engine lacks $n"; exit 1; }
+          done
+          unzip -oq "$apk" 'classes*.dex' -d dex
+          grep -qa 'Lio/github/xnick417x/tunr/engine/Native;' dex/*.dex || { echo "::error::The engine's class was renamed"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.signed
+        with:
+          name: unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 1
+
+  # The key only meets apksigner: Gradle and its plugins never see it.
+  sign:
+    name: Sign
+    if: github.event_name == 'workflow_dispatch' && inputs.signed
+    needs: [engine-tests, app, apk]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: android-signing
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: unsigned
+      - name: Sign and check
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/k"' EXIT
+          printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/k"
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$signer" sign --ks "$RUNNER_TEMP/k" --ks-key-alias tunr --ks-pass env:PASSWORD --out Tunr.apk app-release-unsigned.apk
+          "$signer" verify --print-certs Tunr.apk | tee certs.txt
+          grep -q "$RELEASE_CERT" certs.txt || { echo "::error::Signed with another key"; exit 1; }
+      # Only finished work is kept: on other branches this just proves that signing works.
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/Master'
+        with:
+          name: Tunr-signed
+          path: Tunr.apk
+          retention-days: 14

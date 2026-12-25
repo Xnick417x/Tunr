@@ -128,8 +128,8 @@ fun TrackRow(
         Box(Modifier.width(30.dp), Alignment.Center) { if (current) Playing(color = LocalAccent.current) else T("$number", color = Ink.dim, size = 14.sp) }
     } else {
         Box(contentAlignment = Alignment.Center) {
-            Cover(t.thumbs, 44.dp, Modifier.size(44.dp), RoundedCornerShape(5.dp), t.id)
-            if (current) Box(Modifier.size(44.dp).clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = 0.55f)), Alignment.Center) { Playing() }
+            Cover(t.thumbs, 44.dp, Modifier.size(44.dp), ThumbShape, t.id)
+            if (current) Box(Modifier.size(44.dp).clip(ThumbShape).background(Color.Black.copy(alpha = 0.55f)), Alignment.Center) { Playing() }
         }
     }
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -180,7 +180,7 @@ fun Heading(title: String, modifier: Modifier = Modifier, over: String? = null, 
 ) {
     Column(Modifier.weight(1f)) {
         if (!over.isNullOrEmpty()) T(over.uppercase(), Modifier.padding(bottom = 3.dp), size = 10.5.sp, weight = FontWeight.SemiBold, color = Ink.dim)
-        T(title, size = 20.sp, weight = FontWeight.ExtraBold)
+        T(title, size = 20.sp, weight = FontWeight(Themes.now.headWeight))
     }
     if (action != null) Pill(action, small = true, onTap = onAction)
 }
@@ -189,7 +189,7 @@ fun Heading(title: String, modifier: Modifier = Modifier, over: String? = null, 
 fun Pill(label: String, modifier: Modifier = Modifier, glyph: String? = null, bright: Boolean = false, small: Boolean = false, on: Boolean = false, onTap: () -> Unit) {
     val ink = if (bright || on) Ink.bg else Ink.text
     Row(
-        modifier.height(if (small) 32.dp else 42.dp).clip(CircleShape).background(if (bright || on) Color.White else Ink.fillStrong).tap(onTap = onTap).padding(horizontal = if (small) 13.dp else 18.dp),
+        modifier.height(if (small) 32.dp else 42.dp).clip(Themes.now.pill).background(if (bright || on) Color.White else Ink.fillStrong).tap(onTap = onTap).padding(horizontal = if (small) 13.dp else 18.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -226,8 +226,11 @@ fun PlayShape(pause: Boolean, modifier: Modifier, color: Color) = Canvas(modifie
 fun PlayButton(size: Dp, modifier: Modifier = Modifier, onTap: () -> Unit = Playback::toggle) {
     val on = Playback.playing || Playback.loading
     val label = stringResource(if (on) R.string.ui_pause else R.string.ui_play)
-    Box(modifier.size(size).clip(CircleShape).background(Color.White).semantics { contentDescription = label }.tap(onTap = onTap), Alignment.Center) {
-        if (Playback.loading) Spinner(Modifier.size(size * 0.5f), Ink.bg) else PlayShape(on, Modifier.size(size * 0.36f), Ink.bg)
+    val look = Themes.now.play
+    val back = if (look == "disc") Color.White else if (look == "ghost") Ink.fillStrong else Color.Transparent
+    val ink = if (look == "disc") Ink.bg else Ink.text
+    Box(modifier.size(size).clip(CircleShape).background(back).semantics { contentDescription = label }.tap(onTap = onTap), Alignment.Center) {
+        if (Playback.loading) Spinner(Modifier.size(size * 0.5f), ink) else PlayShape(on, Modifier.size(size * if (look == "bare") 0.52f else 0.36f), ink)
     }
 }
 

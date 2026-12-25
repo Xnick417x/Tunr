@@ -22,7 +22,9 @@ import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.ui.Tunr
 import io.github.xnick417x.tunr.ui.Fonts
 import io.github.xnick417x.tunr.ui.Look
+import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.ui.Nav
+import io.github.xnick417x.tunr.ui.Themes
 import io.github.xnick417x.tunr.ui.act
 import io.github.xnick417x.tunr.ui.openLink
 import java.lang.ref.WeakReference
@@ -35,6 +37,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         Fonts.init(assets)
+        Themes.init(assets)
         LyricsCheck.activity = WeakReference(this)
         if (savedInstanceState == null) opened(intent)
         setContent {
@@ -68,6 +71,7 @@ class MainActivity : ComponentActivity() {
 
     private fun opened(i: Intent) {
         if (BuildConfig.DEBUG && i.hasExtra("segments")) Streams.segmentsOnly = i.getBooleanExtra("segments", false)
+        if (BuildConfig.DEBUG) i.getStringExtra("theme")?.let { Prefs.theme = it }
         if (i.getBooleanExtra(PLAYER, false)) Nav.player = true
         when (i.action) {
             Intent.ACTION_VIEW -> i.dataString?.let(::openLink)

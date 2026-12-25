@@ -1,8 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Ask a question
-    url: https://github.com/grapedjuice/ytm-rs/discussions/categories/q-a
-    about: Not sure something is a bug? Ask in Discussions.
-  - name: Share your setup
-    url: https://github.com/grapedjuice/ytm-rs/discussions/categories/show-and-tell
-    about: Show off your theme, colors or favorite lyrics view.
+  - name: A problem with Aeri on a computer
+    url: https://github.com/grapedjuice/ytm-rs/issues
+    about: Tunr is the Android app. Aeri, the desktop app it's based on, has its own repository.

@@ -5,7 +5,7 @@ name: Tests
 # Not for changes only to the README and its screenshots, which the code doesn't use.
 on:
   pull_request:
-    paths-ignore: [README.md, docs/readme/**]
+    paths-ignore: ["*.md", docs/**, android/**, .github/**]
   push:
     branches: [main]
     paths-ignore: [README.md, docs/readme/**]

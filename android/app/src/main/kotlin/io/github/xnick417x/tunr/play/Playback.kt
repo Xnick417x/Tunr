@@ -298,8 +298,22 @@ object Playback {
         exo.play()
     }
 
+    private var letGo = -MINUTE
+    private var asked = -MINUTE
+
+    // Play was pressed on the phone soon after something else, such as headphones, paused it.
+    fun pressedPlay() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - letGo < 30_000) asked = now
+    }
+
     fun toggle() {
-        if (exo.isPlaying || (exo.playWhenReady && exo.playbackState == Player.STATE_BUFFERING)) return exo.pause()
+        if (exo.isPlaying || (exo.playWhenReady && exo.playbackState == Player.STATE_BUFFERING)) {
+            exo.pause()
+            letGo = -MINUTE
+            return
+        }
+        pressedPlay()
         failures = 0
         problem = null
         if (exo.playbackState == Player.STATE_ENDED) exo.seekToDefaultPosition(if (queue.size > 1 && index == queue.lastIndex) 0 else index)
@@ -529,6 +543,8 @@ object Playback {
         }
     }
 
+    private const val MINUTE = 60_000L
+
     private object Events : Player.Listener {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
@@ -573,6 +589,17 @@ object Playback {
         }
 
         override fun onPlayWhenReadyChanged(on: Boolean, reason: Int) {
+            Log.i("Tunr", "${if (on) "play" else "pause"}, reason $reason")
+            if (!on) {
+                val now = SystemClock.elapsedRealtime()
+                // Headphones put away pause first and disconnect seconds later, which would pause again.
+                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY && now - asked < 12_000) {
+                    asked = -MINUTE
+                    scope.launch { exo.play() }
+                    return
+                }
+                letGo = now
+            }
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                 sleep(0)
                 if (exo.hasNextMediaItem()) exo.seekToNextMediaItem()

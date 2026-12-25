@@ -5,7 +5,9 @@ import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +33,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -53,9 +57,9 @@ import io.github.xnick417x.tunr.play.BANDS
 import io.github.xnick417x.tunr.play.EqMath
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
+import kotlin.math.log2
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.log2
 
 object Session {
     suspend fun refresh() {
@@ -91,6 +95,7 @@ object Session {
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
+    val resources = LocalResources.current
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
         item { TopLine(stringResource(R.string.settings_title)) }
@@ -122,6 +127,10 @@ fun SettingsScreen() {
             } else {
                 Action(Glyph.CircleUser, stringResource(R.string.login_youtube), stringResource(R.string.nav_library_sign_in)) { Nav.open(Page.SignIn) }
             }
+        }
+        section(R.string.appearance) {
+            Action(null, stringResource(R.string.themes), Themes.now.name) { Nav.open(Page.Themes) }
+            Toggle(stringResource(R.string.moving_background), stringResource(R.string.moving_background_desc), Prefs.movingBackground) { Prefs.movingBackground = it }
         }
         section(R.string.settings_playback) {
             Toggle(stringResource(R.string.settings_autoplay), stringResource(R.string.settings_autoplay_desc), Prefs.autoplay) { Prefs.autoplay = it }
@@ -155,7 +164,6 @@ fun SettingsScreen() {
             Toggle(stringResource(R.string.show_translation), null, Prefs.translate) { Prefs.translate = it }
             Toggle(stringResource(R.string.show_romanization), null, Prefs.romanize) { Prefs.romanize = it }
             Toggle(stringResource(R.string.keep_screen_on), null, Prefs.keepScreenOn) { Prefs.keepScreenOn = it }
-            Toggle(stringResource(R.string.moving_background), stringResource(R.string.moving_background_desc), Prefs.movingBackground) { Prefs.movingBackground = it }
         }
         section(R.string.settings_storage) {
             Toggle(stringResource(R.string.download_mobile), null, Prefs.downloadMobile) {
@@ -177,12 +185,12 @@ fun SettingsScreen() {
                     }
                     tell("clear_cache")
                     used = measure()
-                    Toasts.show(context.getString(R.string.settings_cache_cleared, android.text.format.Formatter.formatShortFileSize(context, (before - used).coerceAtLeast(0))))
+                    Toasts.show(resources.getString(R.string.settings_cache_cleared, android.text.format.Formatter.formatShortFileSize(context, (before - used).coerceAtLeast(0))))
                 }
             }
         }
         section(R.string.settings_about) {
-            Action(Glyph.Info, "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", stringResource(R.string.about_app)) { open("https://github.com/Xnick417x/ytm-rs") }
+            Action(Glyph.Info, "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", stringResource(R.string.about_app)) { open("https://github.com/Xnick417x/Tunr") }
             Action(Glyph.MicVocal, stringResource(R.string.settings_lyrics), stringResource(R.string.settings_about_lyrics_sources)) { open("https://better-lyrics.boidu.dev") }
         }
     }
@@ -198,11 +206,13 @@ private fun LazyListScope.section(title: Int, content: @Composable () -> Unit) =
 @Composable
 private fun Switch(on: Boolean) {
     val at by animateFloatAsState(if (on) 1f else 0f, label = "switch")
-    val accent = LocalAccent.current
+    val (accent, bg) = LocalAccent.current to Ink.bg
     Canvas(Modifier.size(44.dp, 26.dp)) {
         val r = size.height / 2
         drawRoundRect(androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), accent, at), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
-        drawCircle(Color.White, r * 0.76f, Offset(r + (size.width - 2 * r) * at, r))
+        // A bright accent would hide a white knob.
+        val knob = if (accent.luminance() > 0.6f) androidx.compose.ui.graphics.lerp(Color.White, bg, at) else Color.White
+        drawCircle(knob, r * 0.76f, Offset(r + (size.width - 2 * r) * at, r))
     }
 }
 
@@ -219,11 +229,13 @@ private fun Toggle(title: String, about: String?, on: Boolean, onChange: (Boolea
 }
 
 @Composable
-private fun Action(glyph: String, title: String, about: String? = null, onTap: () -> Unit) = Row(
+private fun Action(glyph: String?, title: String, about: String? = null, onTap: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 54.dp).tap(onTap = onTap).padding(horizontal = 16.dp, vertical = 11.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Icon(glyph, size = 19.dp, color = Ink.dim)
+    // The themes' row shows the theme's own colors.
+    if (glyph != null) Icon(glyph, size = 19.dp, color = Ink.dim)
+    else Box(Modifier.size(19.dp).clip(CircleShape).background(LocalAccent.current).border(1.5.dp, Ink.text, CircleShape))
     Column(Modifier.weight(1f).padding(start = 14.dp)) {
         T(title, size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
         if (about != null) T(about, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 16.5.sp)

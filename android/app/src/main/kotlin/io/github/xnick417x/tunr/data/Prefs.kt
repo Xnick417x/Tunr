@@ -40,6 +40,7 @@ object Prefs {
     var eqOn by pref(false)
     var eq by pref(List(10) { "0" }.joinToString(","))
 
+    var theme by pref("tunr")
     var movingBackground by pref(true)
     var translate by pref(true)
     var romanize by pref(true)

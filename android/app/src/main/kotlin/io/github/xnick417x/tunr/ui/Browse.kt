@@ -324,7 +324,7 @@ fun CardLine(c: Card) = Row(
     Modifier.fillMaxWidth().height(68.dp).clip(CardShape).tap(hold = { Sheets.show { CardMenu(c) } }) { openCard(c) }.padding(horizontal = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Cover(c.thumbs, 52.dp, Modifier.size(52.dp), if (c.round) CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
+    Cover(c.thumbs, 52.dp, Modifier.size(52.dp), if (c.round) CircleShape else ThumbShape)
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
         T(c.title, size = 14.5.sp, weight = FontWeight.SemiBold)
         if (c.subtitle.isNotEmpty()) T(c.subtitle, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim)

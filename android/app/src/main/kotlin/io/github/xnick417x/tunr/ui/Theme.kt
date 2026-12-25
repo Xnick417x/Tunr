@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -39,35 +38,40 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-// The desktop app's dark colors.
+// The theme's colors.
 object Ink {
-    val bg = Color(0xFF0C0A0E)
-    val text = Color(0xFFF2F0F5)
-    val dim = Color(0xFFB2ACBA)
-    val faint = Color(0xFF827C8C)
+    val bg get() = Themes.now.bgColor
+    val text get() = Themes.now.textColor
+    val dim get() = Themes.now.dimColor
+    val faint get() = Themes.now.faintColor
     val red = Color(0xFFFF3048)
-    val surface = Color(0xFF1C1820)
-    val menu = Color(0xFF26222A)
+    val menu get() = Themes.now.menuColor
     val fill = Color.White.copy(alpha = 0.08f)
     val fillStrong = Color.White.copy(alpha = 0.14f)
     val line = Color.White.copy(alpha = 0.10f)
 }
 
 object Fonts {
-    lateinit var inter: FontFamily
-        private set
+    private lateinit var families: Map<String, FontFamily>
+    val text get() = of(Themes.now.font)
     lateinit var icons: FontFamily
         private set
 
     fun init(assets: AssetManager) {
-        inter = FontFamily(
-            Font("Inter-Regular.ttf", assets, FontWeight.Normal),
-            Font("Inter-Medium.ttf", assets, FontWeight.Medium),
-            Font("Inter-SemiBold.ttf", assets, FontWeight.SemiBold),
-            Font("Inter-ExtraBold.ttf", assets, FontWeight.ExtraBold),
+        fun family(file: String, vararg faces: Pair<String, FontWeight>) = FontFamily(faces.map { (n, w) -> Font("$file-$n.ttf", assets, w) })
+        val (regular, medium, semi) = Triple("Regular" to FontWeight.Normal, "Medium" to FontWeight.Medium, "SemiBold" to FontWeight.SemiBold)
+        val (bold, extra) = ("Bold" to FontWeight.Bold) to ("ExtraBold" to FontWeight.ExtraBold)
+        families = mapOf(
+            "inter" to family("Inter", regular, medium, semi, extra),
+            "google" to family("GoogleSansFlex", regular, medium, semi, bold),
+            "figtree" to family("Figtree", regular, medium, semi, extra),
+            "dm" to family("DMSans", regular, medium, semi, bold),
+            "instrument" to family("InstrumentSans", regular, medium, semi),
         )
         icons = FontFamily(Font("icons.ttf", assets))
     }
+
+    fun of(name: String) = families[name] ?: families.getValue("inter")
 }
 
 val LocalAccent = staticCompositionLocalOf { Ink.red }
@@ -85,7 +89,7 @@ fun T(
 ) = BasicText(
     text,
     modifier,
-    TextStyle(color = color, fontSize = size, fontWeight = weight, fontFamily = Fonts.inter, textAlign = align, lineHeight = height),
+    TextStyle(color = color, fontSize = size, fontWeight = weight, fontFamily = Fonts.text, textAlign = align, lineHeight = height),
     overflow = TextOverflow.Ellipsis,
     maxLines = lines,
 )
@@ -147,6 +151,7 @@ fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size
         Icon(glyph, size = icon, color = if (enabled) color else color.copy(alpha = 0.35f))
     }
 
-val CardShape = RoundedCornerShape(8.dp)
-val PanelShape = RoundedCornerShape(14.dp)
-val BarShape = RoundedCornerShape(18.dp)
+val CardShape get() = Themes.now.card
+val ThumbShape get() = Themes.now.thumb
+val PanelShape get() = Themes.now.panel
+val BarShape get() = Themes.now.barShape
