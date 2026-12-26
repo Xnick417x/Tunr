@@ -41,7 +41,7 @@
     <string name="themes">Motywy</string>
     <string name="theme_default">Domyślny</string>
     <string name="theme_by">autor: %1$s</string>
-    <string name="themes_credit">Większość tych motywów pochodzi z Aeri, a pierwotnie stworzyły je dla Better Lyrics osoby wymienione pod nimi. Przytrzymaj motyw, aby otworzyć oryginał.</string>
+    <string name="themes_credit">Większość tych motywów pochodzi z Aeri i jego strony z motywami, a stworzyły je osoby wymienione pod nimi. Przytrzymaj motyw, aby otworzyć oryginał.</string>
     <string name="moving_background">Ruchome tło</string>
     <string name="moving_background_desc">Kolory okładki powoli płyną za odtwarzaczem</string>
     <string name="stop_with_app">Zatrzymaj po zamknięciu aplikacji</string>

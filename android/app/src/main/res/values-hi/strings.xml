@@ -41,7 +41,7 @@
     <string name="themes">थीम</string>
     <string name="theme_default">डिफ़ॉल्ट</string>
     <string name="theme_by">%1$s की बनाई</string>
-    <string name="themes_credit">इनमें से ज़्यादातर थीम Aeri से हैं, और इन्हें पहले Better Lyrics के लिए उन लोगों ने बनाया था जिनके नाम नीचे हैं। मूल थीम खोलने के लिए उसे दबाकर रखें।</string>
+    <string name="themes_credit">इनमें से ज़्यादातर थीम Aeri और उसकी थीम साइट से हैं, और इन्हें उन लोगों ने बनाया है जिनके नाम नीचे हैं। मूल थीम खोलने के लिए उसे दबाकर रखें।</string>
     <string name="moving_background">चलता बैकग्राउंड</string>
     <string name="moving_background_desc">कवर के रंग प्लेयर के पीछे धीरे-धीरे बहते हैं</string>
     <string name="stop_with_app">ऐप बंद होने पर रोकें</string>

@@ -158,7 +158,7 @@ data class Theme(
 }
 
 object Themes {
-    val own = Theme()
+    val own = Theme(about = "Tunr's own look: blurred glass in the colors of the song that's playing.")
     lateinit var all: List<Theme>
         private set
     val now get() = if (::all.isInitialized) all.find { it.id == Prefs.theme } ?: own else own
@@ -225,6 +225,7 @@ private fun ThemePreview(t: Theme, modifier: Modifier) = Box(modifier.background
     val song = Playback.track
     val art = Look.art
     when (t.back) {
+        "solid" -> {}
         "accent" -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.32f), Color.Transparent))))
         "cover" -> if (song != null) Cover(song.thumbs, 180.dp, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), song.id)
         else -> Image(remember(art) { art.backdrop.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, alpha = t.backDim * 0.85f)

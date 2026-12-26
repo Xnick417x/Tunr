@@ -41,7 +41,7 @@
     <string name="themes">Thema\'s</string>
     <string name="theme_default">Standaard</string>
     <string name="theme_by">door %1$s</string>
-    <string name="themes_credit">De meeste van deze thema\'s komen uit Aeri en zijn oorspronkelijk voor Better Lyrics gemaakt door de mensen die eronder staan. Houd een thema ingedrukt om het origineel te openen.</string>
+    <string name="themes_credit">De meeste van deze thema\'s komen uit Aeri en van de bijbehorende themasite, en zijn gemaakt door de mensen die eronder staan. Houd een thema ingedrukt om het origineel te openen.</string>
     <string name="moving_background">Bewegende achtergrond</string>
     <string name="moving_background_desc">De kleuren van de hoes bewegen langzaam achter de speler</string>
     <string name="stop_with_app">Stoppen als de app wordt gesloten</string>

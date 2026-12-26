@@ -41,7 +41,7 @@
     <string name="themes">Temalar</string>
     <string name="theme_default">Varsayılan</string>
     <string name="theme_by">yapan: %1$s</string>
-    <string name="themes_credit">Bu temaların çoğu Aeri\'den gelir ve ilk olarak altlarında adı geçen kişiler tarafından Better Lyrics için yapılmıştır. Özgün halini açmak için temaya basılı tut.</string>
+    <string name="themes_credit">Bu temaların çoğu Aeri\'den ve tema sitesinden gelir ve altlarında adı geçen kişiler tarafından yapılmıştır. Özgün halini açmak için temaya basılı tut.</string>
     <string name="moving_background">Hareketli arka plan</string>
     <string name="moving_background_desc">Kapağın renkleri oynatıcının arkasında yavaşça kayar</string>
     <string name="stop_with_app">Uygulama kapanınca durdur</string>

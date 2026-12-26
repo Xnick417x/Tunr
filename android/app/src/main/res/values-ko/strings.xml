@@ -41,7 +41,7 @@
     <string name="themes">테마</string>
     <string name="theme_default">기본</string>
     <string name="theme_by">제작: %1$s</string>
-    <string name="themes_credit">대부분의 테마는 Aeri에서 가져왔으며, 아래에 이름이 적힌 분들이 Better Lyrics용으로 처음 만들었습니다. 테마를 길게 누르면 원본이 열립니다.</string>
+    <string name="themes_credit">대부분의 테마는 Aeri와 Aeri 테마 사이트에서 가져왔으며, 아래에 이름이 적힌 분들이 만들었습니다. 테마를 길게 누르면 원본이 열립니다.</string>
     <string name="moving_background">움직이는 배경</string>
     <string name="moving_background_desc">커버 색이 플레이어 뒤에서 천천히 흐릅니다</string>
     <string name="stop_with_app">앱을 닫으면 중지</string>

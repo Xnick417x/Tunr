@@ -320,6 +320,7 @@ fun PageBackground(accent: Color) {
 fun PlayerBackground(track: Track, moving: Boolean) {
     val t = Themes.now
     when (t.back) {
+        "solid" -> {}
         "accent" -> Glow(LocalAccent.current, 0.34f)
         "cover" -> {
             Crossfade(track, Modifier.fillMaxSize(), tween(900), label = "behind") { Cover(it.thumbs, 460.dp, Modifier.fillMaxSize(), RectangleShape, it.id) }

@@ -41,7 +41,7 @@
     <string name="themes">テーマ</string>
     <string name="theme_default">デフォルト</string>
     <string name="theme_by">作者: %1$s</string>
-    <string name="themes_credit">これらのテーマの多くは Aeri のもので、もともとは下に名前のある方々が Better Lyrics のために作りました。テーマを長押しすると元のページが開きます。</string>
+    <string name="themes_credit">これらのテーマの多くは Aeri とそのテーマサイトのもので、下に名前のある方々が作りました。テーマを長押しすると元のページが開きます。</string>
     <string name="moving_background">動く背景</string>
     <string name="moving_background_desc">カバーの色がプレーヤーの後ろをゆっくり流れます</string>
     <string name="stop_with_app">アプリを閉じたら停止</string>
