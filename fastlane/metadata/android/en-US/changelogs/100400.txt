@@ -3,4 +3,5 @@
 - Lyrics light up word by word on more songs, with a color for each singer in some themes
 - Not interested, for songs, albums and playlists you'd rather not see
 - History is the first button on Home
+- A new layout for when your phone is on its side
 - Fixed: songs that kept loading on some networks, and the Home button while the bar is tucked in
