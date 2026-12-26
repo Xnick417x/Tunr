@@ -57,6 +57,13 @@ data class Entry(val track: Track, val key: Long, val order: Int, val auto: Bool
 @Serializable
 private data class Watch(val first: List<Double> = emptyList(), val every: Double = 40.0)
 
+// Where the music begins, in ms. "Previous" counts its 3 seconds from there.
+internal fun opening(skips: List<List<Double>>): Long {
+    var end = 0.0
+    skips.filter { it.size == 2 }.sortedBy { it[0] }.forEach { if (it[0] <= end + 3) end = maxOf(end, it[1]) }
+    return (end * 1000).toLong()
+}
+
 // The one player of the app; the screens and the media session both use it.
 object Playback {
     private lateinit var app: Context
@@ -594,6 +601,7 @@ object Playback {
         tries = 0
         triedAt = 0.0
         skips = emptyList()
+        exo.setMaxSeekToPreviousPositionMs(3_000)
         reported = null
         noted = null
         applySound()
@@ -603,7 +611,9 @@ object Playback {
         Likes.look(t)
         if (Prefs.skipNonMusic && (t.video || t.musicVideo)) scope.launch {
             val found = runCatching { Engine.ask<List<List<Double>>>("sponsor", "id" to t.id, "duration" to (t.duration ?: 0)) }.getOrDefault(emptyList())
-            if (track?.id == t.id) skips = found
+            if (track?.id != t.id) return@launch
+            skips = found
+            exo.setMaxSeekToPreviousPositionMs(opening(found) + 3_000)
         }
         fill()
     }
