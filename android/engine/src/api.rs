@@ -464,6 +464,23 @@ mod tests {
         assert_eq!((crate::innertube::ua(), crate::innertube::added().len()), (was, 0));
     }
 
+    // TUNR_SONGS: what to search for, with ; between. Says which lyrics each first hit has.
+    #[test]
+    #[ignore = "asks YouTube Music"]
+    fn lyrics_for_real() {
+        let dir = std::env::temp_dir().join("tunr-lyrics-test");
+        start(&json!({ "dir": dir.to_str().unwrap() })).unwrap();
+        let mut found = 0;
+        for song in std::env::var("TUNR_SONGS").expect("TUNR_SONGS").split(';') {
+            let track = call("search_tracks", &json!({ "query": song })).unwrap()["tracks"][0].clone();
+            let got = call("lyrics", &json!({ "track": track })).unwrap_or_default();
+            let kinds = got.as_array().into_iter().flatten().map(|l| format!("{} {}", l["provider"], l["sync"])).collect::<Vec<_>>();
+            found += usize::from(!kinds.is_empty());
+            println!("lyrics of {song}: {}", kinds.join(", "));
+        }
+        assert!(found > 0);
+    }
+
     #[test]
     #[ignore = "asks YouTube Music"]
     fn answers_for_real() {

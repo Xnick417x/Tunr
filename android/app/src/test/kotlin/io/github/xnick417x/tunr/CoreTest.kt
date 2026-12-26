@@ -21,6 +21,7 @@ import io.github.xnick417x.tunr.play.Piece
 import io.github.xnick417x.tunr.play.Repack
 import io.github.xnick417x.tunr.play.SongFiles
 import io.github.xnick417x.tunr.play.Streams
+import io.github.xnick417x.tunr.play.opening
 import io.github.xnick417x.tunr.ui.Theme
 import androidx.compose.ui.graphics.luminance
 import androidx.media3.common.C
@@ -330,5 +331,13 @@ class CoreTest {
         assertEquals(listOf(4, 44100, 2), found[0].let { listOf(it.size, it.rate, it.channels) })
         assertTrue(found[0].config.contentEquals(byteArrayOf(0x12, 0x10)))
         assertTrue(runCatching { Repack.adts(frame + frame.copyOf(9), 0) }.isFailure)
+    }
+
+    @Test
+    fun anOpeningIsWhatIsSkippedBeforeTheMusic() {
+        assertEquals(0L, opening(emptyList()))
+        assertEquals(0L, opening(listOf(listOf(200.0, 230.0))))
+        assertEquals(85_781L, opening(listOf(listOf(40.0, 85.781), listOf(0.0, 41.0), listOf(200.0, 230.0))))
+        assertEquals(22_000L, opening(listOf(listOf(1.5, 22.0))))
     }
 }

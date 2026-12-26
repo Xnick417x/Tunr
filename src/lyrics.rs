@@ -776,7 +776,7 @@ impl Client {
     /// proxy can't answer and there's no direct fallback, or Better Lyrics is switched off or
     /// this build has no key for the proxy.
     async fn fetch_stream(&self, q: &Query<'_>) -> anyhow::Result<(Vec<Lyrics>, bool)> {
-        let route = lyrics_route(std::env::var("YTM_LYRICS_SERVER").ok().as_deref(), std::env::var("YTM_LYRICS_DIRECT").ok().as_deref(), self.proxy_key.is_some());
+        let route = lyrics_route(std::env::var("YTM_LYRICS_SERVER").ok().as_deref(), direct_switch().as_deref(), self.proxy_key.is_some());
         if route.no_key {
             static NOTE: std::sync::Once = std::sync::Once::new();
             NOTE.call_once(|| log::info!("lyrics proxy: not asked, this build has no key for it (LYRICS_PROXY_KEY)"));
@@ -1008,7 +1008,16 @@ impl Client {
 }
 
 /// Still the app's old name: the lyrics API only takes requests from names it knows.
+#[cfg(not(target_os = "android"))]
 const USER_AGENT: &str = concat!("ytm-rs/", env!("CARGO_PKG_VERSION"), " (+https://github.com/grapedjuice/ytm-rs)");
+/// Tunr asks under its own name.
+#[cfg(target_os = "android")]
+const USER_AGENT: &str = "Tunr";
+
+/// `YTM_LYRICS_DIRECT`. Always on in Tunr, which has no proxy to ask first.
+fn direct_switch() -> Option<String> {
+    if cfg!(target_os = "android") { Some("1".to_owned()) } else { std::env::var("YTM_LYRICS_DIRECT").ok() }
+}
 
 /// The stream request's form, without its token.
 fn stream_form<'a>(q: &Query) -> Vec<(&'a str, String)> {

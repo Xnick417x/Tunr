@@ -3,6 +3,8 @@ use std::path::Path;
 // Embeds English only: the app's own text comes from Android's resources.
 fn main() {
     pages();
+    // Aeri's lyrics server is for Aeri's own releases, so there is never a key for it here.
+    std::fs::write(Path::new(&std::env::var("OUT_DIR").unwrap()).join("lyrics_key.rs"), "None").unwrap();
     let dir = Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../locales/en-US");
     println!("cargo:rerun-if-changed={}", dir.display());
     let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "ftl")).collect();
