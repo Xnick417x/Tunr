@@ -180,7 +180,7 @@ fun ThemesScreen() {
     val room = LocalRoom.current
     val at = remember { Themes.all.indexOf(Themes.now) }
     LazyVerticalGrid(
-        GridCells.Adaptive(160.dp),
+        GridCells.Adaptive(140.dp),
         Modifier.fillMaxSize().padding(horizontal = 12.dp),
         rememberLazyGridState(if (at > 5) at else 0),
         room,

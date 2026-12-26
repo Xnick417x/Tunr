@@ -227,7 +227,7 @@ fun CardGrid(title: String, cards: List<Card>?, problem: EngineError? = null, ag
     val near by remember(state) { derivedStateOf { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= state.layoutInfo.totalItemsCount - 6 } }
     LaunchedEffect(near, cards?.size) { if (near && cards != null) more?.invoke() }
     LazyVerticalGrid(
-        GridCells.Adaptive(150.dp),
+        GridCells.Adaptive(140.dp),
         Modifier.fillMaxSize(),
         state,
         LocalRoom.current.plusSides(16.dp),
