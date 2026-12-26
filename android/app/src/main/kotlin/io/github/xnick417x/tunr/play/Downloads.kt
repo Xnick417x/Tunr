@@ -30,6 +30,7 @@ import io.github.xnick417x.tunr.data.at
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
+import io.github.xnick417x.tunr.ui.Toasts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -130,6 +131,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 fail(d, applicationContext.getString(R.string.download_failed))
             } catch (e: EngineError) {
                 if (e.offline) return@withContext Result.retry()
+                // Asking again never helps here, so it leaves the list at once.
+                if (e.kind == "live") {
+                    Downloads.remove(listOf(d.track.id))
+                    withContext(Dispatchers.Main) { Toasts.show(e) }
+                    continue
+                }
                 fail(d, e.message.orEmpty())
             } catch (e: IOException) {
                 Log.w("Tunr", "download stopped", e)

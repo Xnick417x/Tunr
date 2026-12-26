@@ -55,6 +55,8 @@ pub fn kind(e: &anyhow::Error) -> &'static str {
     let msg = format!("{e:#}");
     if msg.contains("sign in first") || msg.contains("Sign in to play") {
         "sign_in"
+    } else if msg.contains("Live streams can't be downloaded") {
+        "live"
     } else if e.chain().any(|c| c.downcast_ref::<reqwest::Error>().is_some_and(|r| r.is_connect() || r.is_timeout())) {
         "offline"
     } else {

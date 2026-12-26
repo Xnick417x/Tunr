@@ -99,7 +99,7 @@ data class ShelfKind(@SerialName("Cards") val cards: List<Card>? = null, @Serial
 data class Browse(val id: String, val params: String? = null)
 
 @Serializable
-data class Shelf(val title: String, val strapline: String? = null, val more: Browse? = null, val kind: ShelfKind)
+data class Shelf(val title: String, val strapline: String? = null, val more: Browse? = null, val kind: ShelfKind, @SerialName("speed_dial") val again: Boolean = false)
 
 @Serializable
 data class Chip(val title: String, val params: String? = null, val selected: Boolean = false)
