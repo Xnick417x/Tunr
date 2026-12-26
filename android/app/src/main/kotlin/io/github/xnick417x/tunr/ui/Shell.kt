@@ -433,7 +433,7 @@ private fun ToastHost(modifier: Modifier) {
     val now = Toasts.now
     LaunchedEffect(now) {
         if (now != null) {
-            delay(if (now.action != null) 6000 else 3200)
+            delay(if (now.action != null) 10_000 else 3200)
             Toasts.now = null
         }
     }

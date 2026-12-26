@@ -213,11 +213,11 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     t.artists.filter { it.id != null }.let { all ->
         all.forEach { a -> MenuRow(Glyph.User, if (all.size == 1 && !t.episode) stringResource(R.string.player_go_to_artist) else a.name) { Nav.open(Page.Artist(a.id!!)) } }
     }
+    val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
+    if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, t.url) } }
     MenuRow(Glyph.Info, stringResource(R.string.ui_song_info)) { Sheets.show { SongInfo(t) } }
     if (forget != null) MenuRow(Glyph.Trash2, stringResource(R.string.remove_from_history)) { pick(forget) }
-    val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
-    if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
 }
 
 @Composable
@@ -299,8 +299,8 @@ fun CardMenu(c: Card) = Sheet {
         if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { act { songsOf(c).let { s -> Sheets.show { AddToPlaylist(s) } } } }
         MenuRow(Glyph.Download, stringResource(R.string.settings_download)) { pick { act { Downloads.add(songsOf(c)) } } }
     }
-    MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, linkOf(c.target)) } }
     if (Unwanted.can(Unwanted.key(c))) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.card(c) } }
+    MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, linkOf(c.target)) } }
 }
 
 @Composable
