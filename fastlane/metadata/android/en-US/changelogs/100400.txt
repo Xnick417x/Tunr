@@ -1,0 +1,6 @@
+- 28 more themes, 70 in all, with previews that look like them
+- The player's tools are behind a small bar to pull up
+- Lyrics light up word by word on more songs, with a color for each singer in some themes
+- Not interested, for songs, albums and playlists you'd rather not see
+- History is the first button on Home
+- Fixed: songs that kept loading on some networks, and the Home button while the bar is tucked in
