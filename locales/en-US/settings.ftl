@@ -96,6 +96,8 @@ settings-keep-screen-on = Keep the screen on while music plays
 settings-keep-screen-on-desc = While a song plays, the app asks the system to keep the display on, as it does for a music video. Either way, music asks the computer not to go to sleep.
 settings-double-click-play = Double-click to play songs
 settings-double-click-play-desc = A single click on a song in a list selects it instead of playing; double-click to play.
+settings-queue-up-next = Add to queue plays next
+settings-queue-up-next-desc = Place tracks added to the queue ahead of remaining playlist and autoplay songs, in the order you add them.
 settings-hide-explicit-songs = Hide explicit songs
 settings-hide-explicit-songs-desc = Leave songs marked E out of lists, search, the queue and autoplay. Ones already playing finish.
 settings-hidden-artists = Hidden artists
@@ -285,6 +287,8 @@ settings-skip-non-music-parts-desc = Jump over talking, skits and sponsor breaks
 
 settings-romanization = Romanization
 settings-romanization-desc = Japanese, Korean, Chinese, Cyrillic and other scripts in Latin letters. Timed with the lyrics when the source has it.
+settings-skip-romanization = Don't romanize these languages
+settings-skip-romanization-desc = Keep the original script when the lyrics source identifies one of these languages. Translation still works.
 settings-roman-only = Romanized lyrics only
 settings-roman-only-desc = Show the romanization in place of each line. Keep the original where no romanization is available.
 settings-translation = Translation
@@ -355,6 +359,8 @@ settings-accent-coloured-controls = Accent-colored controls
 settings-accent-coloured-controls-desc = The play button and volume slider in the accent color, like the progress line.
 settings-always-show-seek-knob = Always show the seek knob
 settings-always-show-seek-knob-desc = The knob on the progress line stays up, not only when you point at it, in themes that have one.
+settings-waveform-seek-bar = Waveform seek bar
+settings-waveform-seek-bar-desc = See how loud the song is all along, over the progress line in Now playing, and elsewhere when you point at the line. It appears once the song has downloaded.
 settings-quality-badge = Quality beside the song name
 settings-quality-badge-desc = Show the audio quality pill next to the song title instead of Now playing's header.
 settings-centered-search-bar = Centered search bar
@@ -645,6 +651,19 @@ settings-proxy-timed-out = the proxy didn't answer in time.
 settings-proxy-sign-in-refused = the proxy didn't accept the username or password.
 settings-proxy-not-found = couldn't find that proxy's address.
 settings-proxy-restart-desc = The new proxy setting is used from the next start.
+settings-dns = DNS over HTTPS
+settings-dns-desc = Look up server addresses over HTTPS instead of the system DNS. Ignored when a proxy is active.
+settings-dns-desc-macos = Look up server addresses over HTTPS instead of the system DNS. Ignored when a proxy is active; sign-in windows still use the system DNS on macOS.
+settings-dns-system = Use system DNS
+settings-dns-cloudflare = Cloudflare (1.1.1.1)
+settings-dns-google = Google (8.8.8.8)
+settings-dns-address = DNS-over-HTTPS URL
+settings-dns-custom-note = Any RFC 8484 DNS-over-HTTPS server address (https://).
+# Under the DNS URL, when it isn't a valid DoH address.
+settings-dns-not-an-address = that isn't a DNS-over-HTTPS URL, like https://1.1.1.1/dns-query
+settings-dns-scheme = use an https:// address
+settings-dns-no-host = the address needs a host
+settings-dns-restart-desc = The new DNS setting is used from the next start.
 
 ## Storage
 

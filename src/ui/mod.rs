@@ -297,6 +297,8 @@ pub enum Action {
     QueueNext(usize),
     /// Everything in the queue but the song playing goes.
     QueueClear,
+    /// A chip over Up next: its mix, for the radio songs still to come.
+    RadioChip(String),
     /// Take back what the toast up now says was done.
     Undo,
     /// A song to come dragged to the gap between songs (see `Queue::move_track`), if the
@@ -828,6 +830,7 @@ pub struct App {
     autoplay: bool,
     /// Settings › Playback › Double-click to play songs: single click selects a song row, double-click plays it.
     double_click_to_play: bool,
+    queue_up_next: bool,
     /// The level volume normalization brings songs to.
     normalize: crate::audio::Normalize,
     log_volume: bool,
@@ -939,6 +942,8 @@ pub struct App {
     /// The last radio asked for by Autoplay at the queue's end (`top_up`), rather than by
     /// Start radio: unchecking Autoplay before it comes drops it (#648).
     radio_top_up: Option<u64>,
+    /// The radio asked for by a chip over Up next, and the chip's mix (`pick_radio_chip`).
+    radio_chip: Option<(u64, String)>,
     /// Smart shuffle (Settings › Playback): songs from a radio mixed in while shuffled; and
     /// the song whose radio is on its way for it.
     smart_shuffle: bool,
@@ -1005,6 +1010,8 @@ pub struct App {
     rubber_band: bool,
     /// The progress line's knob shown all the time, not only on hover.
     seek_knob_always: bool,
+    /// Seek bars show the song's shape (see `waveform`).
+    waveform_seek_bar: bool,
     /// The quality pill beside the playing song's name, rather than only in Now playing's
     /// header.
     quality_badge: bool,
@@ -1064,6 +1071,10 @@ pub struct App {
     /// YouTube's "Most replayed" graphs this run, by video id: `None` while one is on its
     /// way, or when the video has none.
     heatmaps: HashMap<String, Option<crate::heatmap::Heatmap>>,
+    /// The shapes of the songs played this run, by video id (`None`: the song has none), and
+    /// the play one was last asked for in: one that didn't come is asked for again in the next.
+    waveforms: HashMap<String, Option<crate::waveform::Waveform>>,
+    waveform_asked: Option<u64>,
     /// The same videos' public like counts, from the same answers: `None` while on their
     /// way, or when they're hidden.
     likes: HashMap<String, Option<u64>>,
@@ -1214,6 +1225,12 @@ pub struct App {
     source_url: String,
     source_check: Arc<std::sync::Mutex<SourceCheck>>,
     source_note: Option<(bool, String)>,
+    /// Settings › Network › DNS: the saved DNS-over-HTTPS setting (`dns::active()` is this
+    /// run's), the mode picked on the page, the custom DoH URL being typed, and its error.
+    dns_saved: crate::dns::Setting,
+    dns_mode: crate::dns::Setting,
+    dns_url: String,
+    dns_error: Option<String>,
     source_test: Arc<std::sync::Mutex<SourceTest>>,
     /// Close and start again (the proxy changed).
     restart_app: bool,
@@ -1653,6 +1670,7 @@ impl App {
             recoveries: 0,
             autoplay: get("autoplay").is_none_or(|v| v == "1"),
             double_click_to_play: get("double_click_to_play").is_some_and(|v| v == "1"),
+            queue_up_next: get("queue_up_next").is_some_and(|v| v == "1"),
             normalize: get("normalize").map_or_else(Default::default, |v| crate::audio::Normalize::from_key(&v)),
             log_volume: get("log_volume").is_none_or(|v| v == "1"),
             volume_step: get("volume_step").and_then(|v| v.parse().ok()).filter(|s| volume_wheel::STEPS.contains(s)).unwrap_or(volume_wheel::DEFAULT_STEP),
@@ -1770,12 +1788,20 @@ impl App {
             source_url: String::new(),
             source_check: Default::default(),
             source_note: None,
+            dns_saved: crate::dns::active().clone(),
+            dns_mode: crate::dns::active().clone(),
+            dns_url: match crate::dns::active() {
+                crate::dns::Setting::Custom(u) => u.clone(),
+                _ => String::new(),
+            },
+            dns_error: None,
             source_test: Default::default(),
             restart_app: false,
             media_cover: Default::default(),
             radio_pending: None,
             radio_asks: 0,
             radio_top_up: None,
+            radio_chip: None,
             smart_shuffle: get("smart_shuffle").is_some_and(|v| v == "1"),
             shuffle_unplayed_albums: get("shuffle_unplayed_albums").is_some_and(|v| v == "1"),
             smart_seed: None,
@@ -1814,6 +1840,7 @@ impl App {
             smooth_scroll: get("smooth_scroll").is_none_or(|v| v == "1"),
             rubber_band: get("rubber_band").is_none_or(|v| v == "1"),
             seek_knob_always: get("seek_knob_always").is_some_and(|v| v == "1"),
+            waveform_seek_bar: get("waveform_seek_bar").is_some_and(|v| v == "1"),
             quality_badge: get("quality_badge").is_some_and(|v| v == "1"),
             centered_search_bar: get("centered_search_bar").is_some_and(|v| v == "1"),
             artist_column: artist_column(get("artist_column").as_deref()),
@@ -1846,6 +1873,8 @@ impl App {
             sing_level: get("sing_level").and_then(|v| v.parse::<u8>().ok()).unwrap_or(sing::DEFAULT_LEVEL).min(100),
             segments: None,
             heatmaps: HashMap::new(),
+            waveforms: HashMap::new(),
+            waveform_asked: None,
             likes: HashMap::new(),
             segment_skipped: None,
             ab_loop: None,
@@ -2933,6 +2962,7 @@ impl eframe::App for App {
             recap::leave(self);
         }
         hook_preview::tick(self, ctx);
+        self.request_waveform();
         // Frame pacing: idle costs nothing. While a song plays, the now-playing view and a
         // page with something moving (the playing row's bars, a drifting background) run at
         // ~30 fps so the seekbar glides; a still page at 10. The synced lyrics ask for 60 while they
@@ -3552,6 +3582,7 @@ impl App {
         let b = |v: bool| if v { "1" } else { "0" }.to_owned();
         storage.set_string("autoplay", b(self.autoplay));
         storage.set_string("double_click_to_play", b(self.double_click_to_play));
+        storage.set_string("queue_up_next", b(self.queue_up_next));
         storage.set_string("smart_shuffle", b(self.smart_shuffle));
         storage.set_string("shuffle_unplayed_albums", b(self.shuffle_unplayed_albums));
         storage.set_string("jam_name", self.jam.name.clone());
@@ -3697,6 +3728,7 @@ impl App {
         storage.set_string("smooth_scroll", b(self.smooth_scroll));
         storage.set_string("rubber_band", b(self.rubber_band));
         storage.set_string("seek_knob_always", b(self.seek_knob_always));
+        storage.set_string("waveform_seek_bar", b(self.waveform_seek_bar));
         storage.set_string("quality_badge", b(self.quality_badge));
         storage.set_string("centered_search_bar", b(self.centered_search_bar));
         storage.set_string("artist_column", b(self.artist_column));
@@ -4172,6 +4204,8 @@ const ONLINE_WAIT_MOST: f64 = 60.0;
 fn offline_text(on_downloads: bool) -> &'static str {
     if crate::proxy::in_use() {
         crate::tr!("backend-offline-proxy")
+    } else if crate::proxy::dns_active() {
+        crate::tr!("backend-offline-dns")
     } else if on_downloads {
         crate::tr!("backend-offline-in-downloads")
     } else {
