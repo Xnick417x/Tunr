@@ -41,7 +41,7 @@
     <string name="themes">Tema</string>
     <string name="theme_default">Default</string>
     <string name="theme_by">oleh %1$s</string>
-    <string name="themes_credit">Sebagian besar tema ini berasal dari Aeri, dan awalnya dibuat untuk Better Lyrics oleh orang yang disebut di bawahnya. Tahan tema untuk membuka aslinya.</string>
+    <string name="themes_credit">Sebagian besar tema ini berasal dari Aeri dan situs temanya, dan dibuat oleh orang yang disebut di bawahnya. Tahan tema untuk membuka aslinya.</string>
     <string name="moving_background">Latar bergerak</string>
     <string name="moving_background_desc">Warna sampul bergerak perlahan di belakang pemutar</string>
     <string name="stop_with_app">Berhenti saat aplikasi ditutup</string>

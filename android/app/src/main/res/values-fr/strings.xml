@@ -41,7 +41,7 @@
     <string name="themes">Thèmes</string>
     <string name="theme_default">Par défaut</string>
     <string name="theme_by">par %1$s</string>
-    <string name="themes_credit">La plupart de ces thèmes viennent d\'Aeri et ont été créés pour Better Lyrics par les personnes citées dessous. Appuyez longuement sur un thème pour ouvrir l\'original.</string>
+    <string name="themes_credit">La plupart de ces thèmes viennent d\'Aeri et de son site de thèmes, et ont été créés par les personnes citées dessous. Appuyez longuement sur un thème pour ouvrir l\'original.</string>
     <string name="moving_background">Fond animé</string>
     <string name="moving_background_desc">Les couleurs de la pochette glissent lentement derrière le lecteur</string>
     <string name="stop_with_app">Arrêter quand l\'appli est fermée</string>

@@ -41,7 +41,7 @@
     <string name="themes">Chủ đề</string>
     <string name="theme_default">Mặc định</string>
     <string name="theme_by">của %1$s</string>
-    <string name="themes_credit">Phần lớn chủ đề này đến từ Aeri và ban đầu do những người ghi bên dưới làm cho Better Lyrics. Nhấn giữ một chủ đề để mở bản gốc.</string>
+    <string name="themes_credit">Phần lớn chủ đề này đến từ Aeri và trang chủ đề của Aeri, do những người ghi bên dưới làm. Nhấn giữ một chủ đề để mở bản gốc.</string>
     <string name="moving_background">Nền chuyển động</string>
     <string name="moving_background_desc">Màu của bìa trôi chậm phía sau trình phát</string>
     <string name="stop_with_app">Dừng khi đóng ứng dụng</string>

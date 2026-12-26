@@ -41,7 +41,7 @@
     <string name="themes">Designs</string>
     <string name="theme_default">Standard</string>
     <string name="theme_by">von %1$s</string>
-    <string name="themes_credit">Die meisten dieser Designs stammen aus Aeri und wurden ursprünglich von den darunter genannten Personen für Better Lyrics gemacht. Halte ein Design gedrückt, um das Original zu öffnen.</string>
+    <string name="themes_credit">Die meisten dieser Designs stammen aus Aeri und von seiner Design-Website und wurden von den darunter genannten Personen gemacht. Halte ein Design gedrückt, um das Original zu öffnen.</string>
     <string name="moving_background">Bewegter Hintergrund</string>
     <string name="moving_background_desc">Die Farben des Covers ziehen langsam hinter dem Player vorbei</string>
     <string name="stop_with_app">Anhalten, wenn die App geschlossen wird</string>

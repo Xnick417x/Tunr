@@ -5,7 +5,7 @@
 <h1 align="center">Tunr</h1>
 
 <p align="center">
-  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/ytm-rs">Aeri</a></strong> — blurred glass, lyrics that follow every word, 42 themes, music videos, podcasts, downloads and background playback, with no ads and no tracking.
+  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/ytm-rs">Aeri</a></strong> — blurred glass, lyrics that follow every word, 70 themes, music videos, podcasts, downloads and background playback, with no ads and no tracking.
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ Get the APK from [Releases](https://github.com/Xnick417x/Tunr/releases/latest) a
 
 - **Plays in the background**: controls in the notification, on the lock screen and on headphones. The queue is still there after a restart.
 - **Lyrics that follow the song**: word by word where available, with translations and romanization. Tap a line to jump to it. Tap the cover or swipe it up to open them, and swipe across or pull down to close them.
-- **42 themes**, light and dark. See [Themes](#themes).
+- **70 themes**, light and dark. See [Themes](#themes).
 - **Blurred glass**: the bars and menus blur what's behind them, over a background that drifts in the cover's colors.
 - **Your library**: sign in to see your playlists, albums, artists and liked songs, to like songs, and to make, edit and sort playlists. Browsing and playing work without an account too.
 - **Full-size covers**: the player shows the cover edge to edge, fading into the background.
@@ -59,7 +59,7 @@ Get the APK from [Releases](https://github.com/Xnick417x/Tunr/releases/latest) a
 
 ## Themes
 
-**Settings › Themes** has 42 themes. The default is Tunr's own look. Of the others, 29 are Aeri's themes, rebuilt for the phone, one uses the open Catppuccin palette, and eleven are Tunr's own: Light, Lilac (light purple), Blossom (pink), Petal (light pink), Ocean (blue), Sky (light blue), Reef (teal blue), Lagoon (teal), Forest (green), Sunset (orange) and Ruby (red). Each one changes the colors, the font, the background, the shapes, the player and how the lyrics move.
+**Settings › Themes** has 70 themes. The default is Tunr's own look. Of the others, 29 are Aeri's themes and 28 come from [Aeri's theme site](https://themes.aerimusic.app/), all rebuilt for the phone, one uses the open Catppuccin palette, and eleven are Tunr's own: Light, Lilac (light purple), Blossom (pink), Petal (light pink), Ocean (blue), Sky (light blue), Reef (teal blue), Lagoon (teal), Forest (green), Sunset (orange) and Ruby (red). Each one changes the colors, the font, the background, the shapes, the player and how the lyrics move.
 
 | Theme | By | Theme | By |
 |---|---|---|---|
@@ -79,7 +79,26 @@ Get the APK from [Releases](https://github.com/Xnick417x/Tunr/releases/latest) a
 | [Sustain](https://github.com/better-lyrics/theme-sustain) | boidushya | [YouTube TV](https://github.com/mukeenanyafiq/youtube-tv-theme) | mukeenanyafiq |
 | [Even Better Lyrics Plus](https://github.com/better-lyrics/theme-eblp) | boidushya, noah | [Catppuccin](https://github.com/catppuccin/catppuccin) | Catppuccin |
 
-Most of them were first made for [Better Lyrics](https://github.com/better-lyrics/themes) by the people named above, then rebuilt for Aeri. Hold a theme in the app to open the original. Some details differ on a phone, and fonts that can't be shared are replaced by similar open ones. Theme names belong to their owners and only say what a look is modeled on.
+Most of these were first made for [Better Lyrics](https://github.com/better-lyrics/themes) by the people named above, then rebuilt for Aeri. The next ones were shared on Aeri's theme site by the people who made them:
+
+| Theme | By | Theme | By |
+|---|---|---|---|
+| [Aeri](https://themes.aerimusic.app/theme/aeri) | Aeri | [Tiktok tweaks](https://themes.aerimusic.app/theme/tiktok-tweaks) | DEADTUNA4 |
+| [Apple Tv](https://themes.aerimusic.app/theme/apple-tv) | huancaromeronillsbrayan12-art | [Minimal Theme](https://themes.aerimusic.app/theme/minimal-theme) | Krishna |
+| [CIDR](https://themes.aerimusic.app/theme/cidr) | Mahammad Ismayilov | [Minimalism](https://themes.aerimusic.app/theme/minimalism) | Reinaa-arc1 |
+| [Annie](https://themes.aerimusic.app/theme/annie) | Khai | [Opacity Based Karaoke remix](https://themes.aerimusic.app/theme/opacity-based-karaoke-remix) | pedrojuliancolmenares-spec |
+| [PixelPlayer-like](https://themes.aerimusic.app/theme/pixelplayer-like) | weizhuangzhe0817 | [Vzz fresh look](https://themes.aerimusic.app/theme/vzz-fresh-look) | Yogi nursamsi |
+| [Grayspin](https://themes.aerimusic.app/theme/grayspin) | nekromantik | [Vzz_x_Noir Anthem](https://themes.aerimusic.app/theme/vzz-x-noir-athem) | Yogi nursamsi |
+| [Dynamic Background (BOB REMIX)](https://themes.aerimusic.app/theme/dynamic-background-bob-remix) | xiitbob | [Elegant (Akhil)](https://themes.aerimusic.app/theme/elegant-akhil) | AKHIL-4547 |
+| [Frost Glass Dynamic Background](https://themes.aerimusic.app/theme/frost-glass-dynamic-background) | Harekrishna Manna | [Catppuccin Mocha](https://themes.aerimusic.app/theme/catppuccin-mocha) | Fabian Dettmer |
+| [Frost Glass Dynamic Background remix](https://themes.aerimusic.app/theme/frost-glass-dynamic-background-remix) | Vixium9424 | [Purple Power](https://themes.aerimusic.app/theme/purple-power) | elqiwis |
+| [Auroralyst](https://themes.aerimusic.app/theme/auroralyst) | Zolaa | [Dynamic Background Blue (Fanty edit)](https://themes.aerimusic.app/theme/dynamic-background-blue-fanty-edit) | El Fanta |
+| [Tuki](https://themes.aerimusic.app/theme/tuki) | Alejo | [Dynamic remix](https://themes.aerimusic.app/theme/dynamic-remix) | NawwafHafizh |
+| [GOAT THEAM](https://themes.aerimusic.app/theme/goat-theam) | ishangupta9999z-ui | [Nord](https://themes.aerimusic.app/theme/nord) | Albertus Joubert |
+| [Froatia](https://themes.aerimusic.app/theme/froatia) | Abdbyte | [Everforest](https://themes.aerimusic.app/theme/everforest) | nmatic00 |
+| [Duet](https://themes.aerimusic.app/theme/duet) | Eyver Gomez | [Ember](https://themes.aerimusic.app/theme/ember) | Eyver Gomez |
+
+Hold a theme in the app to open the original. Some details differ on a phone, and fonts that can't be shared are replaced by similar open ones. Theme names belong to their owners and only say what a look is modeled on.
 
 ## Screenshots
 

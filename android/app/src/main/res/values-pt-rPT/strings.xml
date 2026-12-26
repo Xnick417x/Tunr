@@ -41,7 +41,7 @@
     <string name="themes">Temas</string>
     <string name="theme_default">Predefinição</string>
     <string name="theme_by">de %1$s</string>
-    <string name="themes_credit">A maioria destes temas vem do Aeri e foi criada para o Better Lyrics pelas pessoas indicadas por baixo. Mantenha um tema premido para abrir o original.</string>
+    <string name="themes_credit">A maioria destes temas vem do Aeri e do respetivo site de temas, e foi criada pelas pessoas indicadas por baixo. Mantenha um tema premido para abrir o original.</string>
     <string name="moving_background">Fundo em movimento</string>
     <string name="moving_background_desc">As cores da capa deslizam devagar por trás do leitor</string>
     <string name="stop_with_app">Parar ao fechar a app</string>

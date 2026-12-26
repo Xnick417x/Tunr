@@ -41,7 +41,7 @@
     <string name="themes">السمات</string>
     <string name="theme_default">الافتراضية</string>
     <string name="theme_by">من %1$s</string>
-    <string name="themes_credit">معظم هذه السمات من تطبيق Aeri، وصمّمها أولًا لإضافة Better Lyrics الأشخاص المذكورون تحتها. اضغط مطولًا على سمة لفتح الأصل.</string>
+    <string name="themes_credit">معظم هذه السمات من تطبيق Aeri وموقع سماته، وصمّمها الأشخاص المذكورون تحتها. اضغط مطولًا على سمة لفتح الأصل.</string>
     <string name="moving_background">خلفية متحركة</string>
     <string name="moving_background_desc">تتحرك ألوان الغلاف ببطء خلف المشغّل</string>
     <string name="stop_with_app">الإيقاف عند إغلاق التطبيق</string>

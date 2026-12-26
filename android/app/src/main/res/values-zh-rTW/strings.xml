@@ -41,7 +41,7 @@
     <string name="themes">主題</string>
     <string name="theme_default">預設</string>
     <string name="theme_by">作者：%1$s</string>
-    <string name="themes_credit">這些主題大多來自 Aeri，最初由下方列出的作者為 Better Lyrics 製作。長按主題即可開啟原版。</string>
+    <string name="themes_credit">這些主題大多來自 Aeri 及其主題網站，由下方列出的作者製作。長按主題即可開啟原版。</string>
     <string name="moving_background">動態背景</string>
     <string name="moving_background_desc">封面的色彩在播放器後方緩緩流動</string>
     <string name="stop_with_app">關閉應用程式時停止</string>

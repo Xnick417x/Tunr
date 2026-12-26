@@ -41,7 +41,7 @@
     <string name="themes">Teme</string>
     <string name="theme_default">Implicită</string>
     <string name="theme_by">de %1$s</string>
-    <string name="themes_credit">Cele mai multe teme vin din Aeri și au fost create pentru Better Lyrics de persoanele menționate sub ele. Ține apăsat pe o temă pentru a deschide originalul.</string>
+    <string name="themes_credit">Cele mai multe teme vin din Aeri și de pe site-ul său de teme și au fost create de persoanele menționate sub ele. Ține apăsat pe o temă pentru a deschide originalul.</string>
     <string name="moving_background">Fundal în mișcare</string>
     <string name="moving_background_desc">Culorile coperții se mișcă lent în spatele playerului</string>
     <string name="stop_with_app">Oprește la închiderea aplicației</string>

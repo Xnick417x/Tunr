@@ -41,7 +41,7 @@
     <string name="themes">Теми</string>
     <string name="theme_default">Типова</string>
     <string name="theme_by">автор: %1$s</string>
-    <string name="themes_credit">Більшість цих тем узято з Aeri, а вперше їх створили для Better Lyrics люди, зазначені під ними. Утримуйте тему, щоб відкрити оригінал.</string>
+    <string name="themes_credit">Більшість цих тем узято з Aeri та з його сайту тем, а створили їх люди, зазначені під ними. Утримуйте тему, щоб відкрити оригінал.</string>
     <string name="moving_background">Рухоме тло</string>
     <string name="moving_background_desc">Кольори обкладинки повільно пливуть за плеєром</string>
     <string name="stop_with_app">Зупиняти після закриття застосунку</string>

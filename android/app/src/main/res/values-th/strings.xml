@@ -41,7 +41,7 @@
     <string name="themes">ธีม</string>
     <string name="theme_default">ค่าเริ่มต้น</string>
     <string name="theme_by">โดย %1$s</string>
-    <string name="themes_credit">ธีมเหล่านี้ส่วนใหญ่มาจาก Aeri และเดิมสร้างขึ้นสำหรับ Better Lyrics โดยผู้ที่มีชื่ออยู่ด้านล่าง แตะธีมค้างไว้เพื่อเปิดต้นฉบับ</string>
+    <string name="themes_credit">ธีมเหล่านี้ส่วนใหญ่มาจาก Aeri และเว็บไซต์ธีมของ Aeri สร้างโดยผู้ที่มีชื่ออยู่ด้านล่าง แตะธีมค้างไว้เพื่อเปิดต้นฉบับ</string>
     <string name="moving_background">พื้นหลังเคลื่อนไหว</string>
     <string name="moving_background_desc">สีของปกเคลื่อนช้าๆ อยู่หลังเครื่องเล่น</string>
     <string name="stop_with_app">หยุดเมื่อปิดแอป</string>

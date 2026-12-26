@@ -41,7 +41,7 @@
     <string name="themes">ערכות נושא</string>
     <string name="theme_default">ברירת מחדל</string>
     <string name="theme_by">מאת %1$s</string>
-    <string name="themes_credit">רוב ערכות הנושא האלה הגיעו מ-Aeri, ונוצרו במקור עבור Better Lyrics בידי האנשים ששמם מופיע מתחתן. לחיצה ארוכה על ערכה פותחת את המקור.</string>
+    <string name="themes_credit">רוב ערכות הנושא האלה הגיעו מ-Aeri ומאתר ערכות הנושא שלו, ונוצרו בידי האנשים ששמם מופיע מתחתן. לחיצה ארוכה על ערכה פותחת את המקור.</string>
     <string name="moving_background">רקע נע</string>
     <string name="moving_background_desc">צבעי העטיפה נעים לאט מאחורי הנגן</string>
     <string name="stop_with_app">עצירה כשהאפליקציה נסגרת</string>
