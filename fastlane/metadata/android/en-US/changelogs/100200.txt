@@ -1,0 +1,7 @@
+- Fixed: Tunr could close when you turned shuffle off
+- Shuffle button on Listen again
+- Radio: pick another mix, such as Discover, in Up next
+- Live streams play, also in the background
+- "Add to queue" can play songs next, if you turn it on
+- Choose languages to leave without romanization
+- High quality no longer drops to standard about once an hour
