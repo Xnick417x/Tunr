@@ -3,11 +3,16 @@ package io.github.xnick417x.tunr.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -41,6 +46,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,17 +93,19 @@ import io.github.xnick417x.tunr.play.Streams
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+private val LocalSheetMotion = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
+
 // Holds the open sheet, sliding it in and out over a dimmed page.
 @Composable
 fun SheetHost() {
     val content = Sheets.now
     BackHandler(content != null) { Sheets.close() }
-    AnimatedContent(content, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) }, label = "sheet") { sheet ->
+    AnimatedContent(content, transitionSpec = { EnterTransition.None togetherWith ExitTransition.None using null }, label = "sheet") { sheet ->
         if (sheet != null) {
             val label = stringResource(R.string.ui_close)
             Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (Nav.player) 0.18f else 0.34f)).semantics { contentDescription = label }.pointerInput(Unit) { detectTapGestures { Sheets.close() } })
-                sheet()
+                Box(Modifier.fillMaxSize().animateEnterExit(fadeIn(tween(240)), fadeOut(tween(240))).background(Color.Black.copy(alpha = if (Nav.player) 0.18f else 0.34f)).semantics { contentDescription = label }.pointerInput(Unit) { detectTapGestures { Sheets.close() } })
+                CompositionLocalProvider(LocalSheetMotion provides this@AnimatedContent) { sheet() }
             }
         }
     }
@@ -105,12 +114,13 @@ fun SheetHost() {
 @Composable
 fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val scope = rememberCoroutineScope()
-    val slide = remember { Animatable(1f) }
+    val slide = remember { Animatable(0f) }
     var height by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(Unit) { slide.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = 500f)) }
     val drag = rememberDraggableState { d -> scope.launch { slide.snapTo((slide.value + d / height).coerceAtLeast(0f)) } }
+    val motion = LocalSheetMotion.current
+    val come = if (motion == null) Modifier else with(motion) { Modifier.animateEnterExit(slideInVertically(Motion.settle()) { it }, slideOutVertically(tween(260, easing = FastOutLinearInEasing)) { it }) }
     Column(
-        Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 8.dp)
+        Modifier.then(come).widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 8.dp)
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 8.dp)
             .onSizeChanged { height = it.height.coerceAtLeast(1).toFloat() }
             .graphicsLayer { translationY = slide.value * size.height }

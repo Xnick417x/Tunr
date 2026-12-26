@@ -1,11 +1,21 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,9 +42,12 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -163,7 +176,8 @@ fun openCard(c: Card) = Nav.open(c.target)
 fun CardItem(c: Card, width: Dp, modifier: Modifier = Modifier) {
     val song = (c.target as? Target.Song)?.track
     val menu = { Sheets.show { if (song != null) TrackMenu(song) else CardMenu(c) } }
-    Column(modifier.width(width).clip(CardShape).tap(hold = menu) { openCard(c) }, horizontalAlignment = if (c.round) Alignment.CenterHorizontally else Alignment.Start) {
+    val touch = rememberTouch()
+    Column(modifier.squeeze(touch).width(width).clip(CardShape).tap(hold = menu, touch = touch) { openCard(c) }, horizontalAlignment = if (c.round) Alignment.CenterHorizontally else Alignment.Start) {
         Box(contentAlignment = Alignment.Center) {
             Cover(c.thumbs, width, Modifier.fillMaxWidth().aspectRatio(1f), if (c.round) CircleShape else CardShape, song?.id)
             if (song != null && Playback.track?.id == song.id) Box(Modifier.size(width).clip(CardShape).background(Color.Black.copy(alpha = 0.5f)), Alignment.Center) { Playing(Modifier.size(26.dp)) }
@@ -188,9 +202,11 @@ fun Heading(title: String, modifier: Modifier = Modifier, over: String? = null, 
 
 @Composable
 fun Pill(label: String, modifier: Modifier = Modifier, glyph: String? = null, bright: Boolean = false, small: Boolean = false, on: Boolean = false, onTap: () -> Unit) {
-    val ink = if (bright || on) Ink.bg else Ink.text
+    val ink by animateColorAsState(if (bright || on) Ink.bg else Ink.text, label = "ink")
+    val back by animateColorAsState(if (bright || on) Ink.bright else Ink.fillStrong, label = "pill")
+    val touch = rememberTouch()
     Row(
-        modifier.height(if (small) 32.dp else 42.dp).clip(Themes.now.pill).background(if (bright || on) Ink.bright else Ink.fillStrong).tap(onTap = onTap).padding(horizontal = if (small) 13.dp else 18.dp),
+        modifier.squeeze(touch).height(if (small) 32.dp else 42.dp).clip(Themes.now.pill).background(back).tap(touch = touch, onTap = onTap).padding(horizontal = if (small) 13.dp else 18.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -230,8 +246,12 @@ fun PlayButton(size: Dp, modifier: Modifier = Modifier, white: Boolean = false, 
     val look = Themes.now.play
     val back = if (white) Color.White else if (look == "disc") Ink.bright else if (look == "ghost") Ink.fillStrong else Color.Transparent
     val ink = if (white) Color.Black else if (look == "disc") Ink.bg else Ink.text
-    Box(modifier.size(size).clip(CircleShape).background(back).semantics { contentDescription = label }.tap(onTap = onTap), Alignment.Center) {
-        if (Playback.loading) Spinner(Modifier.size(size * 0.5f), ink) else PlayShape(on, Modifier.size(size * if (look == "bare") 0.52f else 0.36f), ink)
+    val touch = rememberTouch()
+    Box(modifier.squeeze(touch, 0.88f).size(size).clip(CircleShape).background(back).semantics { contentDescription = label }.tap(touch = touch, onTap = onTap), Alignment.Center) {
+        // One shape shrinks away while the next one grows in.
+        AnimatedContent(if (Playback.loading) null else on, transitionSpec = { (fadeIn(tween(160)) + scaleIn(Motion.bounce(), 0.4f)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(140), 0.4f)) using null }, contentAlignment = Alignment.Center, label = "play") { shown ->
+            if (shown == null) Spinner(Modifier.size(size * 0.5f), ink) else PlayShape(shown, Modifier.size(size * if (look == "bare") 0.52f else 0.36f), ink)
+        }
     }
 }
 
@@ -239,8 +259,18 @@ fun PlayButton(size: Dp, modifier: Modifier = Modifier, white: Boolean = false, 
 fun Heart(on: Boolean, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 22.dp, onTap: () -> Unit) {
     val label = stringResource(if (on) R.string.ui_unlike else R.string.ui_like_song)
     val color = LocalAccent.current
-    Box(modifier.size(size).clip(CircleShape).semantics { contentDescription = label }.tap(onTap = onTap), Alignment.Center) {
-        if (!on) Icon(Glyph.Heart, size = icon) else Canvas(Modifier.size(icon * 0.88f)) {
+    val touch = rememberTouch()
+    val pop = remember { Animatable(1f) }
+    var was by remember { mutableStateOf(on) }
+    LaunchedEffect(on) {
+        if (on && !was) {
+            pop.snapTo(0.5f)
+            pop.animateTo(1f, spring(0.36f, 520f))
+        }
+        was = on
+    }
+    Box(modifier.squeeze(touch, 0.84f).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(touch = touch, onTap = onTap), Alignment.Center) {
+        if (!on) Icon(Glyph.Heart, size = icon) else Canvas(Modifier.size(icon * 0.88f).graphicsLayer { scaleX = pop.value; scaleY = pop.value }) {
             val (w, h) = this.size.width to this.size.height
             drawPath(Path().apply {
                 moveTo(w / 2, h * 0.94f)
@@ -289,10 +319,24 @@ fun <T : Any> Loaded(load: Load<T>, content: @Composable (T) -> Unit) {
     val value = load.value
     val problem = load.problem
     when {
-        value != null -> content(value)
+        value != null -> load.Appear { content(value) }
         problem != null -> Box(Modifier.fillMaxSize().padding(LocalRoom.current), Alignment.Center) { Problem(problem) { load.refresh() } }
         else -> Box(Modifier.fillMaxSize(), Alignment.Center) { Spinner() }
     }
+}
+
+// What was waited for rises into place; what was there already just stays.
+@Composable
+private fun <T : Any> Load<T>.Appear(content: @Composable () -> Unit) {
+    val come = remember(this) { Animatable(if (seen) 1f else 0f) }
+    LaunchedEffect(this) {
+        seen = true
+        come.animateTo(1f, tween(360, easing = LinearOutSlowInEasing))
+    }
+    Box(Modifier.fillMaxSize().graphicsLayer {
+        alpha = come.value
+        translationY = (1 - come.value) * 18.dp.toPx()
+    }) { content() }
 }
 
 fun List<Track>.shown() = filter { (!Prefs.hideExplicit || !it.explicit) }

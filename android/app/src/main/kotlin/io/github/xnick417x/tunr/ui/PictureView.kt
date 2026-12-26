@@ -5,6 +5,8 @@ import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -32,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -120,19 +123,21 @@ fun VersionSwitch(e: Entry) {
             }
         }
     }
-    Row(Modifier.clip(CircleShape).background(Ink.fill).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.clip(CircleShape).background(Ink.bg.copy(alpha = 0.45f)).background(Ink.fill).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
         Half(stringResource(R.string.ui_song), !video, false) { if (video) song() }
         Half(stringResource(R.string.ui_video), video, looking) { if (!video && !looking) video() }
     }
 }
 
 @Composable
-private fun Half(name: String, on: Boolean, busy: Boolean, onTap: () -> Unit) = Box(
-    Modifier.clip(CircleShape).background(if (on) Ink.fillStrong else Color.Transparent).semantics { selected = on }.tap(role = Role.Tab, onTap = onTap).padding(horizontal = 16.dp, vertical = 5.dp),
-    Alignment.Center,
-) {
-    T(name, size = 12.5.sp, weight = FontWeight.SemiBold, color = if (busy) Color.Transparent else if (on) Ink.text else Ink.dim)
-    if (busy) Spinner(Modifier.matchParentSize().aspectRatio(1f))
+private fun Half(name: String, on: Boolean, busy: Boolean, onTap: () -> Unit) {
+    val back by animateColorAsState(if (on) Ink.fillStrong else Ink.fillStrong.copy(alpha = 0f), label = "half")
+    val ink by animateColorAsState(if (busy) Color.Transparent else if (on) Ink.text else Ink.dim, label = "name")
+    val touch = rememberTouch()
+    Box(Modifier.squeeze(touch).clip(CircleShape).background(back).semantics { selected = on }.tap(role = Role.Tab, touch = touch, onTap = onTap).padding(horizontal = 16.dp, vertical = 5.dp), Alignment.Center) {
+        T(name, size = 12.5.sp, weight = FontWeight.SemiBold, color = ink)
+        if (busy) Spinner(Modifier.matchParentSize().aspectRatio(1f))
+    }
 }
 
 // The video over the whole screen, turned sideways when it's a wide one.
@@ -166,7 +171,13 @@ fun FullPicture() {
     val touches = Modifier.pointerInput(Unit) {
         awaitPointerEventScope { while (true) touched = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed } }
     }
-    Box(Modifier.fillMaxSize().background(Color.Black).then(touches).clickable(null, null, onClickLabel = label) { shown = !shown }, Alignment.Center) {
+    val come = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { come.animateTo(1f, Motion.settle()) }
+    Box(Modifier.fillMaxSize().graphicsLayer {
+        alpha = (come.value * 1.6f).coerceIn(0f, 1f)
+        scaleX = 0.86f + 0.14f * come.value
+        scaleY = scaleX
+    }.background(Color.Black).then(touches).clickable(null, null, onClickLabel = label) { shown = !shown }, Alignment.Center) {
         PictureFrame(Modifier.aspectRatio(Picture.ratio, matchHeightConstraintsFirst = wide))
         if (!Picture.ready) Spinner(color = Color.White)
         // These lie on the video, so they're white in every theme.

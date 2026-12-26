@@ -200,7 +200,8 @@ private fun ThemeCard(t: Theme) {
     val context = LocalContext.current
     val by = if (t.by.isEmpty()) stringResource(R.string.theme_default) else stringResource(R.string.theme_by, t.by)
     val open: (() -> Unit)? = t.link?.let { url -> { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } } }
-    Column(Modifier.clip(shape).semantics { selected = on }.tap(role = Role.RadioButton, hold = open) { Prefs.theme = t.id }) {
+    val touch = rememberTouch()
+    Column(Modifier.squeeze(touch).clip(shape).semantics { selected = on }.tap(role = Role.RadioButton, hold = open, touch = touch) { Prefs.theme = t.id }) {
         ThemePreview(t, Modifier.fillMaxWidth().aspectRatio(1.12f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) LocalAccent.current else Ink.line, shape))
         Row(Modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             T(t.name, Modifier.weight(1f, fill = false), size = 14.sp, weight = FontWeight.SemiBold)

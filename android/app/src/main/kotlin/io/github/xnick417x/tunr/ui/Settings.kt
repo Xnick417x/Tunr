@@ -3,6 +3,7 @@ package io.github.xnick417x.tunr.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -240,7 +241,7 @@ private fun LazyListScope.section(title: Int, content: @Composable () -> Unit) =
 
 @Composable
 private fun Switch(on: Boolean) {
-    val at by animateFloatAsState(if (on) 1f else 0f, label = "switch")
+    val at by animateFloatAsState(if (on) 1f else 0f, spring(0.72f, 520f), label = "switch")
     val (accent, bg) = LocalAccent.current to Ink.bg
     Canvas(Modifier.size(44.dp, 26.dp)) {
         val r = size.height / 2

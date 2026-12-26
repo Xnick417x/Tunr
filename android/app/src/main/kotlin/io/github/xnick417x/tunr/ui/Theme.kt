@@ -1,15 +1,20 @@
 package io.github.xnick417x.tunr.ui
 
 import android.content.res.AssetManager
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +24,6 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -36,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 // The theme's colors.
@@ -114,29 +119,28 @@ object Press : IndicationNodeFactory {
     override fun hashCode() = 7
 
     private class Node(private val source: InteractionSource) : androidx.compose.ui.Modifier.Node(), DrawModifierNode {
-        private var down = false
+        private val lit = Animatable(0f)
 
         override fun onAttach() {
             coroutineScope.launch {
-                source.interactions.collect {
-                    down = it is PressInteraction.Press
-                    invalidateDraw()
+                source.interactions.collectLatest {
+                    if (it is PressInteraction.Press) lit.animateTo(1f, tween(60)) else lit.animateTo(0f, tween(260))
                 }
             }
         }
 
         override fun ContentDrawScope.draw() {
             drawContent()
-            if (down) drawRect(Ink.veil(0.10f))
+            if (lit.value > 0f) drawRect(Ink.veil(0.10f * lit.value))
         }
     }
 }
 
 @Composable
-fun Modifier.tap(label: String? = null, enabled: Boolean = true, role: Role? = Role.Button, hold: (() -> Unit)? = null, onTap: () -> Unit): Modifier {
+fun Modifier.tap(label: String? = null, enabled: Boolean = true, role: Role? = Role.Button, hold: (() -> Unit)? = null, touch: MutableInteractionSource? = null, onTap: () -> Unit): Modifier {
     val haptic = LocalHapticFeedback.current
     return combinedClickable(
-        interactionSource = null,
+        interactionSource = touch,
         indication = Press,
         enabled = enabled,
         onClickLabel = label,
@@ -152,10 +156,13 @@ fun Modifier.tap(label: String? = null, enabled: Boolean = true, role: Role? = R
 }
 
 @Composable
-fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 21.dp, color: Color = Ink.text, enabled: Boolean = true, onTap: () -> Unit) =
-    Box(modifier.size(size).clip(CircleShape).semantics { contentDescription = label }.tap(enabled = enabled, onTap = onTap), Alignment.Center) {
-        Icon(glyph, size = icon, color = if (enabled) color else color.copy(alpha = 0.35f))
+fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 21.dp, color: Color = Ink.text, enabled: Boolean = true, onTap: () -> Unit) {
+    val touch = rememberTouch()
+    val ink by animateColorAsState(if (enabled) color else color.copy(alpha = 0.35f), label = "ink")
+    Box(modifier.squeeze(touch, 0.84f).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(enabled = enabled, touch = touch, onTap = onTap), Alignment.Center) {
+        Icon(glyph, size = icon, color = ink)
     }
+}
 
 val CardShape get() = Themes.now.card
 val ThumbShape get() = Themes.now.thumb

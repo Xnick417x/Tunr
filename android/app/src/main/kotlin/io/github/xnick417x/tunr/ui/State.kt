@@ -48,6 +48,9 @@ sealed interface Page {
 
 enum class Tab(val root: Page) { Home(Page.Home), Explore(Page.Explore), Search(Page.Search), Library(Page.Library) }
 
+// A page and how deep in its tab it is, which tells forward from back.
+data class Spot(val tab: Tab, val depth: Int, val page: Page)
+
 // Each tab keeps its own pages, so switching back finds them as they were.
 object Nav {
     var tab by mutableStateOf(Tab.Home)
@@ -62,6 +65,10 @@ object Nav {
     val stack get() = stacks.getValue(tab)
     val page get() = stack.last()
     val canGoBack get() = stack.size > 1 || tab != Tab.Home
+    val spot get() = Spot(tab, stack.size, page)
+
+    // Where going back leads.
+    val before get() = if (stack.size > 1) Spot(tab, stack.size - 1, stack[stack.size - 2]) else stacks.getValue(Tab.Home).let { Spot(Tab.Home, it.size, it.last()) }
 
     fun pick(t: Tab) {
         player = false
@@ -104,6 +111,9 @@ class Load<T>(private val get: suspend () -> T) {
     var loading by mutableStateOf(false)
         private set
     private var job: Job? = null
+
+    // Whether its page has shown it before, so it only rises into place once.
+    var seen = false
 
     fun refresh() {
         job?.cancel()
