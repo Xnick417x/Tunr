@@ -218,7 +218,7 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
             Box(Modifier.padding(top = 4.dp)) { Sung(behind.joinToString("") { it.text }, behind, line, active, small, inks, time) }
         }
         val extra = style.copy(fontSize = size * 0.55f, lineHeight = size * 0.72f, fontWeight = FontWeight.Medium, color = Ink.text.copy(alpha = 0.65f))
-        line.romanization?.takeIf { Prefs.romanize && it.isNotBlank() && it != line.text }?.let { androidx.compose.foundation.text.BasicText(it, Modifier.padding(top = 4.dp), extra) }
+        line.romanization?.takeIf { Prefs.romanize && it.isNotBlank() && it != line.text && l.language?.takeWhile(Char::isLetter)?.lowercase() !in Prefs.scripts }?.let { androidx.compose.foundation.text.BasicText(it, Modifier.padding(top = 4.dp), extra) }
         val mine = LocalConfiguration.current.locales[0].language
         line.translations.find { it.size == 2 && it[0].startsWith(mine) && l.language?.startsWith(mine) != true }?.takeIf { Prefs.translate }?.let {
             androidx.compose.foundation.text.BasicText(it[1], Modifier.padding(top = 4.dp), extra)

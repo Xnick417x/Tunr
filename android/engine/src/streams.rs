@@ -111,10 +111,12 @@ impl Streams {
     }
 
     pub async fn resolve(&self, api: &Api, id: &str, want: Want, high: bool) -> anyhow::Result<Value> {
-        match self.usual(api, id, want, high).await {
-            Err(e) if crate::api::kind(&e) != "offline" => self.rescue(api, id, want, e).await,
+        let found = match self.usual(api, id, want, high).await {
+            Err(e) if crate::api::kind(&e) != "offline" && !only_live(&e) => self.rescue(api, id, want, e).await,
             done => done,
-        }
+        }?;
+        anyhow::ensure!(want == Want::Play || found["live"] != true, "Live streams can't be downloaded");
+        Ok(found)
     }
 
     // What is left to ask when the usual ways fail, such as after a change at YouTube.
@@ -173,6 +175,7 @@ impl Streams {
             match ask(api, |http, vd| async move { innertube::audio_stream(&http, id, &vd, want).await }).await {
                 Ok(s) if self.whole(&s, innertube::ua()).await => return Ok(file(s, innertube::ua(), Source::File)),
                 Ok(_) => return self.hls(api, id).await,
+                Err(e) if only_live(&e) => return self.hls(api, id).await,
                 Err(e) if needs_account(&e) => {
                     let Some(s) = &session else {
                         anyhow::ensure!(!bot_check(&e), "YouTube is checking this connection. Sign in, or try another network.");
@@ -309,6 +312,10 @@ impl Streams {
 
     async fn hls(&self, api: &Api, id: &str) -> anyhow::Result<Value> {
         let s = ask(api, |http, vd| async move { innertube::hls_audio(&http, id, &vd).await }).await?;
+        // The app follows a live stream's growing playlist by itself.
+        if let Some(live) = s.live {
+            return Ok(json!({ "source": Source::Hls.key(), "user_agent": innertube::ua(), "loudness_db": s.loudness_db, "live": true, "url": live.media_url }));
+        }
         Ok(json!({
             "source": Source::Hls.key(), "user_agent": innertube::ua(), "duration_ms": s.duration_ms, "loudness_db": s.loudness_db,
             "itag": 234, "opus": false, "segments": s.segments.iter().map(|(at, url)| json!([at, url])).collect::<Vec<_>>(),
@@ -347,6 +354,7 @@ async fn ask<T, F: Future<Output = anyhow::Result<T>>>(api: &Api, call: impl Fn(
     let vd = api.visitor_data(false).await?;
     let mut e = match call(ways.http(), vd.clone()).await {
         Ok(found) => return Ok(found),
+        Err(e) if only_live(&e) => return Err(e),
         Err(e) => e,
     };
     if no_answer(&e) && ways.left_ipv6().await {
@@ -371,6 +379,10 @@ async fn ask<T, F: Future<Output = anyhow::Result<T>>>(api: &Api, call: impl Fn(
 fn needs_account(e: &anyhow::Error) -> bool {
     let msg = e.to_string();
     msg.contains("LOGIN_REQUIRED") || msg.contains("Premium")
+}
+
+fn only_live(e: &anyhow::Error) -> bool {
+    e.is::<innertube::OnlyLive>()
 }
 
 fn bot_check(e: &anyhow::Error) -> bool {

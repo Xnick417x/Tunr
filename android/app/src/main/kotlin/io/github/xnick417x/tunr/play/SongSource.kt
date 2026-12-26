@@ -61,8 +61,8 @@ class SongSource(private var item: MediaItem, private val scope: CoroutineScope)
 
     private fun make(s: Stream): MediaSource {
         val data = Streams.source(item.mediaId, s)
-        val hls = s.segments.isNotEmpty()
-        val at = item.buildUpon().setUri("tunr://${item.mediaId}/" + if (hls) "song.m3u8" else "").build()
+        val hls = s.live || s.segments.isNotEmpty()
+        val at = item.buildUpon().setUri(if (s.live) s.url else "tunr://${item.mediaId}/" + if (hls) "song.m3u8" else "").build()
         return if (hls) HlsMediaSource.Factory(data).setAllowChunklessPreparation(false).setLoadErrorHandlingPolicy(Patience).createMediaSource(at)
         else ProgressiveMediaSource.Factory(data).setLoadErrorHandlingPolicy(Patience).createMediaSource(at)
     }

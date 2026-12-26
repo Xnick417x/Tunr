@@ -174,7 +174,7 @@ fun CardItem(c: Card, width: Dp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Heading(title: String, modifier: Modifier = Modifier, over: String? = null, action: String? = null, onAction: () -> Unit = {}) = Row(
+fun Heading(title: String, modifier: Modifier = Modifier, over: String? = null, action: String? = null, onShuffle: (() -> Unit)? = null, onAction: () -> Unit = {}) = Row(
     modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 26.dp, bottom = 10.dp),
     verticalAlignment = Alignment.Bottom,
 ) {
@@ -182,6 +182,7 @@ fun Heading(title: String, modifier: Modifier = Modifier, over: String? = null, 
         if (!over.isNullOrEmpty()) T(over.uppercase(), Modifier.padding(bottom = 3.dp), size = 10.5.sp, weight = FontWeight.SemiBold, color = Ink.dim)
         T(title, size = 20.sp, weight = FontWeight(Themes.now.headWeight))
     }
+    if (onShuffle != null) IconButton(Glyph.Shuffle, stringResource(R.string.ui_shuffle), Modifier.padding(end = 6.dp).clip(CircleShape).background(Ink.fillStrong), size = 32.dp, icon = 15.dp, onTap = onShuffle)
     if (action != null) Pill(action, small = true, onTap = onAction)
 }
 
@@ -301,7 +302,7 @@ fun ShelfView(s: Shelf) = Column {
     val songs = s.kind.songs
     val tracks = remember(s, Prefs.hideExplicit) { songs?.tracks?.shown().orEmpty() }
     val more: (() -> Unit)? = when {
-        s.more?.id == "FEmusic_listen_again" -> ({ Nav.open(Page.ListenAgain) })
+        s.again || s.more?.id == "FEmusic_listen_again" -> ({ Nav.open(Page.ListenAgain) })
         s.more?.id == "FEmusic_new_releases_albums" -> ({ Nav.open(Page.NewReleases) })
         (s.kind.cards?.size ?: 0) > 4 -> ({ Nav.open(Page.Cards(s.title, s.kind.cards.orEmpty())) })
         else -> null
@@ -310,7 +311,9 @@ fun ShelfView(s: Shelf) = Column {
         Heading(s.title, over = s.strapline, action = stringResource(R.string.ui_play_all)) { Playback.play(tracks, from = s.title) }
         SongColumns(tracks, songs?.rows ?: 4, s.title)
     } else if (!s.kind.cards.isNullOrEmpty()) {
-        Heading(s.title, over = s.strapline, action = more?.let { stringResource(R.string.player_more) }) { more?.invoke() }
+        val again = remember(s, Prefs.hideExplicit) { if (s.again) s.kind.cards.mapNotNull { (it.target as? Target.Song)?.track }.shown() else emptyList() }
+        val shuffle = { Playback.play(again, from = s.title, shuffle = true) }
+        Heading(s.title, over = s.strapline, action = more?.let { stringResource(R.string.player_more) }, onShuffle = shuffle.takeIf { again.isNotEmpty() }) { more?.invoke() }
         CardRow(s.kind.cards)
     }
 }

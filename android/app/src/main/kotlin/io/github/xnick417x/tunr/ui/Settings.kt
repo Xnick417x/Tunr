@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -136,6 +137,7 @@ fun SettingsScreen() {
         }
         section(R.string.settings_playback) {
             Toggle(stringResource(R.string.settings_autoplay), stringResource(R.string.settings_autoplay_desc), Prefs.autoplay) { Prefs.autoplay = it }
+            Toggle(stringResource(R.string.queue_next), stringResource(R.string.queue_next_desc), Prefs.queueNext) { Prefs.queueNext = it }
             Toggle(stringResource(R.string.settings_skip_non_music_parts), stringResource(R.string.settings_skip_non_music_parts_desc), Prefs.skipNonMusic) { Prefs.skipNonMusic = it }
             Toggle(stringResource(R.string.settings_hide_explicit_songs), stringResource(R.string.settings_hide_explicit_songs_desc), Prefs.hideExplicit) { Prefs.hideExplicit = it }
             Toggle(stringResource(R.string.settings_hide_videos_in_search), stringResource(R.string.settings_hide_videos_in_search_desc), Prefs.hideVideos) { Prefs.hideVideos = it }
@@ -172,6 +174,7 @@ fun SettingsScreen() {
             }
             Toggle(stringResource(R.string.show_translation), null, Prefs.translate) { Prefs.translate = it }
             Toggle(stringResource(R.string.show_romanization), null, Prefs.romanize) { Prefs.romanize = it }
+            if (Prefs.romanize) Action(Glyph.Languages, stringResource(R.string.keep_script), Prefs.scripts.map(::languageName).sorted().joinToString(", ").ifEmpty { stringResource(R.string.keep_script_desc) }) { Sheets.show { ScriptsSheet() } }
             Toggle(stringResource(R.string.keep_screen_on), null, Prefs.keepScreenOn) { Prefs.keepScreenOn = it }
         }
         section(R.string.settings_storage) {
@@ -279,6 +282,21 @@ private fun Choice(title: String, names: List<String>, now: Int, about: String? 
     T(title, Modifier.padding(horizontal = 16.dp), size = 15.sp, weight = FontWeight.Medium)
     if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 3, height = 16.5.sp)
     Chips(names.mapIndexed { i, n -> n to (i == now) }, Modifier.padding(top = 9.dp), onPick)
+}
+
+private val SCRIPTS = "ar be bg bn el fa gu he hi hy ja ka kk km kn ko ky lo mk ml mn mr my ne pa ru sr ta te th uk ur yue zh".split(' ')
+
+private fun languageName(code: String) = java.util.Locale.forLanguageTag(code).run { getDisplayLanguage(java.util.Locale.getDefault()).replaceFirstChar { it.titlecase() } }
+
+@Composable
+private fun ScriptsSheet() = Sheet(stringResource(R.string.keep_script), scroll = false) {
+    val names = remember { SCRIPTS.map { it to languageName(it) }.sortedBy { it.second } }
+    val on = Prefs.scripts
+    LazyColumn(Modifier.heightIn(max = sheetRoom())) {
+        items(names) { (code, name) ->
+            MenuRow(if (code in on) Glyph.Check else null, name) { Prefs.keepScript = (if (code in on) on - code else on + code).joinToString(",") }
+        }
+    }
 }
 
 @Composable

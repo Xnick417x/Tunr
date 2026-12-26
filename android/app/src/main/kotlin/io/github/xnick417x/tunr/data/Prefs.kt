@@ -24,6 +24,7 @@ object Prefs {
     var premium by pref(false)
 
     var autoplay by pref(true)
+    var queueNext by pref(false)
     var highQuality by pref(true)
     var skipSilence by pref(false)
     var skipNonMusic by pref(true)
@@ -45,6 +46,7 @@ object Prefs {
     var movingBackground by pref(true)
     var translate by pref(true)
     var romanize by pref(true)
+    var keepScript by pref("")
     var lyricSize by pref(1f)
     var keepScreenOn by pref(true)
 
@@ -63,6 +65,7 @@ object Prefs {
     var chartCountry by pref("ZZ")
 
     val gains get() = eq.split(',').map { it.toFloatOrNull() ?: 0f }.let { g -> FloatArray(10) { g.getOrElse(it) { 0f } } }
+    val scripts get() = keepScript.split(',').filterTo(LinkedHashSet()) { it.isNotEmpty() }
     val loudnessMode get() = Loudness.entries.find { it.name == loudness } ?: Loudness.Normal
 
     private fun <T : Any> pref(default: T) = object : ReadWriteProperty<Prefs, T> {

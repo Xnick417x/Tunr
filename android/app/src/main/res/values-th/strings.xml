@@ -75,4 +75,9 @@
     <string name="widget_about">เพลงที่กำลังเล่นพร้อมปุ่มควบคุม</string>
     <string name="nav_charts_country">ประเทศสำหรับชาร์ต</string>
     <string name="nav_charts_global">ทั่วโลก</string>
+    <string name="live">สด</string>
+    <string name="queue_next">เพลงที่เพิ่มลงคิวเล่นถัดไป</string>
+    <string name="queue_next_desc">เพลงที่คุณเพิ่มลงคิวจะเล่นต่อจากเพลงปัจจุบันทันที ตามลำดับที่เพิ่ม</string>
+    <string name="keep_script">ภาษาที่ไม่ถอดเป็นอักษรโรมัน</string>
+    <string name="keep_script_desc">เนื้อเพลงในภาษาที่คุณเลือกจะแสดงเฉพาะอักษรเดิม</string>
 </resources>

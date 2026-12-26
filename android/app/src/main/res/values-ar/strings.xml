@@ -75,4 +75,9 @@
     <string name="widget_about">الأغنية الجارية مع أزرارها</string>
     <string name="nav_charts_country">بلد قوائم الأغاني</string>
     <string name="nav_charts_global">عالمي</string>
+    <string name="live">مباشر</string>
+    <string name="queue_next">الإضافة إلى قائمة الانتظار تُشغَّل تاليًا</string>
+    <string name="queue_next_desc">الأغاني التي تضيفها إلى قائمة الانتظار تُشغَّل بعد الأغنية الحالية مباشرةً، بترتيب إضافتها.</string>
+    <string name="keep_script">لغات بلا كتابة بالحروف اللاتينية</string>
+    <string name="keep_script_desc">تبقى كلمات الأغاني باللغات التي تختارها بخطها الأصلي فقط.</string>
 </resources>

@@ -55,6 +55,8 @@ pub fn kind(e: &anyhow::Error) -> &'static str {
     let msg = format!("{e:#}");
     if msg.contains("sign in first") || msg.contains("Sign in to play") {
         "sign_in"
+    } else if msg.contains("Live streams can't be downloaded") {
+        "live"
     } else if e.chain().any(|c| c.downcast_ref::<reqwest::Error>().is_some_and(|r| r.is_connect() || r.is_timeout())) {
         "offline"
     } else {
@@ -250,7 +252,11 @@ impl Engine {
                     None => json!({ "track": ytm::searched_video(api, &song).await? }),
                 }
             }
-            "radio" => json!(ytm::radio(api, a["id"].as_str().unwrap_or(""), opt(a, "mix"), auth, a["limit"].as_u64().unwrap_or(50) as usize).await?.tracks),
+            "radio" => {
+                let r = ytm::radio(api, a["id"].as_str().unwrap_or(""), opt(a, "mix"), auth, a["limit"].as_u64().unwrap_or(50) as usize).await?;
+                let chips: Vec<_> = r.chips.iter().map(|c| json!({ "title": c.title, "mix": c.mix, "selected": c.selected })).collect();
+                json!({ "tracks": r.tracks, "chips": chips })
+            }
             "related" => json!(ytm::related(api, need(a, "id")?, auth).await?),
             "credits" => json!(ytm::credits(api, need(a, "id")?).await?.iter().map(|c| json!({ "role": c.role, "names": c.names })).collect::<Vec<_>>()),
             "lyrics" => self.lyrics(a).await?,

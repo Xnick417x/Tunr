@@ -75,4 +75,9 @@
     <string name="widget_about">再生中の曲と操作ボタン</string>
     <string name="nav_charts_country">チャートの国</string>
     <string name="nav_charts_global">グローバル</string>
+    <string name="live">ライブ</string>
+    <string name="queue_next">キューに追加した曲を次に再生</string>
+    <string name="queue_next_desc">キューに追加した曲は、追加した順に現在の曲のすぐ後に再生されます。</string>
+    <string name="keep_script">ローマ字表記しない言語</string>
+    <string name="keep_script_desc">選んだ言語の歌詞は元の文字だけで表示されます。</string>
 </resources>

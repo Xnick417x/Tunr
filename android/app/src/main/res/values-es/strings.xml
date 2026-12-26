@@ -75,4 +75,9 @@
     <string name="widget_about">La canción que suena, con sus botones</string>
     <string name="nav_charts_country">País de las listas</string>
     <string name="nav_charts_global">Mundial</string>
+    <string name="live">En directo</string>
+    <string name="queue_next">Lo añadido a la cola suena a continuación</string>
+    <string name="queue_next_desc">Las canciones que añades a la cola suenan justo después de la actual, en el orden en que las añades.</string>
+    <string name="keep_script">Idiomas sin romanización</string>
+    <string name="keep_script_desc">Las letras en los idiomas que elijas se quedan solo en su propia escritura.</string>
 </resources>

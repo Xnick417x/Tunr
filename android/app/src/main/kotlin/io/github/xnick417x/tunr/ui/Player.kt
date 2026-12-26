@@ -239,7 +239,7 @@ private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 8.
     IconButton(Glyph.ChevronDown, stringResource(R.string.ui_close_now_playing), icon = 24.dp) { Nav.player = false }
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         val e = Playback.entry
-        if (e != null && !t.episode) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
+        if (e != null && !t.episode && !Playback.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
         if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 2.dp), size = 11.5.sp, color = Ink.dim)
     }
     IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { TrackMenu(t) } }
@@ -376,6 +376,10 @@ private fun Hop(secs: String, label: String, ahead: Boolean = false, onTap: () -
 
 @Composable
 private fun Seek() {
+    if (Playback.live) return Row(Modifier.fillMaxWidth().height(52.dp), Arrangement.Center, Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(LocalAccent.current))
+        T(stringResource(R.string.live), Modifier.padding(start = 8.dp), size = 14.sp, weight = FontWeight.SemiBold)
+    }
     var held by remember { mutableStateOf<Float?>(null) }
     val long = Playback.duration.coerceAtLeast(1).toFloat()
     val at = held ?: Playback.position.toFloat().coerceIn(0f, long)
@@ -442,6 +446,8 @@ private fun QueueView() {
             if (Prefs.signedIn) IconButton(Glyph.ListPlus, stringResource(R.string.ui_save_queue), icon = 19.dp, color = Ink.dim) { Sheets.show { NewPlaylist(rows.map { it.track }) } }
             IconButton(Glyph.Trash2, stringResource(R.string.ui_clear_queue), icon = 18.dp, color = Ink.dim) { Playback.clearUpcoming() }
         }
+        val chips = Playback.chips
+        if (chips.size > 1) Chips(chips.map { it.title to (Playback.choosing?.equals(it.mix) ?: it.selected) }, Modifier.padding(top = 4.dp, bottom = 8.dp)) { Playback.pick(chips[it]) }
         LazyColumn(Modifier.weight(1f), state, PaddingValues(horizontal = 10.dp)) {
             itemsIndexed(rows, key = { _, e -> e.key }) { i, e ->
                 val mine = held == e.key

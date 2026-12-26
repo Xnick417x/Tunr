@@ -6,3 +6,4 @@ i18n::tests::offered_languages_have_unique_codes_and_names
 i18n::tests::variables_and_plurals_fill_in
 link::tests::jams
 link::tests::themes
+i18n::tests::turkish_hours_are_of_the_24_hour_clock
