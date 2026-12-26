@@ -1,9 +1,11 @@
 package io.github.xnick417x.tunr
 
 import io.github.xnick417x.tunr.data.Card
+import io.github.xnick417x.tunr.data.Link
 import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Thumb
+import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.at
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.json
@@ -11,6 +13,8 @@ import io.github.xnick417x.tunr.play.BANDS
 import io.github.xnick417x.tunr.play.Bass
 import io.github.xnick417x.tunr.play.EqMath
 import io.github.xnick417x.tunr.play.Fetch
+import io.github.xnick417x.tunr.play.Joined
+import io.github.xnick417x.tunr.play.SongFiles
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.ui.Theme
 import androidx.compose.ui.graphics.luminance
@@ -188,5 +192,33 @@ class CoreTest {
     fun `a crash report holds no addresses`() {
         val said = Crash.clean("can't load https://a.test/videoplayback?key=SECRET now, tunr://abc/ for me@mail.test")
         assertEquals("can't load [address] now, [address] for [email]", said)
+    }
+
+    @Test
+    fun `a song's pieces read as one file without their tags`() {
+        val dir = java.nio.file.Files.createTempDirectory("pieces").toFile()
+        val tag = "ID3".encodeToByteArray() + byteArrayOf(3, 0, 0, 0, 0, 1, 2) + ByteArray(130) { 9 }
+        val sound = ByteArray(5_000) { (it * 31).toByte() }
+        val pieces = listOf(tag + sound.copyOfRange(0, 1_000), tag, sound.copyOfRange(1_000, 1_001), tag + sound.copyOfRange(1_001, 5_000))
+        val song = Joined(pieces.mapIndexed { i, b -> dir.resolve("$i.aac").apply { writeBytes(b) } })
+        assertEquals(5_000L, song.size)
+        for ((from, count) in listOf(0 to 5_000, 990 to 20, 4_990 to 100, 1_000 to 1, 0 to 1_000, 5_000 to 10)) {
+            val into = ByteArray(count)
+            val n = song.read(from.toLong(), into, count)
+            assertEquals(minOf(count, 5_000 - from), n)
+            assertTrue(sound.copyOfRange(from, from + n).contentEquals(into.copyOf(n)))
+        }
+        song.close()
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a song's file name fits every phone`() {
+        fun name(artist: String, title: String) = SongFiles.fileName(Track("abc123def45", title, listOf(Link(artist))), "m4a")
+        assertEquals("AC_DC - What_ _Live_.m4a", name("AC/DC", "What? \"Live\""))
+        assertEquals("Alone.m4a", name("", "Alone"))
+        assertEquals("abc123def45.m4a", name("", " "))
+        assertTrue(name("歌".repeat(90), "🎵".repeat(90)).encodeToByteArray().size <= 205)
+        assertFalse(name("", "🎵".repeat(90)).contains('?'))
     }
 }

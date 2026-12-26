@@ -4,4 +4,5 @@
 - Live streams play, also in the background
 - "Add to queue" can play songs next, if you turn it on
 - Choose languages to leave without romanization
+- Downloads show in Android's Files app, to copy or delete
 - High quality no longer drops to standard about once an hour

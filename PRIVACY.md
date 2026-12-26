@@ -21,7 +21,7 @@ A connected car, a watch and Google's assistant can read your lists through Tunr
 
 ## What stays on your phone
 
-Your sign-in, queue, listening and search history, settings, downloads and the cache are kept in the app's private storage, which other apps can't read. The sign-in is also encrypted with a key kept in Android's keystore. Android's backup is off for Tunr, so none of it is copied to the cloud. You can clear the history and the cache in the app. Uninstalling Tunr removes everything.
+Your sign-in, queue, listening and search history, settings, downloads and the cache are kept in the app's private storage, which other apps can't read. Downloaded songs also show in Android's Files app, and another app only gets one that you pick for it. The sign-in is also encrypted with a key kept in Android's keystore. Android's backup is off for Tunr, so none of it is copied to the cloud. You can clear the history and the cache in the app. Uninstalling Tunr removes everything.
 
 ## Permissions
 

@@ -101,9 +101,12 @@ object Downloads {
         all[id]?.let { add(listOf(it.track)) }
     }
 
-    fun remove(ids: List<String>) = ids.forEach {
-        all.remove(it)
-        folder(it).deleteRecursively()
+    fun remove(ids: List<String>) {
+        ids.forEach {
+            all.remove(it)
+            folder(it).deleteRecursively()
+        }
+        SongFiles.changed(app)
     }
 
     fun start() {
@@ -182,6 +185,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val bytes = dir.listFiles()?.sumOf { it.length() } ?: 0
         Downloads.write(Saved(d.track, s!!.copy(source = "saved", url = null, segments = s.segments.map { it.take(1) }), d.at, bytes))
         Downloads.all[id] = d.copy(part = 1f, bytes = bytes)
+        SongFiles.changed(applicationContext)
     }
 
     private suspend fun sound(d: Download, s: Stream, dir: File) {

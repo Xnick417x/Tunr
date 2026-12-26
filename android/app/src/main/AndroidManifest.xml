@@ -78,6 +78,17 @@
             android:authorities="${applicationId}.covers"
             android:exported="true" />
 
+        <provider
+            android:name=".play.SongFiles"
+            android:authorities="${applicationId}.files"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
         <receiver
             android:name=".PlayerWidget"
             android:exported="false">
