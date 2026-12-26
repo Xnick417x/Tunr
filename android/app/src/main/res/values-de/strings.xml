@@ -75,4 +75,9 @@
     <string name="widget_about">Der laufende Song mit seinen Tasten</string>
     <string name="nav_charts_country">Land für Charts</string>
     <string name="nav_charts_global">Weltweit</string>
+    <string name="live">Live</string>
+    <string name="queue_next">Zur Warteschlange Hinzugefügtes als Nächstes</string>
+    <string name="queue_next_desc">Songs, die du zur Warteschlange hinzufügst, laufen direkt nach dem aktuellen, in der Reihenfolge, in der du sie hinzufügst.</string>
+    <string name="keep_script">Sprachen ohne Umschrift</string>
+    <string name="keep_script_desc">Songtexte in den gewählten Sprachen bleiben nur in ihrer eigenen Schrift.</string>
 </resources>

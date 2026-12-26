@@ -57,7 +57,7 @@ object Picture {
     private var view: TextureView? = null
     private var job: Job? = null
 
-    fun wanted(t: Track?) = Prefs.pictures && t != null && t.moves && t.id != failed
+    fun wanted(t: Track?) = Prefs.pictures && !Playback.live && t != null && t.moves && t.id != failed
 
     fun ask() {
         failed = null

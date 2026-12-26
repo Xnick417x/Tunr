@@ -138,6 +138,13 @@ data class SearchLead(
 @Serializable
 data class TrackPage(val tracks: List<Track> = emptyList(), @SerialName("set_ids") val setIds: List<String?> = emptyList(), val continuation: String? = null)
 
+// Another mix of a radio, such as Discover or 1980s.
+@Serializable
+data class RadioChip(val title: String, val mix: String, val selected: Boolean = false)
+
+@Serializable
+data class RadioPage(val tracks: List<Track> = emptyList(), val chips: List<RadioChip> = emptyList())
+
 @Serializable
 data class CardPage(val cards: List<Card> = emptyList(), val continuation: String? = null)
 
@@ -229,6 +236,7 @@ data class Stream(
     @SerialName("user_agent") val userAgent: String = "",
     val segments: List<List<JsonPrimitive>> = emptyList(),
     @SerialName("wait_ms") val waitMs: Long = 0,
+    val live: Boolean = false,
 )
 
 @Serializable

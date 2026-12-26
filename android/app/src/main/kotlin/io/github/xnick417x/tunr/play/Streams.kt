@@ -75,7 +75,7 @@ object Streams {
             if (e.offline || e.signIn || !Fixes.look(failing = true)) throw e
             Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
         }
-        if (!segmentsOnly || s.segments.isNotEmpty()) return s
+        if (!segmentsOnly || s.live || s.segments.isNotEmpty()) return s
         Engine.call("stream_refused", "id" to id, "source" to s.source)
         return Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
     }
@@ -100,7 +100,7 @@ object Streams {
             if (e.offline && old != null) old else throw e
         }
         known[id] = s
-        if (s.source != "feed") runCatching { kept.resolve("$id.json").writeText(json.encodeToString(Stream.serializer(), s)) }
+        if (s.source != "feed" && !s.live) runCatching { kept.resolve("$id.json").writeText(json.encodeToString(Stream.serializer(), s)) }
         return s
     }
 
@@ -124,6 +124,8 @@ object Streams {
     private fun key(id: String, s: Stream, path: String) = "$id/${s.itag}$path"
 
     fun source(id: String, s: Stream): DataSource.Factory {
+        // A live stream's parts are soon gone, so none are kept.
+        if (s.live) return DataSource.Factory { Fetch(s) }
         val saved = Downloads.folder(id).takeIf { s.source == "saved" }
         val cached = CacheDataSource.Factory()
             .setCache(cache)
@@ -199,7 +201,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
             begun(spec)
             return end - at
         }
-        val url = if (stream.segments.isEmpty()) stream.url!! else stream.segments[spec.uri.lastPathSegment!!.substringBefore('.').toInt()][1].content
+        val url = if (stream.live) spec.uri.toString() else if (stream.segments.isEmpty()) stream.url!! else stream.segments[spec.uri.lastPathSegment!!.substringBefore('.').toInt()][1].content
         val got = get(url, if (at > 0) "bytes=$at-" else null)
         if (at > 0 && got.code != 206) got.body!!.source().skip(at)
         val length = got.body!!.contentLength().let { if (it >= 0 && at > 0 && got.code != 206) it - at else it }

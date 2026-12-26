@@ -75,4 +75,9 @@
     <string name="widget_about">Il brano in riproduzione con i suoi pulsanti</string>
     <string name="nav_charts_country">Paese delle classifiche</string>
     <string name="nav_charts_global">Globale</string>
+    <string name="live">In diretta</string>
+    <string name="queue_next">I brani aggiunti alla coda sono i prossimi</string>
+    <string name="queue_next_desc">I brani che aggiungi alla coda vengono riprodotti subito dopo quello attuale, nell\'ordine in cui li aggiungi.</string>
+    <string name="keep_script">Lingue senza romanizzazione</string>
+    <string name="keep_script_desc">I testi nelle lingue scelte restano solo nella loro scrittura.</string>
 </resources>

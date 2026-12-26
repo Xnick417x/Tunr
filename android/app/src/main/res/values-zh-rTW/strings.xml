@@ -75,4 +75,9 @@
     <string name="widget_about">正在播放的歌曲及其按鈕</string>
     <string name="nav_charts_country">排行榜國家/地區</string>
     <string name="nav_charts_global">全球</string>
+    <string name="live">直播</string>
+    <string name="queue_next">加入佇列的歌曲接著播放</string>
+    <string name="queue_next_desc">加入佇列的歌曲會依加入順序緊接在目前歌曲之後播放。</string>
+    <string name="keep_script">不顯示羅馬拼音的語言</string>
+    <string name="keep_script_desc">所選語言的歌詞只以原文字顯示。</string>
 </resources>

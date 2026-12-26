@@ -75,4 +75,9 @@
     <string name="widget_about">Lagu yang diputar beserta tombolnya</string>
     <string name="nav_charts_country">Negara untuk tangga lagu</string>
     <string name="nav_charts_global">Global</string>
+    <string name="live">Live</string>
+    <string name="queue_next">Tambahan antrean diputar berikutnya</string>
+    <string name="queue_next_desc">Lagu yang Anda tambahkan ke antrean diputar tepat setelah lagu saat ini, sesuai urutan penambahan.</string>
+    <string name="keep_script">Bahasa tanpa romanisasi</string>
+    <string name="keep_script_desc">Lirik dalam bahasa yang Anda pilih tetap dalam aksara aslinya saja.</string>
 </resources>

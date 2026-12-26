@@ -75,4 +75,9 @@
     <string name="widget_about">A música que está tocando, com os botões</string>
     <string name="nav_charts_country">País das paradas</string>
     <string name="nav_charts_global">Global</string>
+    <string name="live">Ao vivo</string>
+    <string name="queue_next">Adicionadas à fila tocam a seguir</string>
+    <string name="queue_next_desc">As músicas que você adiciona à fila tocam logo após a atual, na ordem em que você as adiciona.</string>
+    <string name="keep_script">Idiomas sem romanização</string>
+    <string name="keep_script_desc">As letras nos idiomas que você escolher ficam apenas na escrita original.</string>
 </resources>

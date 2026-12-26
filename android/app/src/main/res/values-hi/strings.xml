@@ -75,4 +75,9 @@
     <string name="widget_about">चल रहा गाना और उसके बटन</string>
     <string name="nav_charts_country">चार्ट का देश</string>
     <string name="nav_charts_global">दुनिया भर</string>
+    <string name="live">लाइव</string>
+    <string name="queue_next">कतार में जोड़े गए गाने अगले चलें</string>
+    <string name="queue_next_desc">कतार में जोड़े गए गाने मौजूदा गाने के ठीक बाद, जोड़ने के क्रम में चलते हैं।</string>
+    <string name="keep_script">बिना रोमनीकरण वाली भाषाएँ</string>
+    <string name="keep_script_desc">चुनी गई भाषाओं के बोल सिर्फ़ अपनी मूल लिपि में रहते हैं।</string>
 </resources>

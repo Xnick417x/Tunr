@@ -75,4 +75,9 @@
     <string name="widget_about">Het nummer dat speelt, met de knoppen</string>
     <string name="nav_charts_country">Land voor hitlijsten</string>
     <string name="nav_charts_global">Wereldwijd</string>
+    <string name="live">Live</string>
+    <string name="queue_next">Toegevoegd aan wachtrij speelt hierna</string>
+    <string name="queue_next_desc">Nummers die je aan de wachtrij toevoegt, spelen direct na het huidige nummer, in de volgorde waarin je ze toevoegt.</string>
+    <string name="keep_script">Talen zonder romanisering</string>
+    <string name="keep_script_desc">Songteksten in de gekozen talen blijven alleen in hun eigen schrift.</string>
 </resources>

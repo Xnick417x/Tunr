@@ -75,4 +75,9 @@
     <string name="widget_about">Текущий трек с кнопками управления</string>
     <string name="nav_charts_country">Страна для чартов</string>
     <string name="nav_charts_global">Весь мир</string>
+    <string name="live">Прямой эфир</string>
+    <string name="queue_next">Добавленное в очередь играет следующим</string>
+    <string name="queue_next_desc">Песни, добавленные в очередь, играют сразу после текущей в порядке добавления.</string>
+    <string name="keep_script">Языки без романизации</string>
+    <string name="keep_script_desc">Тексты на выбранных языках остаются только в своей письменности.</string>
 </resources>

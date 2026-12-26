@@ -75,4 +75,9 @@
     <string name="widget_about">Поточна пісня з кнопками керування</string>
     <string name="nav_charts_country">Країна для чартів</string>
     <string name="nav_charts_global">Увесь світ</string>
+    <string name="live">Наживо</string>
+    <string name="queue_next">Додане до черги грає наступним</string>
+    <string name="queue_next_desc">Пісні, додані до черги, грають одразу після поточної в порядку додавання.</string>
+    <string name="keep_script">Мови без романізації</string>
+    <string name="keep_script_desc">Тексти вибраними мовами залишаються лише у своїй писемності.</string>
 </resources>

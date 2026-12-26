@@ -76,4 +76,9 @@
     <string name="widget_about">The playing song with its buttons</string>
     <string name="nav_charts_country">Country for charts</string>
     <string name="nav_charts_global">Global</string>
+    <string name="live">Live</string>
+    <string name="queue_next">Add to queue plays next</string>
+    <string name="queue_next_desc">Songs you add to the queue play right after the current one, in the order you add them.</string>
+    <string name="keep_script">Languages without romanization</string>
+    <string name="keep_script_desc">Lyrics in the languages you pick stay in their own script only.</string>
 </resources>

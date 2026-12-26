@@ -75,4 +75,9 @@
     <string name="widget_about">השיר שמתנגן עם הכפתורים שלו</string>
     <string name="nav_charts_country">מדינה למצעדים</string>
     <string name="nav_charts_global">עולמי</string>
+    <string name="live">שידור חי</string>
+    <string name="queue_next">שירים שנוספים לתור מתנגנים הבאים</string>
+    <string name="queue_next_desc">שירים שמוסיפים לתור מתנגנים מיד אחרי השיר הנוכחי, לפי סדר ההוספה.</string>
+    <string name="keep_script">שפות ללא תעתיק לטיני</string>
+    <string name="keep_script_desc">מילות שירים בשפות שבחרתם יישארו רק בכתב המקורי שלהן.</string>
 </resources>

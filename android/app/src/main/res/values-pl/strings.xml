@@ -75,4 +75,9 @@
     <string name="widget_about">Odtwarzany utwór z przyciskami</string>
     <string name="nav_charts_country">Kraj list przebojów</string>
     <string name="nav_charts_global">Cały świat</string>
+    <string name="live">Na żywo</string>
+    <string name="queue_next">Dodane do kolejki odtwarzane jako następne</string>
+    <string name="queue_next_desc">Utwory dodane do kolejki są odtwarzane zaraz po bieżącym, w kolejności dodania.</string>
+    <string name="keep_script">Języki bez zapisu łacińskiego</string>
+    <string name="keep_script_desc">Teksty w wybranych językach pozostają tylko w swoim piśmie.</string>
 </resources>

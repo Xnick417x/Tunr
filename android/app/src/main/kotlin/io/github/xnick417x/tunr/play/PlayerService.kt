@@ -145,7 +145,7 @@ class PlayerService : MediaLibraryService() {
         private fun waiting(): MediaSession.MediaItemsWithStartPosition? {
             val exo = Playback.exo
             if (exo.mediaItemCount == 0) return null
-            return MediaSession.MediaItemsWithStartPosition(List(exo.mediaItemCount) { exo.getMediaItemAt(it) }, exo.currentMediaItemIndex, exo.currentPosition)
+            return MediaSession.MediaItemsWithStartPosition(List(exo.mediaItemCount) { exo.getMediaItemAt(it) }, exo.currentMediaItemIndex, Playback.place)
         }
 
         // Another app or the assistant asks for songs by id or in words.

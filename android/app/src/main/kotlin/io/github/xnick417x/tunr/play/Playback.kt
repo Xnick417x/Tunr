@@ -31,6 +31,8 @@ import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Collection
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.RadioChip
+import io.github.xnick417x.tunr.data.RadioPage
 import io.github.xnick417x.tunr.data.SavedQueue
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
@@ -50,7 +52,7 @@ import kotlinx.serialization.Serializable
 import kotlin.math.pow
 
 // One place in the queue. "order" is where it was before shuffling.
-data class Entry(val track: Track, val key: Long, val order: Int, val auto: Boolean = false)
+data class Entry(val track: Track, val key: Long, val order: Int, val auto: Boolean = false, val queued: Boolean = false)
 
 @Serializable
 private data class Watch(val first: List<Double> = emptyList(), val every: Double = 40.0)
@@ -86,6 +88,17 @@ object Playback {
     var problem by mutableStateOf<EngineError?>(null)
         private set
 
+    // What plays is broadcast right now, so it has no length and no place in it to go to.
+    var live by mutableStateOf(false)
+        private set
+
+    // The other mixes of the radio in the queue, and the one asked for just now.
+    var chips by mutableStateOf<List<RadioChip>>(emptyList())
+        private set
+    var choosing by mutableStateOf<String?>(null)
+        private set
+
+    val place get() = if (exo.isCurrentMediaItemLive) 0 else exo.currentPosition
     val entry get() = queue.getOrNull(index)
     val track get() = entry?.track
 
@@ -95,6 +108,7 @@ object Playback {
     private var sleeper: Job? = null
     private var skips: List<List<Double>> = emptyList()
     private var tries = 0
+    private var triedAt = 0.0
     private var failures = 0
     private var offline = false
     private var heard = 0.0
@@ -123,6 +137,8 @@ object Playback {
             .setSeekForwardIncrementMs(10_000)
             .build()
         // Shuffling moves the songs themselves, so the player always goes in order.
+        // Some live streams only come with their picture, which is never shown.
+        exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
         exo.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))
         exo.addListener(Events)
         exo.repeatMode = Prefs.repeat
@@ -155,13 +171,20 @@ object Playback {
         return MediaItem.Builder().setMediaId(t.id).setUri("tunr://${t.id}/").setMediaMetadata(meta).setTag(e).build()
     }
 
-    private fun entries(tracks: List<Track>, order: Int, auto: Boolean = false) = tracks.mapIndexed { i, t -> Entry(t, ++keys, order + i, auto) }
+    private fun entries(tracks: List<Track>, order: Int, auto: Boolean = false, queued: Boolean = false) = tracks.mapIndexed { i, t -> Entry(t, ++keys, order + i, auto, queued) }
+
+    // Whatever was still being added belongs to the old queue.
+    private fun renew(): Int {
+        filling?.cancel()
+        filling = null
+        chips = emptyList()
+        choosing = null
+        return ++round
+    }
 
     // Items for songs asked for from outside the app, and which of them to start with.
     fun adopt(tracks: List<Track>, start: Int = 0, from: String = ""): Pair<List<MediaItem>, Int> {
-        round++
-        filling?.cancel()
-        filling = null
+        renew()
         this.from = from
         val all = entries(tracks, 0)
         val first = all.getOrNull(start) ?: return all.map(::item) to 0
@@ -176,7 +199,7 @@ object Playback {
         // A shorter version starts over rather than ending at once.
         val at = (exo.currentPosition + shift).coerceAtLeast(0).takeIf { it < (t.duration ?: Int.MAX_VALUE) * 1000L - 5_000 } ?: 0
         val mine = i == index
-        exo.replaceMediaItem(i, item(Entry(t, ++keys, old.order, old.auto)))
+        exo.replaceMediaItem(i, item(old.copy(track = t, key = ++keys)))
         if (mine) exo.seekTo(i, at)
     }
 
@@ -186,16 +209,14 @@ object Playback {
 
     private fun allowed(tracks: List<Track>) = if (Prefs.hideExplicit) tracks.filterNot { it.explicit } else tracks
 
-    fun play(tracks: List<Track>, start: Int = 0, from: String = "", shuffle: Boolean = false) {
+    fun play(tracks: List<Track>, start: Int = 0, from: String = "", shuffle: Boolean = false, radio: Boolean = false) {
         val first = tracks.getOrNull(start) ?: return
         val list = if (Prefs.hideExplicit) tracks.filter { it === first || !it.explicit } else tracks
-        round++
-        filling?.cancel()
-        filling = null
+        renew()
         problem = null
         failures = 0
         this.from = from
-        var all = entries(list, 0)
+        var all = entries(list, 0, auto = radio)
         var at = list.indexOfFirst { it === first }.coerceAtLeast(0)
         if (shuffle) {
             all = all.shuffled()
@@ -225,7 +246,7 @@ object Playback {
 
     fun startRadio(t: Track) {
         if (track?.id == t.id && queue.size > 1) {
-            round++
+            renew()
             exo.removeMediaItems(index + 1, exo.mediaItemCount)
             if (index > 0) exo.removeMediaItems(0, index)
             from = app.getString(R.string.ui_radio)
@@ -237,11 +258,13 @@ object Playback {
     }
 
     fun playMix(mix: String, title: String) {
-        val mine = ++round
+        val mine = renew()
         scope.launch {
             try {
-                val tracks = Engine.ask<List<Track>>("radio", "id" to "", "mix" to mix)
-                if (mine == round) play(allowed(tracks), from = title)
+                val r = Engine.ask<RadioPage>("radio", "id" to "", "mix" to mix)
+                if (mine != round) return@launch
+                play(allowed(r.tracks), from = title, radio = true)
+                chips = r.chips
             } catch (e: EngineError) {
                 Toasts.show(e)
             }
@@ -278,14 +301,15 @@ object Playback {
 
     fun playNext(tracks: List<Track>) {
         if (queue.isEmpty()) return play(tracks)
-        exo.addMediaItems(index + 1, entries(allowed(tracks), nextOrder()).map(::item))
+        exo.addMediaItems(index + 1, entries(allowed(tracks), nextOrder(), queued = true).map(::item))
     }
 
-    // After what was picked, before what autoplay added.
+    // After what was picked, before what autoplay added; or before both, in the order added.
     fun enqueue(tracks: List<Track>) {
         if (queue.isEmpty()) return play(tracks)
-        val at = queue.withIndex().firstOrNull { it.index > index && it.value.auto }?.index ?: exo.mediaItemCount
-        exo.addMediaItems(at, entries(allowed(tracks), nextOrder()).map(::item))
+        val soon = Prefs.queueNext
+        val at = queue.withIndex().firstOrNull { (i, e) -> i > index && if (soon) !e.queued else e.auto }?.index ?: exo.mediaItemCount
+        exo.addMediaItems(at, entries(allowed(tracks), nextOrder(), queued = soon).map(::item))
     }
 
     fun remove(key: Long) {
@@ -299,18 +323,14 @@ object Playback {
     }
 
     fun clear() {
-        round++
-        filling?.cancel()
-        filling = null
+        renew()
         exo.stop()
         exo.clearMediaItems()
         Local.saveQueue(SavedQueue())
     }
 
     fun clearUpcoming() {
-        round++
-        filling?.cancel()
-        filling = null
+        renew()
         if (index + 1 < exo.mediaItemCount) exo.removeMediaItems(index + 1, exo.mediaItemCount)
     }
 
@@ -348,6 +368,7 @@ object Playback {
     }
 
     fun seek(ms: Long) {
+        if (live) return
         exo.seekTo(ms)
         position = ms
     }
@@ -399,7 +420,8 @@ object Playback {
     }
 
     fun applySound() {
-        exo.playbackParameters = PlaybackParameters(Prefs.speed, 2f.pow(Prefs.pitch / 12))
+        // A live stream has nothing ahead to play faster into.
+        exo.playbackParameters = PlaybackParameters(if (exo.isCurrentMediaItemLive) 1f else Prefs.speed, 2f.pow(Prefs.pitch / 12))
         exo.skipSilenceEnabled = Prefs.skipSilence
         val mode = Prefs.loudnessMode
         val loud = track?.let { Streams.known[it.id]?.loudness }
@@ -429,10 +451,39 @@ object Playback {
         filling = scope.launch {
             try {
                 val have = queue.mapTo(HashSet()) { it.track.id }
-                val more = allowed(Engine.ask<List<Track>>("radio", "id" to seed.id)).filter { have.add(it.id) }
-                if (mine == round) exo.addMediaItems(entries(more, nextOrder(), auto = true).map(::item))
+                val r = Engine.ask<RadioPage>("radio", "id" to seed.id)
+                val more = allowed(r.tracks).filter { have.add(it.id) }
+                if (mine != round) return@launch
+                exo.addMediaItems(entries(more, nextOrder(), auto = true).map(::item))
+                chips = r.chips
             } catch (e: EngineError) {
                 Log.w("Tunr", "no similar songs", e)
+            }
+        }
+    }
+
+    // Another mix takes the place of the radio's songs to come; the ones picked by hand stay.
+    fun pick(c: RadioChip) {
+        val seed = track ?: return
+        filling?.cancel()
+        val mine = ++round
+        choosing = c.mix
+        filling = scope.launch {
+            try {
+                suspend fun songs(mix: String?) = allowed(Engine.ask<RadioPage>("radio", "id" to seed.id, "mix" to mix).tracks).filter { it.id != seed.id }
+                val mixed = songs(c.mix)
+                val found = mixed.ifEmpty { songs(null) }
+                if (mine != round) return@launch
+                val kept = queue.drop(index + 1).filterNot { it.auto }
+                val have = (queue.take(index + 1) + kept).mapTo(HashSet()) { it.track.id }
+                val rest = kept + entries(found.filter { have.add(it.id) }, nextOrder(), auto = true)
+                exo.replaceMediaItems(index + 1, exo.mediaItemCount, rest.map(::item))
+                // Without songs of its own it is the song's radio again, which comes first.
+                chips = chips.mapIndexed { i, x -> x.copy(selected = if (mixed.isEmpty()) i == 0 else x.mix == c.mix) }
+            } catch (e: EngineError) {
+                if (mine == round) Toasts.show(e)
+            } finally {
+                if (mine == round) choosing = null
             }
         }
     }
@@ -448,7 +499,7 @@ object Playback {
 
     fun save() {
         if (!::exo.isInitialized) return
-        Local.saveQueue(SavedQueue(queue.map { it.track }, queue.map { it.order }, index, exo.currentPosition, from))
+        Local.saveQueue(SavedQueue(queue.map { it.track }, queue.map { it.order }, index, place, from))
     }
 
     fun like(on: Boolean? = null) {
@@ -475,8 +526,8 @@ object Playback {
     private var kept = 0L
 
     private fun tick() {
-        position = exo.currentPosition
-        duration = exo.duration.takeIf { it > 0 } ?: track?.duration?.times(1000L) ?: 0
+        position = place
+        duration = if (live) 0 else exo.duration.takeIf { it > 0 } ?: track?.duration?.times(1000L) ?: 0
         val now = SystemClock.elapsedRealtime()
         val step = ((now - lastTick) / 1000.0).coerceAtMost(1.0)
         lastTick = now
@@ -531,6 +582,7 @@ object Playback {
     private fun started(t: Track?) {
         heard = 0.0
         tries = 0
+        triedAt = 0.0
         skips = emptyList()
         reported = null
         noted = null
@@ -559,6 +611,15 @@ object Playback {
             Toasts.show(problem!!)
             return
         }
+        // Paused or cut off for longer than a live stream looks back: on from what is live.
+        if (exo.isCurrentMediaItemLive) exo.seekToDefaultPosition()
+        if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+            exo.prepare()
+            return
+        }
+        // One that has played on since the last trouble gets all its chances again.
+        if (heard - triedAt > 60) tries = 0
+        triedAt = heard
         // A new address, or another kind of stream, usually plays.
         if (why == null && tries++ < 3) {
             scope.launch {
@@ -590,7 +651,8 @@ object Playback {
         override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
             reported?.let { flush(it, heardAt, true) }
             index = exo.currentMediaItemIndex
-            position = exo.currentPosition
+            live = exo.isCurrentMediaItemLive
+            position = place
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) failures = 0
             val entry = item?.localConfiguration?.tag as? Entry
             // A queue edit around the same song isn't a new play of it.
@@ -601,13 +663,15 @@ object Playback {
         }
 
         private var current = 0L
+        private var paused = 0L
 
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
-            position = new.positionMs
+            position = if (live) 0 else new.positionMs
             if (reason == Player.DISCONTINUITY_REASON_SEEK && old.mediaItemIndex == new.mediaItemIndex) watchStart = new.positionMs / 1000.0
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
+            live = player.isCurrentMediaItemLive
             playing = player.isPlaying
             loading = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
             index = player.currentMediaItemIndex
@@ -624,8 +688,10 @@ object Playback {
 
         override fun onPlayWhenReadyChanged(on: Boolean, reason: Int) {
             Log.i("Tunr", "${if (on) "play" else "pause"}, reason $reason")
+            if (on && exo.isCurrentMediaItemLive && SystemClock.elapsedRealtime() - paused > 5_000) exo.seekToDefaultPosition()
             if (!on) {
                 val now = SystemClock.elapsedRealtime()
+                paused = now
                 // Headphones put away pause first and disconnect seconds later, which would pause again.
                 if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY && now - asked < 12_000) {
                     asked = -MINUTE
