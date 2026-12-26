@@ -26,12 +26,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
@@ -124,7 +127,7 @@ fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable Co
     val motion = LocalSheetMotion.current
     val come = if (motion == null) Modifier else with(motion) { Modifier.animateEnterExit(slideInVertically(Motion.settle()) { it }, slideOutVertically(tween(260, easing = FastOutLinearInEasing)) { it }) }
     Column(
-        Modifier.then(come).widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 8.dp)
+        Modifier.then(come).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)).widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 8.dp)
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 8.dp)
             .onSizeChanged { height = it.height.coerceAtLeast(1).toFloat() }
             .graphicsLayer { translationY = slide.value * size.height }

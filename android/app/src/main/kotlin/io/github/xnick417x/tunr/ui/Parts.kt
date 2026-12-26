@@ -482,8 +482,14 @@ val LocalPlain = staticCompositionLocalOf<Density> { error("no scale") }
 fun roomy(): Density {
     val d = LocalDensity.current
     val side = LocalWindowInfo.current.containerSize.let { minOf(it.width, it.height) } / d.density
-    return if (side in 344f..599f) Density(d.density * (side / 344f).coerceAtMost(1.25f), d.fontScale) else d
+    // Sideways there is width to spare, so it's a little larger still.
+    val more = if (sideways()) 1.1f else 1f
+    return if (side in 344f..599f) Density(d.density * (side / 344f).coerceAtMost(1.25f) * more, d.fontScale) else d
 }
+
+// A phone on its side, or any window much wider than it's high.
+@Composable
+fun sideways() = LocalWindowInfo.current.containerSize.let { it.width > it.height * 1.4f }
 
 // A phone held upright, whose width is filled exactly, so nothing beside it is cut off.
 @Composable

@@ -1,24 +1,5 @@
 package io.github.xnick417x.tunr.ui
 
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.foundation.gestures.rememberScrollableState
-import androidx.compose.foundation.gestures.scrollable
-import kotlinx.coroutines.Job
-import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.runtime.derivedStateOf
-import kotlin.math.sin
-import kotlin.math.PI
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -26,13 +7,16 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -50,6 +34,8 @@ import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,16 +44,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -77,6 +67,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -91,8 +82,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -102,14 +95,21 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -117,6 +117,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -134,8 +135,11 @@ import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.play.Playback
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -414,7 +418,12 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
     var panel by remember { mutableStateOf<Panel?>(null) }
     androidx.activity.compose.BackHandler(open && Sheets.now == null) { if (panel != null) panel = null else Nav.player = false }
     KeepOn(open && panel == Panel.Lyrics && Playback.playing && Prefs.keepScreenOn)
-    val sideways = LocalWindowInfo.current.containerSize.let { it.width > it.height }
+    val room = LocalWindowInfo.current.containerSize
+    val sideways = room.width > room.height
+    // Sideways the cover has one side for itself, and the words have the other.
+    val wide = sideways && with(LocalDensity.current) { room.width.toDp() } > 520.dp
+    val side = with(LocalDensity.current) { (room.width * 0.48f).toDp() }
+    val half = wide && Themes.now.cover != "record"
     // Every theme's cover fills the top, except the one that is a turning record.
     val fills = Themes.now.cover != "record" && !sideways
     // Everything else fades where it is, and only the cover goes down.
@@ -426,27 +435,32 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
         val small = remember { Animatable(0f) }
         LaunchedEffect(panel != null) { small.animateTo(if (panel != null) 1f else 0f, if (panel != null) Motion.page() else Motion.back()) }
         if (fills) Covers(deck, panel == null, grown) { small.value }
+        if (half) Box(Modifier.width(side).fillMaxHeight().meltsAcross(0.6f)) {
+            Covers(deck, true, { 1f }, room.width * 0.48f / (room.height * 0.88f)) { 0f }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 0.75f to Ink.bg.copy(alpha = 0.6f))))
+        }
         Box(Modifier.fillMaxSize().graphicsLayer { if (grown() < 1f) alpha = 0f }.grain())
         val flies = fills && !Picture.wanted(t)
         val drawer = remember { Drawer() }
         val tall = LocalWindowInfo.current.containerSize.let { remember(it) { IntArray(1) } }
         // Where SmallHead has its cover at rest. Asking it would follow the lyrics as they slide away.
         val density = LocalDensity.current
-        val room = WindowInsets.systemBars.union(WindowInsets.displayCutout).getTop(density)
-        LaunchedEffect(room, density) { Mini.head = with(density) { Rect(Offset(24.dp.toPx(), room + 58.dp.toPx()), Size(52.dp.toPx(), 52.dp.toPx())) } }
-        BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
+        val top = WindowInsets.systemBars.union(WindowInsets.displayCutout).getTop(density)
+        LaunchedEffect(top, density) { Mini.head = with(density) { Rect(Offset(24.dp.toPx(), top + 58.dp.toPx()), Size(52.dp.toPx(), 52.dp.toPx())) } }
+        Box(Modifier.fillMaxSize().graphicsLayer {
             alpha = ((grown() - 0.75f) / 0.25f).coerceIn(0f, 1f)
         }.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
-            val wide = maxWidth > maxHeight && maxWidth > 560.dp
             Column(Modifier.fillMaxSize()) {
-                Head(t)
+                if (!wide) Head(t)
                 if (wide) {
-                    Row(Modifier.weight(1f).padding(horizontal = 20.dp)) {
-                        Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Center, Alignment.CenterHorizontally) {
-                            BigCover(t, Modifier.weight(1f, fill = false)) { panel = Panel.Lyrics }
-                            Controls(t, compact = true, title = true)
+                    val edge = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+                    Row(Modifier.weight(1f)) {
+                        Column(Modifier.width(side - edge).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Head(t)
+                            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { BigCover(t, deck = deck.takeIf { half }) { panel = Panel.Lyrics } }
+                            Controls(t, compact = true, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 6.dp), title = true)
                         }
-                        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp)) {
+                        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp)) {
                             Box(Modifier.weight(1f)) { Shown(panel ?: Panel.Lyrics, t) }
                             Tabs(panel ?: Panel.Lyrics, Modifier.padding(vertical = 8.dp)) { panel = it }
                         }
@@ -771,7 +785,7 @@ private fun Modifier.onTop(grown: () -> Float, small: () -> Float): Modifier {
 
 // The playing song's cover or video between those next to it, which come in with a finger or a button.
 @Composable
-private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, small: () -> Float) {
+private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, ratio: Float = COVER, small: () -> Float) {
     val now = Playback.index
     val video = Picture.wanted(Playback.track)
     // Comes a little closer while it plays.
@@ -790,7 +804,7 @@ private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, small: () -> F
     Box(Modifier.graphicsLayer { alpha = (1f - soft(small() / 0.8f)) * (1f - square(grown())) }) {
         deck.slots().forEach { i ->
             val t = deck.track(i) ?: return@forEach
-            key(t.id) { if (!Picture.wanted(t)) Box(Modifier.slot(i)) { CoverGlow(t.thumbs, t.id, COVER, 0.6f) } }
+            key(t.id) { if (!Picture.wanted(t)) Box(Modifier.slot(i)) { CoverGlow(t.thumbs, t.id, ratio, 0.6f) } }
         }
     }
     Box(Modifier.onTop(grown) { if (video) 0f else small() }.graphicsLayer { if (video) alpha = 1f - small().coerceIn(0f, 1f) }) {
@@ -799,9 +813,9 @@ private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, small: () -> F
             key(t.id) {
                 Box(Modifier.slot(i)) {
                     Crossfade(Picture.wanted(t), animationSpec = tween(360), label = "kind") { moves ->
-                        if (moves) WideVideo(t, i == now && open)
+                        if (moves) WideVideo(t, i == now && open, ratio)
                         else WideCover(
-                            t.thumbs, t.id, COVER, 0.66f,
+                            t.thumbs, t.id, ratio, 0.66f,
                             solid = { maxOf(small().coerceIn(0f, 1f), square(grown())) },
                             scale = { if (i == Playback.index) near.value else 1f },
                             firm = { maxOf(soft(small() / 0.3f), square(grown())) },
@@ -816,20 +830,20 @@ private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, small: () -> F
 
 // The video as large as a cover, its sides cut off. A tap shows all of it on the whole screen.
 @Composable
-private fun WideVideo(t: Track, live: Boolean) = Box {
-    CoverGlow(t.thumbs, t.id, COVER, 0.6f)
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(COVER).melts(0.66f, null) { 0f }.clipToBounds(), Alignment.Center) {
+private fun WideVideo(t: Track, live: Boolean, shape: Float) = Box {
+    CoverGlow(t.thumbs, t.id, shape, 0.6f)
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(shape).melts(0.66f, null) { 0f }.clipToBounds(), Alignment.Center) {
         val ratio = Picture.ratio
-        if (live && !Picture.full) PictureFrame(if (ratio > COVER) Modifier.requiredSize(maxHeight * ratio, maxHeight) else Modifier.requiredSize(maxWidth, maxWidth / ratio))
+        if (live && !Picture.full) PictureFrame(if (ratio > shape) Modifier.requiredSize(maxHeight * ratio, maxHeight) else Modifier.requiredSize(maxWidth, maxWidth / ratio))
     }
     // The cover stays until the first picture is there.
     AnimatedVisibility(!live || !Picture.ready, enter = EnterTransition.None, exit = fadeOut(tween(360))) {
         Box(contentAlignment = Alignment.Center) {
-            WideCover(t.thumbs, t.id, COVER, 0.66f, glow = false)
+            WideCover(t.thumbs, t.id, shape, 0.66f, glow = false)
             if (live) Spinner(color = Color.White)
         }
     }
-    Box(Modifier.fillMaxWidth().aspectRatio(COVER).padding(12.dp), BiasAlignment(1f, 0.7f)) { FullButton(stringResource(R.string.player_full_screen)) }
+    Box(Modifier.fillMaxWidth().aspectRatio(shape).padding(12.dp), if (shape > 1f) BiasAlignment(0.6f, -0.1f) else BiasAlignment(1f, 0.7f)) { FullButton(stringResource(R.string.player_full_screen)) }
 }
 
 // As wide as the screen and reaching down to the title.

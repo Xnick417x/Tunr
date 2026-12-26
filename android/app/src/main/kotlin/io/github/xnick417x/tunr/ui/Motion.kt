@@ -29,12 +29,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -204,12 +207,25 @@ private class ArriveNode(private val wait: Long) : Modifier.Node(), LayoutModifi
 }
 
 // A fade without a visible beginning or end, from whole to nothing. Solid keeps it whole.
-fun melt(from: Float, to: Float = 1f, solid: Float = 0f): Brush {
+fun melt(from: Float, to: Float = 1f, solid: Float = 0f): Brush = Brush.verticalGradient(*melting(from, to, solid))
+
+// The same towards the side a line of text ends on.
+fun Modifier.meltsAcross(from: Float) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+    val steps = melting(from, 1f, 0f)
+    val left = layoutDirection == LayoutDirection.Rtl
+    val brush = Brush.horizontalGradient(*steps, startX = if (left) size.width else 0f, endX = if (left) 0f else size.width)
+    onDrawWithContent {
+        drawContent()
+        drawRect(brush, blendMode = BlendMode.DstIn)
+    }
+}
+
+private fun melting(from: Float, to: Float, solid: Float): Array<Pair<Float, Color>> {
     val steps = Array(33) {
         val x = it / 32f
         from + (to - from) * x to Color.Black.copy(alpha = lerp(1f - x * x * x * (x * (x * 6f - 15f) + 10f), 1f, solid))
     }
-    return Brush.verticalGradient(*steps)
+    return steps
 }
 
 // Part of a layer: what is between two sides, from its top to a height, with round corners.

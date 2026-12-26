@@ -137,6 +137,9 @@ private fun CollectionHead(c: Collection, state: LazyListState, first: List<Thum
         Spacer(Modifier.fillMaxWidth().aspectRatio(TALL))
         CollectionAbout(c)
     }
+} else if (sideways()) Row(Modifier.fillMaxWidth().padding(top = LocalRoom.current.calculateTopPadding() + 56.dp, start = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+    Cover(c.thumbs, 176.dp, Modifier.size(176.dp).shadow(24.dp, Themes.now.big), Themes.now.big)
+    Box(Modifier.weight(1f)) { CollectionAbout(c) }
 } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
     Cover(c.thumbs, 232.dp, Modifier.padding(top = LocalRoom.current.calculateTopPadding() + 56.dp).size(232.dp).shadow(24.dp, Themes.now.big), Themes.now.big)
     CollectionAbout(c)

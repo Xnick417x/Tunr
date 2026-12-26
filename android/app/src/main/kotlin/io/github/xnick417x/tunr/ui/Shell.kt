@@ -274,7 +274,7 @@ private fun Pages(mini: Boolean) {
     val toLeft = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val accent = LocalAccent.current
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
-    val room = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding() + (if (mini) 64.dp else 0.dp) + 58.dp + 22.dp)
+    val room = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding() + (if (mini && !sideways()) 64.dp else 0.dp) + 58.dp + 22.dp)
     CompositionLocalProvider(LocalRoom provides room) {
         rememberTransition(state, "page").AnimatedContent(transitionSpec = {
             val (from, to) = initialState to targetState
@@ -301,7 +301,8 @@ private fun Pages(mini: Boolean) {
                     if (shade > 0f) drawRect(Color.Black, alpha = shade)
                 }) {
                     PageBackground(accent)
-                    Box(Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).fillMaxSize().nestedScroll(Dock)) {
+                    // Sideways, the system's buttons are beside the page.
+                    Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)).fillMaxSize().nestedScroll(Dock)) {
                         CompositionLocalProvider(LocalArrivals provides rememberSaveable(saver = Arrivals.Kept) { Arrivals() }) { Show(here.page) }
                     }
                 }
@@ -363,21 +364,24 @@ private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
         // One side of the marker hurries ahead and the other one follows.
         val fast by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.75f, 620f), label = "fast")
         val slow by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.8f, 230f), label = "slow")
+        // Sideways the song is beside the tabs, not over them, so the page keeps its height.
+        val flat = sideways()
         Layout({
             Box(Modifier.padding(5.dp).clip(CircleShape).background(Ink.fill))
             Tab.entries.forEach { TabItem(it) { tuck } }
             if (track != null) Box(lift.onGloballyPositioned { if (it.size.height > 0) Mini.bar = it.boundsInRoot() }) { MiniPlayer(track) { tuck.coerceIn(0f, 1f) } }
         }, Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(horizontal = 10.dp).padding(bottom = 6.dp).widthIn(max = 620.dp).fillMaxWidth().glass(BarShape)) { all, room ->
+            .padding(horizontal = 10.dp).padding(bottom = 6.dp).widthIn(max = if (flat) 800.dp else 620.dp).fillMaxWidth().glass(BarShape)) { all, room ->
             val wide = room.maxWidth
             val row = 58.dp.roundToPx()
-            val above = 64.dp.toPx() * there
+            val above = if (flat) 0f else 64.dp.toPx() * there
             fun px(from: Float, to: Float, by: Float = tuck) = lerp(from, to, by).roundToInt().coerceAtLeast(0)
-            val each = wide / 4f
+            val each = wide / 4f * (if (flat) 1f - 0.54f * there else 1f)
+            val from = if (flat) each * 4 else 0f
             val markWide = px((abs(fast - slow) + 1) * each, row.toFloat())
             val mark = all[0].measure(Constraints.fixed(markWide, row))
             val tabs = all.subList(1, 5).map { it.measure(Constraints.fixed(px(each, row.toFloat()), row)) }
-            val small = all.getOrNull(5)?.measure(Constraints.fixed(px(wide.toFloat(), wide - 2f * row), px(64.dp.toPx(), row.toFloat())))
+            val small = all.getOrNull(5)?.measure(Constraints.fixed(px(if (flat) wide * 0.54f else wide.toFloat(), wide - 2f * row), px(if (flat) row.toFloat() else 64.dp.toPx(), row.toFloat())))
             layout(wide, px(row + above, row.toFloat())) {
                 val y = px(above, 0f)
                 val end = (wide - row).toFloat()
@@ -388,7 +392,7 @@ private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
                     val to = if (Tab.entries[i] == Tab.Search) end else i * each
                     if (stays || tuck < 0.5f) tab.placeWithLayer(px(i * each, to), y) { alpha = if (stays) 1f else (1f - tuck * 2).coerceIn(0f, 1f) }
                 }
-                small?.placeWithLayer(px(0f, row.toFloat()), 0) { alpha = there.coerceIn(0f, 1f) }
+                small?.placeWithLayer(px(from, row.toFloat()), 0) { alpha = there.coerceIn(0f, 1f) }
             }
         }
     }
@@ -437,7 +441,7 @@ private fun ToastHost(modifier: Modifier) {
             Toasts.now = null
         }
     }
-    val lift = if (Nav.player) 90.dp else 146.dp
+    val lift = if (Nav.player || sideways()) 90.dp else 146.dp
     AnimatedContent(now, modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = lift, start = 20.dp, end = 20.dp), transitionSpec = { (fadeIn() + slideInVertically(Motion.bounce()) { it / 2 } + scaleIn(Motion.bounce(), 0.9f)) togetherWith (fadeOut() + slideOutVertically { it / 2 } + scaleOut(targetScale = 0.94f)) }, label = "toast") { t ->
         if (t != null) Row(Modifier.glass(PanelShape, Themes.now.barColor.copy(alpha = 0.75f)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             T(t.text, Modifier.weight(1f, fill = false), lines = 3, height = 18.sp, weight = FontWeight.Medium)
