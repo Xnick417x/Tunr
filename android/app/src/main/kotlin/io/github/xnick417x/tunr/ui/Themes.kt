@@ -113,6 +113,8 @@ data class Theme(
     val fill: String = "sweep",
     val oneSide: Boolean = false,
     val singers: List<String> = emptyList(),
+    // The color of words not sung yet: sung, singer (white without one) or white.
+    val waiting: String = "sung",
     val sung: String = "#ffffff",
     val band: List<String> = emptyList(),
     val stroke: String? = null,
@@ -120,7 +122,9 @@ data class Theme(
     val bounce: List<Float> = emptyList(),
     val rise: Float = 0f,
     val glow: Float = 0f,
+    // Sung lines leave to their side, this far.
     val exit: Boolean = false,
+    val exitBy: Float = 80f,
 ) {
     val bgColor by lazy { color(bg) }
     val textColor by lazy { color(text) }
@@ -137,6 +141,8 @@ data class Theme(
     val seekColor by lazy { if (seek == "accent") null else color(seek) }
     val seekColors by lazy { seekBand.map(::color) }
     val singerColors by lazy { singers.map(::color) }
+    // A line without a singer is the first one's; one for everyone (v1000) has no color.
+    fun singer(agent: String?) = singerColors.getOrNull((agent?.removePrefix("v")?.toIntOrNull() ?: 1) - 1)
     val sungColor by lazy { color(sung) }
     val bandColors by lazy { band.map(::color) }
     val strokeColor by lazy { stroke?.let(::color) }

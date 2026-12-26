@@ -22,6 +22,8 @@ import io.github.xnick417x.tunr.play.Repack
 import io.github.xnick417x.tunr.play.SongFiles
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.opening
+import io.github.xnick417x.tunr.data.best
+import io.github.xnick417x.tunr.data.paced
 import io.github.xnick417x.tunr.ui.Theme
 import androidx.compose.ui.graphics.luminance
 import androidx.media3.common.C
@@ -163,6 +165,27 @@ class CoreTest {
             assertTrue(t.id, t.back in setOf("moving", "still", "accent", "cover") && t.page in setOf("moving", "still", "accent", "solid"))
             assertTrue(t.id, t.font in FONTS && t.lyricFont in FONTS && t.cover in setOf("plain", "wide", "full", "record"))
         }
+    }
+
+    @Test
+    fun `a line without word timing is swept word by word`() {
+        val line = io.github.xnick417x.tunr.data.LyricLine(start = 1000, dur = 4000, text = "She's right back to being my soldier")
+        val parts = line.paced()
+        assertEquals(line.text, parts.joinToString("") { it.text })
+        assertEquals(7, parts.size)
+        assertTrue(parts.zipWithNext().all { (a, b) -> a.start < b.start } && parts.first().start == 1000 && parts.last().let { it.start + it.dur } <= 5000)
+        assertTrue(line.copy(dur = 60000).paced().last().start < 8000)
+        assertEquals(4, line.copy(text = "君が好き").paced().size)
+        assertTrue(line.copy(dur = 0).paced().isEmpty())
+    }
+
+    @Test
+    fun `lyrics that name the singers come first when timed as well`() {
+        fun of(sync: String, vararg singers: String?) = io.github.xnick417x.tunr.data.Lyrics("x", sync, lines = singers.map { io.github.xnick417x.tunr.data.LyricLine(agent = it) })
+        assertEquals(1, listOf(of("Word", null, null), of("Word", "v1", "v2")).best())
+        assertEquals(0, listOf(of("Word", null), of("Line", "v1", "v2")).best())
+        assertEquals(0, listOf(of("Word", null), of("Word", "v1", "v1000")).best())
+        assertEquals(0, emptyList<io.github.xnick417x.tunr.data.Lyrics>().best())
     }
 
     private companion object {

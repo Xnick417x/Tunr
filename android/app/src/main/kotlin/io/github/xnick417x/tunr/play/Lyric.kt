@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.best
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
@@ -53,6 +54,7 @@ object Lyric {
                 sources = Downloads.lyrics(t.id).orEmpty()
                 if (sources.isEmpty()) problem = e
             }
+            picked = sources.best()
             loading = false
         }
     }
