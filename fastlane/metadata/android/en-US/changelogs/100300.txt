@@ -1,0 +1,8 @@
+- Animations throughout the app
+- Full-size covers and videos in the player
+- Swipe across or pull down to close the lyrics
+- The mini player makes room while you scroll
+- Larger text and buttons
+- Downloads are .opus or .m4a files with their cover inside
+- Lyrics come straight from Better Lyrics
+- Fixed: covers and playlists not loading on some networks, a widget crash, slow scrolling on Home, and Previous on some music videos
