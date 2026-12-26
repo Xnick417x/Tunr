@@ -339,26 +339,27 @@ fun PlayerBackground(track: Track, moving: Boolean) {
 }
 
 @Composable
-private fun Glow(color: Color, alpha: Float) = Canvas(Modifier.fillMaxSize()) {
+fun Glow(color: Color, alpha: Float) = Canvas(Modifier.fillMaxSize()) {
     drawRect(Brush.verticalGradient(listOf(color.copy(alpha = alpha), Color.Transparent), 0f, size.height * 0.62f))
+}
+
+// Bright covers are turned down so white text stays readable.
+fun Art.dimmed(dim: Float): Float {
+    val shown = brightness * dim
+    if (shown <= 0.14f) return dim
+    return dim * (0.14f + 0.09f * (1 - exp(-(shown - 0.14f) / 0.09f))) / shown
 }
 
 // The cover's colors drifting slowly (Kawarp, MIT, Better Lyrics), as on the desktop.
 @Composable
 fun ArtBackground(dim: Float, moving: Boolean, modifier: Modifier = Modifier, still: Boolean = false) {
     val (art, before) = Look.art to Look.before
-    // Bright covers are turned down so white text stays readable.
-    fun dimmed(a: Art): Float {
-        val shown = a.brightness * dim
-        if (shown <= 0.14f) return dim
-        return dim * (0.14f + 0.09f * (1 - exp(-(shown - 0.14f) / 0.09f))) / shown
-    }
     if (Build.VERSION.SDK_INT < 33) {
         Canvas(modifier) {
             val size = IntSize(size.width.toInt(), size.height.toInt())
             drawRect(Color.Black)
-            drawImage(before.backdrop.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = size, alpha = dimmed(before), filterQuality = FilterQuality.Low)
-            drawImage(art.backdrop.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = size, alpha = Look.blend.value * dimmed(art), filterQuality = FilterQuality.Low)
+            drawImage(before.backdrop.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = size, alpha = before.dimmed(dim), filterQuality = FilterQuality.Low)
+            drawImage(art.backdrop.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = size, alpha = Look.blend.value * art.dimmed(dim), filterQuality = FilterQuality.Low)
         }
         return
     }
@@ -383,7 +384,7 @@ fun ArtBackground(dim: Float, moving: Boolean, modifier: Modifier = Modifier, st
                 scaleY = 6.1f
             },
         ) {
-            warp.set(size.width, size.height, time, Look.blend.value, dimmed(art), dimmed(before))
+            warp.set(size.width, size.height, time, Look.blend.value, art.dimmed(dim), before.dimmed(dim))
             warp.setFloatUniform("vivid", vivid)
             warp.setFloatUniform("bend", if (still) 0f else 1f)
             warp.setInputShader("a", now)

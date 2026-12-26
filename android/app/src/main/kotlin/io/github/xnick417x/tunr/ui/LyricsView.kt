@@ -231,14 +231,8 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
 
 // The colors of a line's words, sung and unsung.
 private class Inks(val look: Theme, agent: String?, past: Boolean) {
-    private val singer = look.singer(agent)
-    val sung = singer ?: look.sungColor
-    private val rest = when (look.waiting) {
-        "white" -> Color.White
-        "singer" -> singer ?: Color.White
-        else -> singer ?: if (look.bandColors.isEmpty()) look.sungColor else Color.White
-    }
-    val unsung = rest.copy(alpha = look.unsung)
+    val sung = look.sung(agent)
+    val unsung = look.unsung(agent)
     // Burnt words stay burnt.
     val stays = past && look.bandColors.isNotEmpty()
     val glow = if (look.glow > 0) sung.copy(alpha = look.glow) else null

@@ -1,14 +1,10 @@
 package io.github.xnick417x.tunr.ui
 
 import android.content.res.AssetManager
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,26 +26,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.engine.json
-import io.github.xnick417x.tunr.play.Playback
 import kotlinx.serialization.Serializable
 
 // How the whole app looks. What a theme leaves out is Tunr's own look.
@@ -144,6 +133,13 @@ data class Theme(
     // A line without a singer is the first one's; one for everyone (v1000) has no color.
     fun singer(agent: String?) = singerColors.getOrNull((agent?.removePrefix("v")?.toIntOrNull() ?: 1) - 1)
     val sungColor by lazy { color(sung) }
+    // The colors of a line's words, sung and still to come.
+    fun sung(agent: String?) = singer(agent) ?: sungColor
+    fun unsung(agent: String?) = when (waiting) {
+        "white" -> Color.White
+        "singer" -> singer(agent) ?: Color.White
+        else -> singer(agent) ?: if (bandColors.isEmpty()) sungColor else Color.White
+    }.copy(alpha = unsung)
     val bandColors by lazy { band.map(::color) }
     val strokeColor by lazy { stroke?.let(::color) }
     val card by lazy { RoundedCornerShape(cardRadius.dp) }
@@ -208,54 +204,12 @@ private fun ThemeCard(t: Theme) {
     val open: (() -> Unit)? = t.link?.let { url -> { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } } }
     val touch = rememberTouch()
     Column(Modifier.squeeze(touch).clip(shape).semantics { selected = on }.tap(role = Role.RadioButton, hold = open, touch = touch) { Prefs.theme = t.id }) {
-        ThemePreview(t, Modifier.fillMaxWidth().aspectRatio(1.12f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) LocalAccent.current else Ink.line, shape))
+        ThemePreview(t, Modifier.fillMaxWidth().aspectRatio(0.94f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) LocalAccent.current else Ink.line, shape))
         Row(Modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            T(t.name, Modifier.weight(1f, fill = false), size = 14.sp, weight = FontWeight.SemiBold)
+            T(t.name, Modifier.weight(1f, fill = false), size = 14.sp, weight = FontWeight.SemiBold, lines = 2, height = 17.sp)
             if (on) Icon(Glyph.Check, Modifier.padding(start = 6.dp), 15.dp, LocalAccent.current)
         }
         T(by, Modifier.padding(start = 4.dp, top = 2.dp), size = 12.sp, color = Ink.dim)
         if (t.about.isNotEmpty()) T(t.about, Modifier.padding(start = 4.dp, top = 3.dp, bottom = 6.dp), size = 12.sp, color = Ink.faint, lines = 3, height = 15.5.sp)
     }
 }
-
-// A theme at a glance: its backdrop, cover, words and bar, with the playing song's art.
-@Composable
-private fun ThemePreview(t: Theme, modifier: Modifier) = Box(modifier.background(t.bgColor).clearAndSetSemantics {}) {
-    val accent = Themes.accent(t)
-    val song = Playback.track
-    val art = Look.art
-    when (t.back) {
-        "solid" -> {}
-        "accent" -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.32f), Color.Transparent))))
-        "cover" -> if (song != null) Cover(song.thumbs, 180.dp, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), song.id)
-        else -> Image(remember(art) { art.backdrop.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, alpha = t.backDim * 0.85f)
-    }
-    if (t.back == "cover") Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.66f)))
-    Column(Modifier.fillMaxSize().padding(10.dp)) {
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Cover(song?.thumbs.orEmpty(), 54.dp, Modifier.size(54.dp), if (t.cover == "record") CircleShape else RoundedCornerShape((t.coverRadius / 2.4f).dp), song?.id)
-            Column(Modifier.padding(start = 10.dp), Arrangement.spacedBy((t.lyricGap / 2.4f).dp)) {
-                val style = TextStyle(fontFamily = Fonts.of(t.lyricFont), fontWeight = FontWeight(t.lyricWeight), fontSize = (13.5f * t.lyricSize).sp, letterSpacing = t.lyricSpacing.em)
-                Line("Turn it up", style, if (t.band.isEmpty()) t.sungColor.copy(alpha = (t.past.firstOrNull()?.first() ?: 0.4f).coerceIn(0.12f, 0.6f)) else t.sungColor)
-                Line("sing along", style, t.singerColors.getOrNull(1) ?: if (t.band.isEmpty()) t.sungColor else Color(0xFFFFB03A))
-                Line("all night", style, (if (t.light) t.textColor else Color.White).copy(alpha = if (t.unsung < 0.9f) t.unsung + 0.08f else 0.8f))
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape((t.barRadius / 1.8f).dp)).background(lerp(t.barColor.copy(alpha = 1f), Color.White, 0.06f).copy(alpha = 0.85f)).padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background((if (t.light) Color.Black else Color.White).copy(alpha = 0.2f))) {
-                val line = if (t.seekColors.size > 1) Modifier.background(Brush.horizontalGradient(t.seekColors)) else Modifier.background(accent)
-                Box(Modifier.fillMaxWidth(0.55f).height(3.dp).clip(CircleShape).then(line))
-            }
-            Spacer(Modifier.size(9.dp))
-            Box(Modifier.size(17.dp).clip(CircleShape).background(if (t.play == "disc") (if (t.light) t.textColor else Color.White) else Color.Transparent), Alignment.Center) {
-                PlayShape(false, Modifier.size(if (t.play == "disc") 7.dp else 12.dp), if (t.play == "disc") t.bgColor else t.textColor)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Line(text: String, style: TextStyle, color: Color) = androidx.compose.foundation.text.BasicText(text, style = style.copy(color = color), maxLines = 1)

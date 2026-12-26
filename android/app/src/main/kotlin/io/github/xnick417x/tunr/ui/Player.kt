@@ -714,7 +714,7 @@ private fun Modifier.turning(secs: Int, on: Boolean): Modifier {
 }
 
 @Composable
-private fun Grooves(modifier: Modifier) = Canvas(modifier) {
+fun Grooves(modifier: Modifier) = Canvas(modifier) {
     val r = size.minDimension / 2
     drawCircle(Color.Black.copy(alpha = 0.32f), r)
     for (i in 4..9) drawCircle(Color.White.copy(alpha = 0.06f), r * i / 10, style = Stroke(1.dp.toPx()))
