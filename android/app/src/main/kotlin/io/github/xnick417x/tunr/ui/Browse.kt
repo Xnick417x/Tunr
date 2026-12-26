@@ -113,8 +113,11 @@ fun HomeScreen() {
                 AccountButton()
             }
         }
-        if (chips.isNotEmpty()) item(key = "chips") {
-            Chips(chips.map { it.title to (mood != null && it.params == mood) }) { i -> mood = chips[i].params.takeIf { it != mood } }
+        item(key = "chips") {
+            val history = stringResource(R.string.nav_history) to false
+            Chips(listOf(history) + chips.map { it.title to (mood != null && it.params == mood) }) { i ->
+                if (i == 0) Nav.open(Page.History) else mood = chips[i - 1].params.takeIf { it != mood }
+            }
         }
         val page = load.value
         val problem = load.problem
