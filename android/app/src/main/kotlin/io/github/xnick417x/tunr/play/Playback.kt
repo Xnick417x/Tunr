@@ -408,8 +408,11 @@ object Playback {
         } else {
             val sorted = queue.sortedBy { it.order }
             val at = sorted.indexOf(now)
-            exo.replaceMediaItems(index + 1, queue.size, sorted.drop(at + 1).map(::item))
-            exo.replaceMediaItems(0, index, sorted.take(at).map(::item))
+            val was = index
+            val rest = queue.size - was - 1
+            // The front goes first: the media session fails on a queue that ends before the song.
+            exo.replaceMediaItems(0, was, sorted.take(at).map(::item))
+            exo.replaceMediaItems(at + 1, at + 1 + rest, sorted.drop(at + 1).map(::item))
         }
     }
 
