@@ -1,5 +1,6 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
@@ -22,7 +23,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animate
@@ -726,7 +726,7 @@ private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, small: () -> F
             key(t.id) {
                 Box(Modifier.slot(i)) {
                     Crossfade(Picture.wanted(t), animationSpec = tween(360), label = "kind") { moves ->
-                        if (moves) WholeVideo(t, i == now && open)
+                        if (moves) WideVideo(t, i == now && open)
                         else WideCover(
                             t.thumbs, t.id, COVER, 0.66f,
                             solid = { maxOf(small().coerceIn(0f, 1f), square(grown())) },
@@ -741,25 +741,22 @@ private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, small: () -> F
     }
 }
 
-// All of the video, from edge to edge, in the light of its cover. A tap shows it on the whole screen.
+// The video as large as a cover, its sides cut off. A tap shows all of it on the whole screen.
 @Composable
-private fun WholeVideo(t: Track, live: Boolean) = Box {
-    CoverGlow(t.thumbs, t.id, COVER)
-    val ratio = if (live) Picture.ratio else 16 / 9f
-    // A little lower than the middle, between the buttons above and the title.
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(COVER), BiasAlignment(0f, 0.16f)) {
-        val size = if (ratio > COVER) Modifier.fillMaxWidth().aspectRatio(ratio) else Modifier.size(maxHeight * ratio, maxHeight)
-        Box(size.animateContentSize(Motion.settle()).shadow(26.dp).background(Color.Black), Alignment.Center) {
-            if (live && !Picture.full) PictureFrame(Modifier.fillMaxSize())
-            AnimatedVisibility(!live || !Picture.ready, enter = EnterTransition.None, exit = fadeOut(tween(360))) {
-                Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    Cover(t.thumbs, 460.dp, Modifier.fillMaxSize(), RectangleShape, t.id)
-                    if (live) Spinner(color = Color.White)
-                }
-            }
-            FullButton(stringResource(R.string.player_full_screen), Modifier.align(Alignment.BottomEnd).padding(8.dp))
+private fun WideVideo(t: Track, live: Boolean) = Box {
+    CoverGlow(t.thumbs, t.id, COVER, 0.6f)
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(COVER).melts(0.66f, null) { 0f }.clipToBounds(), Alignment.Center) {
+        val ratio = Picture.ratio
+        if (live && !Picture.full) PictureFrame(if (ratio > COVER) Modifier.requiredSize(maxHeight * ratio, maxHeight) else Modifier.requiredSize(maxWidth, maxWidth / ratio))
+    }
+    // The cover stays until the first picture is there.
+    AnimatedVisibility(!live || !Picture.ready, enter = EnterTransition.None, exit = fadeOut(tween(360))) {
+        Box(contentAlignment = Alignment.Center) {
+            WideCover(t.thumbs, t.id, COVER, 0.66f, glow = false)
+            if (live) Spinner(color = Color.White)
         }
     }
+    Box(Modifier.fillMaxWidth().aspectRatio(COVER).padding(12.dp), BiasAlignment(1f, 0.7f)) { FullButton(stringResource(R.string.player_full_screen)) }
 }
 
 // As wide as the screen and reaching down to the title.
