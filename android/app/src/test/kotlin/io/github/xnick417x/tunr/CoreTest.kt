@@ -198,6 +198,34 @@ class CoreTest {
         assertEquals("singer", duet.waiting)
     }
 
+    private fun ported(body: String) = io.github.xnick417x.tunr.ui.ThemePort.port(json.parseToJsonElement(body) as kotlinx.serialization.json.JsonObject, "x", "X", "someone", "", "")
+
+    @Test
+    fun `a theme from the site becomes one of Tunr's`() {
+        val t = ported("""{"background":{"mode":"kawarp","solid":"#101820","np_dim":0.5},"accent":"#80D6FE","app":{"font":"Google Sans Flex","card_radius":90,"page_bg":"same","page_wash":[0.2,700],"page_wash_color":"#27435f"},"cover":{"shape":"record"},"lyrics":{"weight":"semibold","past":[[0.5,1],[0.2,2]],"agent_colors":["#ffcc00","accent"],"dim_from_agent":true}}""")
+        assertEquals(listOf("#101820", "#80d6fe", "google", "moving", "moving", "record", "#27435f"), listOf(t.bg, t.accent, t.font, t.back, t.page, t.cover, t.wash))
+        assertEquals(20f, t.cardRadius)
+        assertEquals(listOf("#ffcc00", "#80d6fe"), t.singers)
+        assertEquals("singer", t.waiting)
+        assertEquals(listOf(listOf(0.5f, 0.6f), listOf(0.2f, 1.2f)), t.past)
+    }
+
+    @Test
+    fun `a theme with nonsense in it still opens and can be read`() {
+        val odd = listOf(
+            "{}",
+            """{"background":7,"accent":[1],"app":"x","lyrics":{"past":[["a"],4],"agent_colors":[1],"font_rem":[[]],"line_exit":[]},"chrome":{"progress_px":"9","disc_secs":-4,"progress_gradient":["red"]}}""",
+            """{"background":{"solid":"#ffffff"},"app":{"text_color":"#fefefe","text_dim":"#f0f0f0","menu_color":"javascript:"},"lyrics":{"sung_color":"#ffffff","dim_alpha":1e300}}""",
+            """{"background":{"solid":"#777777","speed":-1e9},"app":{"text_color":"#777777","card_radius":1e99},"accent":"#777"}""",
+        )
+        for (t in odd.map(::ported)) {
+            val port = io.github.xnick417x.tunr.ui.ThemePort
+            assertTrue("$t", port.contrast(t.text, t.bg) >= 4.4 && port.contrast(t.dim, t.bg) >= 4.4 && port.contrast(t.sung, t.bg) >= 4.4)
+            assertTrue("$t", t.cardRadius in 0f..20f && t.speed in 0.2f..3f && t.unsung in 0.28f..1f && t.seekBand.size != 1)
+            (t.lightColors + t.seekColors + t.singerColors + t.bandColors + listOfNotNull(t.seekColor, t.strokeColor, t.washColor, t.menuColor, t.barColor)).size
+        }
+    }
+
     private companion object {
         val FONTS = setOf("inter", "google", "figtree", "dm", "instrument")
     }

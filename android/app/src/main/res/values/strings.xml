@@ -42,7 +42,7 @@
     <string name="themes">Themes</string>
     <string name="theme_default">Default</string>
     <string name="theme_by">by %1$s</string>
-    <string name="themes_credit">Most of these themes come from Aeri and its theme site, and were made by the people named under them. Hold a theme to open the original.</string>
+    <string name="themes_credit">The themes from Aeri\'s theme site were made by the people named under them, and each download counts for its maker there. Hold a theme to open the original.</string>
     <string name="moving_background">Moving background</string>
     <string name="moving_background_desc">The cover\'s colors drift slowly behind the player</string>
     <string name="stop_with_app">Stop when the app is closed</string>
@@ -86,4 +86,8 @@
     <string name="not_interested_done">Got it. You\'ll see less like this.</string>
     <string name="undo">Undo</string>
     <string name="show_more">Show more</string>
+    <string name="themes_site">From Aeri\'s theme site</string>
+    <string name="theme_original">Open the original</string>
+    <string name="theme_update">Update</string>
+    <string name="themes_failed">Couldn\'t get the theme. Check your connection and try again.</string>
 </resources>

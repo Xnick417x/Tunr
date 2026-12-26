@@ -41,7 +41,7 @@
     <string name="themes">Thema\'s</string>
     <string name="theme_default">Standaard</string>
     <string name="theme_by">door %1$s</string>
-    <string name="themes_credit">De meeste van deze thema\'s komen uit Aeri en van de bijbehorende themasite, en zijn gemaakt door de mensen die eronder staan. Houd een thema ingedrukt om het origineel te openen.</string>
+    <string name="themes_credit">De thema\'s van Aeri\'s themasite zijn gemaakt door de mensen die eronder staan, en elke download telt daar mee voor de maker. Houd een thema ingedrukt om het origineel te openen.</string>
     <string name="moving_background">Bewegende achtergrond</string>
     <string name="moving_background_desc">De kleuren van de hoes bewegen langzaam achter de speler</string>
     <string name="stop_with_app">Stoppen als de app wordt gesloten</string>
@@ -85,4 +85,8 @@
     <string name="not_interested_done">Begrepen. Je ziet hier minder van.</string>
     <string name="undo">Ongedaan maken</string>
     <string name="show_more">Meer weergeven</string>
+    <string name="themes_site">Van Aeri\'s themasite</string>
+    <string name="theme_original">Origineel openen</string>
+    <string name="theme_update">Bijwerken</string>
+    <string name="themes_failed">Kan het thema niet ophalen. Controleer je verbinding en probeer het opnieuw.</string>
 </resources>

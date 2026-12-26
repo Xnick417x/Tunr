@@ -41,7 +41,7 @@
     <string name="themes">Temas</string>
     <string name="theme_default">Padrão</string>
     <string name="theme_by">por %1$s</string>
-    <string name="themes_credit">A maioria destes temas vem do Aeri e do site de temas dele, e foi criada pelas pessoas citadas abaixo deles. Segure um tema para abrir o original.</string>
+    <string name="themes_credit">Os temas do site de temas do Aeri foram feitos pelas pessoas indicadas abaixo deles, e cada download conta lá para o autor. Toque e segure um tema para abrir o original.</string>
     <string name="moving_background">Fundo em movimento</string>
     <string name="moving_background_desc">As cores da capa se movem devagar atrás do player</string>
     <string name="stop_with_app">Parar ao fechar o app</string>
@@ -85,4 +85,8 @@
     <string name="not_interested_done">Entendi. Você verá menos conteúdo como este.</string>
     <string name="undo">Desfazer</string>
     <string name="show_more">Mostrar mais</string>
+    <string name="themes_site">Do site de temas do Aeri</string>
+    <string name="theme_original">Abrir o original</string>
+    <string name="theme_update">Atualizar</string>
+    <string name="themes_failed">Não foi possível baixar o tema. Verifique sua conexão e tente de novo.</string>
 </resources>

@@ -41,7 +41,7 @@
     <string name="themes">ธีม</string>
     <string name="theme_default">ค่าเริ่มต้น</string>
     <string name="theme_by">โดย %1$s</string>
-    <string name="themes_credit">ธีมเหล่านี้ส่วนใหญ่มาจาก Aeri และเว็บไซต์ธีมของ Aeri สร้างโดยผู้ที่มีชื่ออยู่ด้านล่าง แตะธีมค้างไว้เพื่อเปิดต้นฉบับ</string>
+    <string name="themes_credit">ธีมจากเว็บไซต์ธีมของ Aeri สร้างโดยผู้ที่มีชื่ออยู่ด้านล่าง และการดาวน์โหลดแต่ละครั้งจะนับให้ผู้สร้างที่นั่น แตะธีมค้างไว้เพื่อเปิดต้นฉบับ</string>
     <string name="moving_background">พื้นหลังเคลื่อนไหว</string>
     <string name="moving_background_desc">สีของปกเคลื่อนช้าๆ อยู่หลังเครื่องเล่น</string>
     <string name="stop_with_app">หยุดเมื่อปิดแอป</string>
@@ -85,4 +85,8 @@
     <string name="not_interested_done">รับทราบ คุณจะเห็นเนื้อหาแบบนี้น้อยลง</string>
     <string name="undo">เลิกทำ</string>
     <string name="show_more">แสดงเพิ่มเติม</string>
+    <string name="themes_site">จากเว็บไซต์ธีมของ Aeri</string>
+    <string name="theme_original">เปิดต้นฉบับ</string>
+    <string name="theme_update">อัปเดต</string>
+    <string name="themes_failed">รับธีมไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
 </resources>

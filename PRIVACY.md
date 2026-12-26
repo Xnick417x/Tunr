@@ -7,7 +7,7 @@ Tunr has no accounts of its own, no ads and no analytics, and sends nothing abou
 - **LRCLIB** (`lrclib.net`): receives the song's title, artist, album and length.
 - **Google Translate** (`translate.googleapis.com`, `clients5.google.com`): receives lyric lines that Better Lyrics couldn't translate or romanize.
 - **SponsorBlock** (`sponsor.ajay.app`), while **Skip non-music parts** is on: receives the first four characters of a hash of the video's ID. It never sees which video is playing.
-
+- **Aeri's theme site** (`themes.aerimusic.app`), only on the **Themes** page: is asked for its list of themes, and for a theme's file when you tap **Download** or **Update**. A download counts for the theme's maker. To count each visitor once a day, the site keeps a shortened one-way hash made from your IP address and the app's name.
 - **GitHub** (`api.github.com`, `raw.githubusercontent.com`), while **Check for updates** is on: is asked once a day for the newest version's number and for small fixes, and up to once an hour while songs don't play. The fixes are settings signed by Tunr's developer, never code. Nothing about you is sent.
 
 ## Crash reports

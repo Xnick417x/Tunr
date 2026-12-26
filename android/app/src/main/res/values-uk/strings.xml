@@ -41,7 +41,7 @@
     <string name="themes">Теми</string>
     <string name="theme_default">Типова</string>
     <string name="theme_by">автор: %1$s</string>
-    <string name="themes_credit">Більшість цих тем узято з Aeri та з його сайту тем, а створили їх люди, зазначені під ними. Утримуйте тему, щоб відкрити оригінал.</string>
+    <string name="themes_credit">Теми із сайту тем Aeri створили люди, вказані під ними, і кожне завантаження зараховується там автору. Утримуйте тему, щоб відкрити оригінал.</string>
     <string name="moving_background">Рухоме тло</string>
     <string name="moving_background_desc">Кольори обкладинки повільно пливуть за плеєром</string>
     <string name="stop_with_app">Зупиняти після закриття застосунку</string>
@@ -85,4 +85,8 @@
     <string name="not_interested_done">Зрозуміло. Такого буде менше.</string>
     <string name="undo">Скасувати</string>
     <string name="show_more">Показати більше</string>
+    <string name="themes_site">Із сайту тем Aeri</string>
+    <string name="theme_original">Відкрити оригінал</string>
+    <string name="theme_update">Оновити</string>
+    <string name="themes_failed">Не вдалося отримати тему. Перевірте з\'єднання та спробуйте ще раз.</string>
 </resources>

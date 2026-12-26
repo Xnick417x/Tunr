@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         Fonts.init(assets)
-        Themes.init(assets)
+        Themes.init(this)
         LyricsCheck.activity = WeakReference(this)
         if (savedInstanceState == null) {
             opened(intent)

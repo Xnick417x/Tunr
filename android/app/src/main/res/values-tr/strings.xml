@@ -41,7 +41,7 @@
     <string name="themes">Temalar</string>
     <string name="theme_default">Varsayılan</string>
     <string name="theme_by">yapan: %1$s</string>
-    <string name="themes_credit">Bu temaların çoğu Aeri\'den ve tema sitesinden gelir ve altlarında adı geçen kişiler tarafından yapılmıştır. Özgün halini açmak için temaya basılı tut.</string>
+    <string name="themes_credit">Aeri\'nin tema sitesindeki temaları altlarında adı yazan kişiler yaptı ve her indirme orada yapımcısına sayılır. Orijinalini açmak için bir temayı basılı tut.</string>
     <string name="moving_background">Hareketli arka plan</string>
     <string name="moving_background_desc">Kapağın renkleri oynatıcının arkasında yavaşça kayar</string>
     <string name="stop_with_app">Uygulama kapanınca durdur</string>
@@ -85,4 +85,8 @@
     <string name="not_interested_done">Anlaşıldı. Bunun gibi içerikleri daha az göreceksin.</string>
     <string name="undo">Geri al</string>
     <string name="show_more">Daha fazla göster</string>
+    <string name="themes_site">Aeri\'nin tema sitesinden</string>
+    <string name="theme_original">Orijinali aç</string>
+    <string name="theme_update">Güncelle</string>
+    <string name="themes_failed">Tema alınamadı. Bağlantını kontrol edip tekrar dene.</string>
 </resources>

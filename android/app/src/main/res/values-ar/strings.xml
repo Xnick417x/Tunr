@@ -41,7 +41,7 @@
     <string name="themes">السمات</string>
     <string name="theme_default">الافتراضية</string>
     <string name="theme_by">من %1$s</string>
-    <string name="themes_credit">معظم هذه السمات من تطبيق Aeri وموقع سماته، وصمّمها الأشخاص المذكورون تحتها. اضغط مطولًا على سمة لفتح الأصل.</string>
+    <string name="themes_credit">السمات من موقع سمات Aeri صمّمها الأشخاص المذكورون تحتها، وكل تنزيل يُحتسب لصاحب السمة هناك. اضغط مطولًا على سمة لفتح الأصل.</string>
     <string name="moving_background">خلفية متحركة</string>
     <string name="moving_background_desc">تتحرك ألوان الغلاف ببطء خلف المشغّل</string>
     <string name="stop_with_app">الإيقاف عند إغلاق التطبيق</string>
@@ -85,4 +85,8 @@
     <string name="not_interested_done">تم. سيقلّ ظهور ما يشبه هذا.</string>
     <string name="undo">تراجع</string>
     <string name="show_more">عرض المزيد</string>
+    <string name="themes_site">من موقع سمات Aeri</string>
+    <string name="theme_original">فتح الأصل</string>
+    <string name="theme_update">تحديث</string>
+    <string name="themes_failed">تعذّر الحصول على السمة. تحقّق من اتصالك وحاول مرة أخرى.</string>
 </resources>

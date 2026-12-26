@@ -41,7 +41,7 @@
     <string name="themes">Motywy</string>
     <string name="theme_default">Domyślny</string>
     <string name="theme_by">autor: %1$s</string>
-    <string name="themes_credit">Większość tych motywów pochodzi z Aeri i jego strony z motywami, a stworzyły je osoby wymienione pod nimi. Przytrzymaj motyw, aby otworzyć oryginał.</string>
+    <string name="themes_credit">Motywy ze strony motywów Aeri stworzyły osoby wymienione pod nimi, a każde pobranie liczy się tam dla autora. Przytrzymaj motyw, aby otworzyć oryginał.</string>
     <string name="moving_background">Ruchome tło</string>
     <string name="moving_background_desc">Kolory okładki powoli płyną za odtwarzaczem</string>
     <string name="stop_with_app">Zatrzymaj po zamknięciu aplikacji</string>
@@ -85,4 +85,8 @@
     <string name="not_interested_done">Jasne. Takich treści będzie mniej.</string>
     <string name="undo">Cofnij</string>
     <string name="show_more">Pokaż więcej</string>
+    <string name="themes_site">Ze strony motywów Aeri</string>
+    <string name="theme_original">Otwórz oryginał</string>
+    <string name="theme_update">Aktualizuj</string>
+    <string name="themes_failed">Nie udało się pobrać motywu. Sprawdź połączenie i spróbuj ponownie.</string>
 </resources>
