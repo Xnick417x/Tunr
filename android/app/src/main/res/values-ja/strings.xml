@@ -80,4 +80,5 @@
     <string name="queue_next_desc">キューに追加した曲は、追加した順に現在の曲のすぐ後に再生されます。</string>
     <string name="keep_script">ローマ字表記しない言語</string>
     <string name="keep_script_desc">選んだ言語の歌詞は元の文字だけで表示されます。</string>
+    <string name="player_tools">プレーヤーのツール</string>
 </resources>

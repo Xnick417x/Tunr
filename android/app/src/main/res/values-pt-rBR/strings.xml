@@ -80,4 +80,5 @@
     <string name="queue_next_desc">As músicas que você adiciona à fila tocam logo após a atual, na ordem em que você as adiciona.</string>
     <string name="keep_script">Idiomas sem romanização</string>
     <string name="keep_script_desc">As letras nos idiomas que você escolher ficam apenas na escrita original.</string>
+    <string name="player_tools">Ferramentas do player</string>
 </resources>

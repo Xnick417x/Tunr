@@ -80,4 +80,5 @@
     <string name="queue_next_desc">Melodiile adăugate în coadă sunt redate imediat după cea curentă, în ordinea adăugării.</string>
     <string name="keep_script">Limbi fără romanizare</string>
     <string name="keep_script_desc">Versurile în limbile alese rămân doar în scrierea lor.</string>
+    <string name="player_tools">Instrumentele playerului</string>
 </resources>

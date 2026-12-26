@@ -80,4 +80,5 @@
     <string name="queue_next_desc">Songs, die du zur Warteschlange hinzufügst, laufen direkt nach dem aktuellen, in der Reihenfolge, in der du sie hinzufügst.</string>
     <string name="keep_script">Sprachen ohne Umschrift</string>
     <string name="keep_script_desc">Songtexte in den gewählten Sprachen bleiben nur in ihrer eigenen Schrift.</string>
+    <string name="player_tools">Player-Werkzeuge</string>
 </resources>

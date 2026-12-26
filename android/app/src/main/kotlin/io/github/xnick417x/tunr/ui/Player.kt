@@ -341,6 +341,73 @@ private enum class Panel(val glyph: String, val label: Int) {
     Related(Glyph.Sparkles, R.string.player_related),
 }
 
+// The tools under the buttons, out of sight until their small bar is pulled up or tapped.
+private class Drawer {
+    val at = Animatable(0f)
+    var open by mutableStateOf(false)
+
+    // Goes up with every touch, so the tools don't leave while they're used.
+    var touched by mutableIntStateOf(0)
+
+    suspend fun go(to: Boolean) {
+        open = to
+        at.animateTo(if (to) 1f else 0f, Motion.settle())
+    }
+}
+
+private val TOOLS = 52.dp
+
+// Up opens it and down closes it. Down while it's closed is left to the player, which closes.
+@Composable
+private fun Modifier.pulls(d: Drawer): Modifier {
+    val scope = rememberCoroutineScope()
+    return pointerInput(d) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            d.touched++
+            val first = awaitVerticalTouchSlopOrCancellation(down.id) { change, over -> if (over < 0 != d.open) change.consume() } ?: return@awaitEachGesture
+            val speed = VelocityTracker()
+            var gone = 0f
+            var at = d.at.value
+            speed.addPosition(first.uptimeMillis, Offset.Zero)
+            verticalDrag(first.id) {
+                val y = it.positionChange().y
+                it.consume()
+                gone += y
+                speed.addPosition(it.uptimeMillis, Offset(0f, gone))
+                at = (at - y / TOOLS.toPx()).coerceIn(0f, 1f)
+                val now = at
+                scope.launch { d.at.snapTo(now) }
+            }
+            val v = speed.calculateVelocity().y
+            scope.launch { d.go(if (abs(v) > 500.dp.toPx()) v < 0 else at > 0.5f) }
+        }
+    }
+}
+
+@Composable
+private fun Tools(d: Drawer, now: Panel?, modifier: Modifier, onPick: (Panel) -> Unit) = Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val scope = rememberCoroutineScope()
+    val label = stringResource(R.string.player_tools)
+    // Colored while one of the tools it hides is on.
+    val on = Prefs.speed != 1f || Prefs.pitch != 0f || Playback.sleepAt > 0 || Playback.sleepAtEnd
+    val accent = LocalAccent.current
+    LaunchedEffect(d.open, d.touched, Sheets.now == null) {
+        if (!d.open || Sheets.now != null) return@LaunchedEffect
+        delay(10_000)
+        scope.launch { d.go(false) }
+    }
+    Box(Modifier.size(220.dp, 28.dp).semantics { contentDescription = label }.clickable(null, null, role = Role.Button) { scope.launch { d.go(!d.open) } }, Alignment.BottomCenter) {
+        Box(Modifier.padding(bottom = 2.dp).size(120.dp, 5.dp).clip(CircleShape).background(accent.copy(alpha = if (on && !d.open) 0.9f else 0.35f)))
+    }
+    val shown by remember(d) { derivedStateOf { d.at.value > 0f } }
+    if (shown) Tabs(now, Modifier.clipToBounds().layout { it, room ->
+        val all = it.measure(room)
+        val part = d.at.value.coerceIn(0f, 1f)
+        layout(all.width, (all.height * part).roundToInt()) { all.placeWithLayer(0, 0) { alpha = part } }
+    }.height(TOOLS), onPick)
+}
+
 @Composable
 fun NowPlaying(open: Boolean, grown: () -> Float) {
     val t = Playback.track ?: return
@@ -361,6 +428,7 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
         if (fills) Covers(deck, panel == null, grown) { small.value }
         Box(Modifier.fillMaxSize().graphicsLayer { if (grown() < 1f) alpha = 0f }.grain())
         val flies = fills && !Picture.wanted(t)
+        val drawer = remember { Drawer() }
         val tall = LocalWindowInfo.current.containerSize.let { remember(it) { IntArray(1) } }
         // Where SmallHead has its cover at rest. Asking it would follow the lyrics as they slide away.
         val density = LocalDensity.current
@@ -380,7 +448,7 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
                         }
                         Column(Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp)) {
                             Box(Modifier.weight(1f)) { Shown(panel ?: Panel.Lyrics, t) }
-                            Tabs(panel ?: Panel.Lyrics) { panel = it }
+                            Tabs(panel ?: Panel.Lyrics, Modifier.padding(vertical = 8.dp)) { panel = it }
                         }
                     }
                 } else {
@@ -390,7 +458,7 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
                         (fadeIn(tween(260)) + slideInVertically(Motion.settle()) { if (comes && !goes) it / 3 else 0 }) togetherWith (fadeOut(tween(if (goes && !comes) 260 else 180)) + slideOutVertically(if (goes && !comes) Motion.back() else tween(240)) { if (goes && !comes) it / 3 else 0 })
                     }, label = "panel") { p ->
                         if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = if (fills || Picture.wanted(t)) 0.dp else 24.dp), Alignment.Center) { BigCover(t, deck = deck.takeIf { fills }, small = small) { panel = Panel.Lyrics } }
-                        else Column(Modifier.keepsHeight(tall).then(if (p == Panel.Lyrics) Modifier.pullsAway(small, panel == Panel.Lyrics) { panel = null } else Modifier)) {
+                        else Column(Modifier.keepsHeight(tall) { drawer.at.value }.then(if (p == Panel.Lyrics) Modifier.pullsAway(small, panel == Panel.Lyrics) { panel = null } else Modifier)) {
                             // The title is gone before the cover gets to it.
                             Box(Modifier.graphicsLayer { if (flies) alpha = ((small.value - 0.8f) / 0.2f).coerceIn(0f, 1f) }) {
                                 SmallHead(t, { if (flies && (small.value < 1f || grown() < 1f)) 0f else 1f }) { panel = null }
@@ -400,8 +468,10 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
                     }
                     // The lower ones have further to come up.
                     fun Modifier.rises(by: Int) = graphicsLayer { translationY = (1f - grown()).coerceAtLeast(0f) * by.dp.toPx() }
-                    Controls(t, compact = panel != null, Modifier.rises(110).padding(horizontal = 24.dp))
-                    Tabs(panel, Modifier.rises(230)) { panel = if (panel == it) null else it }
+                    Column(Modifier.pulls(drawer)) {
+                        Controls(t, compact = panel != null, Modifier.rises(110).padding(horizontal = 24.dp))
+                        Tools(drawer, panel, Modifier.rises(230)) { panel = if (panel == it) null else it }
+                    }
                 }
             }
         }
@@ -418,10 +488,13 @@ fun KeepOn(on: Boolean) {
 }
 
 // The lyrics keep the most room they had. Laying them out again for every step of the title would stutter.
-private fun Modifier.keepsHeight(most: IntArray) = layout { inner, room ->
+private fun Modifier.keepsHeight(most: IntArray, tools: () -> Float) = layout { inner, room ->
     if (!room.hasBoundedHeight) return@layout inner.measure(room).run { layout(width, height) { place(0, 0) } }
-    most[0] = maxOf(most[0], room.maxHeight)
-    val it = inner.measure(room.copy(minHeight = most[0], maxHeight = most[0]))
+    val part = tools().coerceIn(0f, 1f)
+    most[0] = maxOf(most[0], room.maxHeight + (TOOLS.toPx() * part).roundToInt())
+    // Only once the tools are all the way up does it make room for them.
+    val high = maxOf(room.maxHeight, most[0] - if (part >= 1f) TOOLS.roundToPx() else 0)
+    val it = inner.measure(room.copy(minHeight = high, maxHeight = high))
     layout(it.width, room.maxHeight) { it.place(0, 0) }
 }
 
@@ -850,7 +923,7 @@ private fun Seek() {
 }
 
 @Composable
-private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     val accent = LocalAccent.current
     Panel.entries.forEach { p -> IconButton(p.glyph, stringResource(p.label), size = 48.dp, color = if (now == p) accent else Ink.dim) { onPick(p) } }
     val changed = Prefs.speed != 1f || Prefs.pitch != 0f

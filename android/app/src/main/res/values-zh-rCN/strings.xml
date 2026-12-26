@@ -80,4 +80,5 @@
     <string name="queue_next_desc">加入队列的歌曲会按添加顺序紧接在当前歌曲之后播放。</string>
     <string name="keep_script">不显示罗马音的语言</string>
     <string name="keep_script_desc">所选语言的歌词仅以原文字显示。</string>
+    <string name="player_tools">播放器工具</string>
 </resources>

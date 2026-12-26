@@ -80,4 +80,5 @@
     <string name="queue_next_desc">I brani che aggiungi alla coda vengono riprodotti subito dopo quello attuale, nell\'ordine in cui li aggiungi.</string>
     <string name="keep_script">Lingue senza romanizzazione</string>
     <string name="keep_script_desc">I testi nelle lingue scelte restano solo nella loro scrittura.</string>
+    <string name="player_tools">Strumenti del player</string>
 </resources>

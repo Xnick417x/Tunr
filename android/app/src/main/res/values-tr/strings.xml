@@ -80,4 +80,5 @@
     <string name="queue_next_desc">Sıraya eklediğiniz şarkılar, eklediğiniz sırayla geçerli şarkının hemen ardından çalar.</string>
     <string name="keep_script">Latin harfleriyle yazılmayacak diller</string>
     <string name="keep_script_desc">Seçtiğiniz dillerdeki sözler yalnızca kendi yazısında kalır.</string>
+    <string name="player_tools">Oynatıcı araçları</string>
 </resources>

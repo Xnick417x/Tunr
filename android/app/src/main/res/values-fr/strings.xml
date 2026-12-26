@@ -80,4 +80,5 @@
     <string name="queue_next_desc">Les titres ajoutés à la file d\'attente passent juste après le titre en cours, dans l\'ordre où vous les ajoutez.</string>
     <string name="keep_script">Langues sans romanisation</string>
     <string name="keep_script_desc">Les paroles dans les langues choisies restent uniquement dans leur propre écriture.</string>
+    <string name="player_tools">Outils du lecteur</string>
 </resources>

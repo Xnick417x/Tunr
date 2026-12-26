@@ -81,4 +81,5 @@
     <string name="queue_next_desc">Songs you add to the queue play right after the current one, in the order you add them.</string>
     <string name="keep_script">Languages without romanization</string>
     <string name="keep_script_desc">Lyrics in the languages you pick stay in their own script only.</string>
+    <string name="player_tools">Player tools</string>
 </resources>
