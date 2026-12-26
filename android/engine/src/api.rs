@@ -275,6 +275,7 @@ impl Engine {
                 self.streams.note_refusal(need(a, "id")?, need(a, "source")?);
                 Value::Null
             }
+            "ipv6_lost" => json!(proxy::ways().ipv6_lost().await),
             "warm" => {
                 self.streams.warm(api).await;
                 Value::Null

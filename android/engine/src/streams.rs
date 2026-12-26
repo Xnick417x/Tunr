@@ -416,6 +416,15 @@ fn ipv6_may_help(e: &anyhow::Error) -> bool {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn clients_connect_anew_once_ipv6_is_down() {
+        let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let ways = crate::proxy::Ways::to(vec![server.local_addr().unwrap()]);
+        let _ = ways.http();
+        assert!(ways.ipv6_lost().await);
+        assert!(!ways.over_ipv6());
+    }
+
     #[test]
     fn a_held_back_song_is_waited_for_but_not_forever() {
         assert_eq!(hold(None, 100.0).unwrap(), 0);

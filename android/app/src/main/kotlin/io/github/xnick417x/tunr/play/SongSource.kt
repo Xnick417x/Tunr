@@ -98,7 +98,7 @@ class SongSource(private var item: MediaItem, private val scope: CoroutineScope)
 // Short drops are retried; a refused stream isn't, it needs a new address.
 private object Patience : DefaultLoadErrorHandlingPolicy(6) {
     override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
-        val refused = generateSequence<Throwable>(info.exception) { it.cause }.any { it is Refused && it.status in 400..499 }
+        val refused = generateSequence<Throwable>(info.exception) { it.cause }.any { (it is Refused && it.status in 400..499) || it is Unreached }
         return if (refused) C.TIME_UNSET else super.getRetryDelayMsFor(info)
     }
 
