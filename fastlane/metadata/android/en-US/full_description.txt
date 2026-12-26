@@ -4,7 +4,7 @@ Tunr is a free and open-source YouTube Music player for Android 12 and newer, on
 - Lyrics that follow the song, word by word where available, with translations and romanization
 - Music videos, in the player or full screen
 - Podcasts that go on where you left off
-- 42 themes, light and dark, with blurred glass bars and menus
+- 70 themes, light and dark, with blurred glass bars and menus
 - Downloads for playing without a connection
 - 10-band equalizer, speed and pitch, and a sleep timer
 - Your library, likes and playlists when you sign in; browsing and playing without an account
