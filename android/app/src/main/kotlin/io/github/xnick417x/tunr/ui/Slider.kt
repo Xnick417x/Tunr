@@ -1,5 +1,6 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import kotlin.math.roundToInt
 
 // Follows the finger from wherever it lands. "onEnd" runs once it's lifted.
@@ -44,6 +46,7 @@ fun Slider(
 ) {
     val long = range.endInclusive - range.start
     var held by remember { mutableStateOf(false) }
+    val grip by animateFloatAsState(if (held) 1f else 0f, Motion.settle(), label = "grip")
     val change by rememberUpdatedState(onChange)
     val end by rememberUpdatedState(onEnd)
     fun at(x: Float, width: Int): Float {
@@ -75,12 +78,12 @@ fun Slider(
         },
     ) {
         val part = if (long > 0) ((value - range.start) / long).coerceIn(0f, 1f) else 0f
-        val w = (if (held) maxOf(7.dp, thick + 2.dp) else thick).toPx()
+        val w = lerp(thick, maxOf(7.dp, thick + 2.dp), grip).toPx()
         val y = size.height / 2
         val x = w / 2 + (size.width - w) * part
         drawLine(Ink.veil(0.2f), Offset(w / 2, y), Offset(size.width - w / 2, y), w, StrokeCap.Round)
         val paint = if (band.size > 1) Brush.horizontalGradient(band, 0f, size.width) else SolidColor(color)
         drawLine(paint, Offset(w / 2, y), Offset(x, y), w, StrokeCap.Round)
-        if (thumb || held) drawCircle(paint, (if (held) 9.dp else 6.dp).toPx(), Offset(x.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), y))
+        if (thumb || grip > 0f) drawCircle(paint, lerp(if (thumb) 6.dp else 0.dp, 9.dp, grip).toPx(), Offset(x.coerceIn(6.dp.toPx(), size.width - 6.dp.toPx()), y))
     }
 }

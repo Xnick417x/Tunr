@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import io.github.xnick417x.tunr.data.Link
+import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.play.Downloads
 import kotlin.concurrent.thread
@@ -23,7 +24,7 @@ class FilesCheck : BroadcastReceiver() {
             val get = app.contentResolver
             fun rows(uri: Uri) = get.query(uri, null, null, null, null)!!.use { c -> generateSequence { if (c.moveToNext()) (0 until c.columnCount).associate { c.getColumnName(it) to c.getString(it) } else null }.toList() }
             fun doc(id: String) = DocumentsContract.buildDocumentUri(of, id)
-            intent.getStringExtra("get")?.let { id -> Downloads.add(listOf(Track(id, "Files check", listOf(Link("Tunr"))))) }
+            intent.getStringExtra("get")?.let { id -> Downloads.add(listOf(Track(id, "Files check", listOf(Link("Tunr")), thumbs = listOf(Thumb("https://i.ytimg.com/vi/$id/hqdefault.jpg", 480, 360))))) }
             intent.getStringExtra("delete")?.let { id -> tried("delete $id") { DocumentsContract.deleteDocument(get, doc(id)) } }
             tried("root") { rows(DocumentsContract.buildRootsUri(of)) }
             val out = app.cacheDir.resolve("files-check").apply { deleteRecursively(); mkdirs() }

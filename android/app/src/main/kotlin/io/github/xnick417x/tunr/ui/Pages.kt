@@ -5,17 +5,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,37 +28,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.ArtistPage
 import io.github.xnick417x.tunr.data.CardPage
 import io.github.xnick417x.tunr.data.Collection
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Playback
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonNull
 
 @Composable
 fun CollectionScreen(id: String, album: Boolean) {
     val load = rememberLoad("list/$id") { Engine.ask<Collection>(if (album) "album" else "playlist", "id" to id) }
-    val state = rememberLazyListState()
+    val state = rememberPageList()
     var busy by remember(load) { mutableStateOf(false) }
     var find by rememberSaveable { mutableStateOf("") }
     NearEnd(state, load.value to find) {
@@ -74,15 +73,30 @@ fun CollectionScreen(id: String, album: Boolean) {
             }
         }
     }
+    // The cover that was tapped is there at once, until the page has its own.
+    val card = remember { Nav.origin(Nav.spot) }
+    var waits by remember { mutableStateOf(load.value == null) }
+    LaunchedEffect(load.value != null) {
+        if (load.value != null) {
+            delay(600)
+            waits = false
+        }
+    }
+    if (waits && card != null && wideCovers()) WideCover(card.thumbs, null, TALL, 0.62f)
     Loaded(load) { c ->
-        LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current) {
-            item(key = "top") {
-                TopLine("") {
-                    if (!album) IconButton(Glyph.RefreshCw, stringResource(R.string.nav_refresh), icon = 19.dp) { load.refresh() }
-                    IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { CollectionMenu(c, load) } }
+        LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current.below()) {
+            item(key = "head") {
+                Box {
+                    CollectionHead(c, state, card?.thumbs)
+                    Row(Modifier.fillMaxWidth().padding(top = LocalRoom.current.calculateTopPadding() + 4.dp, start = 6.dp, end = 6.dp)) {
+                        OnCover(Glyph.ArrowLeft, stringResource(R.string.nav_back)) { Nav.back() }
+                        Spacer(Modifier.weight(1f))
+                        if (!album) OnCover(Glyph.RefreshCw, stringResource(R.string.nav_refresh)) { load.refresh() }
+                        Spacer(Modifier.width(8.dp))
+                        OnCover(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { CollectionMenu(c, load) } }
+                    }
                 }
             }
-            item(key = "head") { CollectionHead(c) }
             if (c.tracks.size > 15) item(key = "find") { Find(find) { find = it } }
             val rows = c.tracks.withIndex().filter { (_, t) -> (!Prefs.hideExplicit || !t.explicit) && (find.isBlank() || t.title.contains(find, true) || t.artist.contains(find, true)) }
             itemsIndexed(rows) { _, (i, t) ->
@@ -97,10 +111,40 @@ fun CollectionScreen(id: String, album: Boolean) {
     }
 }
 
+// A button that lies on a cover, so it's white in every theme.
 @Composable
-private fun CollectionHead(c: Collection) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Cover(c.thumbs, 232.dp, Modifier.size(232.dp).shadow(24.dp, Themes.now.big), Themes.now.big)
-    T(c.title, Modifier.padding(top = 20.dp), size = 24.sp, weight = FontWeight.ExtraBold, lines = 3, align = TextAlign.Center, height = 29.sp)
+private fun OnCover(glyph: String, label: String, onTap: () -> Unit) = Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.5f))) { IconButton(glyph, label, color = Color.White, onTap = onTap) }
+
+// How wide a cover on a page is for its height.
+private const val TALL = 0.86f
+
+// A picture across the top of a page scrolls away slower than the rest.
+@Composable
+private fun Modifier.topPicture(state: LazyListState) = graphicsLayer {
+    if (state.firstVisibleItemIndex == 0) {
+        translationY = state.firstVisibleItemScrollOffset * 0.4f
+        alpha = (1f - state.firstVisibleItemScrollOffset / size.height * 1.3f).coerceIn(0f, 1f)
+    }
+}
+
+@Composable
+private fun wideCovers() = LocalWindowInfo.current.containerSize.let { it.height > it.width } && Themes.now.cover != "record"
+
+@Composable
+private fun CollectionHead(c: Collection, state: LazyListState, first: List<Thumb>?) = if (wideCovers()) Box(Modifier.fillMaxWidth()) {
+    Box(Modifier.topPicture(state).grain()) { WideCover(c.thumbs, null, TALL, 0.62f, first) }
+    Column {
+        Spacer(Modifier.fillMaxWidth().aspectRatio(TALL))
+        CollectionAbout(c)
+    }
+} else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Cover(c.thumbs, 232.dp, Modifier.padding(top = LocalRoom.current.calculateTopPadding() + 56.dp).size(232.dp).shadow(24.dp, Themes.now.big), Themes.now.big)
+    CollectionAbout(c)
+}
+
+@Composable
+private fun CollectionAbout(c: Collection) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    T(c.title, Modifier.padding(top = 8.dp), size = 24.sp, weight = FontWeight.ExtraBold, lines = 3, align = TextAlign.Center, height = 29.sp)
     if (c.artists.isNotEmpty()) {
         val artist = c.artists.first()
         T(c.artists.joinToString(", ") { it.name }, Modifier.padding(top = 6.dp).clip(CardShape).tap(enabled = artist.id != null) { Nav.open(Page.Artist(artist.id!!)) }.padding(horizontal = 6.dp, vertical = 3.dp), size = 15.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
@@ -177,8 +221,9 @@ private fun Fold(text: String) {
 fun ArtistScreen(id: String) {
     val load = rememberLoad("artist/$id") { Engine.ask<ArtistPage>("artist", "id" to id) }
     Loaded(load) { a ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current.below()) {
-            item { ArtistHead(a, load) }
+        val state = rememberPageList()
+        LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current.below()) {
+            item { ArtistHead(a, load, state) }
             if (a.top.isNotEmpty()) {
                 item { Heading(stringResource(R.string.nav_top_songs), action = a.topPlaylist?.let { stringResource(R.string.player_more) }) { a.topPlaylist?.let { Nav.open(Page.Playlist(it)) } } }
                 itemsIndexed(a.top.shown().take(5)) { i, t -> TrackRow(t, Modifier.padding(horizontal = 8.dp)) { Playback.play(a.top.shown(), i, a.name) } }
@@ -204,19 +249,9 @@ fun ArtistScreen(id: String) {
 }
 
 @Composable
-private fun ArtistHead(a: ArtistPage, load: Load<ArtistPage>) = Box {
-    Box(Modifier.fillMaxWidth().aspectRatio(1.15f)) {
-        val banner = a.banner.maxByOrNull { it.width }
-        if (banner != null) AsyncImage(
-            banner.url,
-            null,
-            // Fades out into the page.
-            Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-                drawContent()
-                drawRect(Brush.verticalGradient(0.35f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-            },
-            contentScale = ContentScale.Crop,
-        )
+private fun ArtistHead(a: ArtistPage, load: Load<ArtistPage>, state: LazyListState) = Box {
+    Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+        if (a.banner.isNotEmpty()) Box(Modifier.wrapContentHeight(Alignment.Top, true).topPicture(state).grain()) { WideCover(a.banner, null, 1f, 0.45f) }
     }
     Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp)) {
         T(a.name, size = 34.sp, weight = FontWeight.ExtraBold, lines = 2, height = 38.sp)
@@ -241,7 +276,7 @@ private fun ArtistHead(a: ArtistPage, load: Load<ArtistPage>) = Box {
         }
     }
     Box(Modifier.padding(top = LocalRoom.current.calculateTopPadding() + 4.dp, start = 6.dp)) {
-        Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.35f))) { IconButton(Glyph.ArrowLeft, stringResource(R.string.nav_back), color = Color.White) { Nav.back() } }
+        OnCover(Glyph.ArrowLeft, stringResource(R.string.nav_back)) { Nav.back() }
     }
 }
 
@@ -274,7 +309,7 @@ private fun SongList(title: String, tracks: List<Track>, empty: String, trailing
         if (tracks.size > 15) item(key = "find") { Find(find) { find = it } }
         val rows = tracks.withIndex().filter { (_, t) -> find.isBlank() || t.title.contains(find, true) || t.artist.contains(find, true) }
         items(rows, key = { "${it.index}/${it.value.id}" }) { (i, t) ->
-            TrackRow(t, Modifier.padding(horizontal = 8.dp), time = true, menu = { menu?.invoke(t) ?: Sheets.show { TrackMenu(t) } }) { Playback.play(tracks, i, title) }
+            TrackRow(t, Modifier.animateItem().padding(horizontal = 8.dp), time = true, menu = { menu?.invoke(t) ?: Sheets.show { TrackMenu(t) } }) { Playback.play(tracks, i, title) }
         }
     }
 }

@@ -7,8 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.geometry.Rect
 import io.github.xnick417x.tunr.data.Card
 import io.github.xnick417x.tunr.data.Target
+import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
@@ -48,6 +50,9 @@ sealed interface Page {
 
 enum class Tab(val root: Page) { Home(Page.Home), Explore(Page.Explore), Search(Page.Search), Library(Page.Library) }
 
+// A page and how deep in its tab it is, which tells forward from back.
+data class Spot(val tab: Tab, val depth: Int, val page: Page)
+
 // Each tab keeps its own pages, so switching back finds them as they were.
 object Nav {
     var tab by mutableStateOf(Tab.Home)
@@ -59,12 +64,34 @@ object Nav {
     var toTop by mutableStateOf(0)
         private set
 
+    // The card a page was opened from, which it grows out of and returns to.
+    class Origin(val at: Rect, val thumbs: List<Thumb>, val round: Boolean)
+
+    private val origins = HashMap<Spot, Origin>()
+    private var card: Origin? = null
+
+    fun origin(s: Spot) = origins[s]
+
+    fun from(o: Origin?, open: () -> Unit) {
+        card = o
+        open()
+        card = null
+    }
+
     val stack get() = stacks.getValue(tab)
     val page get() = stack.last()
     val canGoBack get() = stack.size > 1 || tab != Tab.Home
+    val spot get() = Spot(tab, stack.size, page)
+
+    // Where going back leads.
+    val before get() = if (stack.size > 1) Spot(tab, stack.size - 1, stack[stack.size - 2]) else stacks.getValue(Tab.Home).let { Spot(Tab.Home, it.size, it.last()) }
 
     fun pick(t: Tab) {
         player = false
+        if (Dock.tucked && t == tab) {
+            Dock.tucked = false
+            return
+        }
         if (t == tab) {
             if (stack.size > 1) stack.removeRange(1, stack.size) else toTop++
         }
@@ -76,7 +103,9 @@ object Nav {
         val p = if (to is Page.Artist && to.id.startsWith("MPSP")) Page.Playlist(to.id) else to
         player = false
         Sheets.close()
-        if (page != p) stack.add(p)
+        if (page == p) return
+        stack.add(p)
+        card.let { if (it != null) origins[spot] = it else origins.remove(spot) }
     }
 
     fun open(t: Target, tracks: List<Track>? = null) = when (t) {
@@ -104,6 +133,9 @@ class Load<T>(private val get: suspend () -> T) {
     var loading by mutableStateOf(false)
         private set
     private var job: Job? = null
+
+    // Whether its page has shown it before, so it only rises into place once.
+    var seen = false
 
     fun refresh() {
         job?.cancel()

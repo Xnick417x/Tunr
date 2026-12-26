@@ -251,6 +251,17 @@ fun List<Thumb>.at(px: Int): String? {
     return sized(best.url, px)
 }
 
+// The same cover from every address it may be at, the sharpest first: not every song has each of them.
+fun List<Thumb>.places(px: Int): List<String> {
+    val first = at(px) ?: return emptyList()
+    val still = VIDEO.find(first)?.groupValues?.get(1)
+    val big = if (still != null && px > 480) listOf("https://i.ytimg.com/vi/$still/maxresdefault.jpg", "https://i.ytimg.com/vi/$still/hq720.jpg") else emptyList()
+    val last = if (still != null) listOf("https://i.ytimg.com/vi/$still/hqdefault.jpg") else emptyList()
+    return (big + first + sortedByDescending { it.width }.map { it.url } + last).distinct()
+}
+
+private val VIDEO = Regex("ytimg\\.com/vi(?:_webp)?/([A-Za-z0-9_-]{11})/")
+
 private val SIZE = Regex("=[wsh]\\d+.*$")
 
 fun sized(url: String, px: Int): String {

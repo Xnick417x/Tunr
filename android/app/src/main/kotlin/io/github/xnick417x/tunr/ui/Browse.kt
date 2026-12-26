@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,7 +85,7 @@ fun Chips(chips: List<Pair<String, Boolean>>, modifier: Modifier = Modifier, onT
 fun HomeScreen() {
     var mood by rememberSaveable { mutableStateOf<String?>(null) }
     val load = rememberLoad("home/$mood") { Engine.ask<HomePage>("home", "params" to mood) }
-    val state = rememberLazyListState()
+    val state = rememberPageList()
     ToTop(state)
     var chips by remember { mutableStateOf<List<Chip>>(emptyList()) }
     load.value?.let { if (it.chips.isNotEmpty()) chips = it.chips }
@@ -147,7 +146,7 @@ fun AccountButton() {
 
 @Composable
 fun ExploreScreen() {
-    val state = rememberLazyListState()
+    val state = rememberPageList()
     ToTop(state)
     val country = Prefs.chartCountry
     val charts = rememberLoad("charts/$country") { Engine.ask<Charts>("charts", "country" to country) }
@@ -228,7 +227,7 @@ fun CardGrid(title: String, cards: List<Card>?, problem: EngineError? = null, ag
     val near by remember(state) { derivedStateOf { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= state.layoutInfo.totalItemsCount - 6 } }
     LaunchedEffect(near, cards?.size) { if (near && cards != null) more?.invoke() }
     LazyVerticalGrid(
-        GridCells.Adaptive(150.dp),
+        GridCells.Adaptive(140.dp),
         Modifier.fillMaxSize(),
         state,
         LocalRoom.current.plusSides(16.dp),
@@ -274,7 +273,7 @@ fun PagedCards(title: String, key: String, first: suspend () -> CardPage, next: 
 
 @Composable
 fun LibraryScreen() {
-    val state = rememberLazyListState()
+    val state = rememberPageList()
     ToTop(state)
     var tab by rememberSaveable { mutableStateOf(0) }
     val signedIn = Prefs.signedIn

@@ -3,16 +3,23 @@ package io.github.xnick417x.tunr.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +48,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,6 +56,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +66,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -83,20 +91,22 @@ import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+private val LocalSheetMotion = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
 
 // Holds the open sheet, sliding it in and out over a dimmed page.
 @Composable
 fun SheetHost() {
     val content = Sheets.now
     BackHandler(content != null) { Sheets.close() }
-    AnimatedContent(content, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) }, label = "sheet") { sheet ->
+    AnimatedContent(content, transitionSpec = { EnterTransition.None togetherWith ExitTransition.None using null }, label = "sheet") { sheet ->
         if (sheet != null) {
             val label = stringResource(R.string.ui_close)
             Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (Nav.player) 0.18f else 0.34f)).semantics { contentDescription = label }.pointerInput(Unit) { detectTapGestures { Sheets.close() } })
-                sheet()
+                Box(Modifier.fillMaxSize().animateEnterExit(fadeIn(tween(240)), fadeOut(tween(240))).background(Color.Black.copy(alpha = if (Nav.player) 0.18f else 0.34f)).semantics { contentDescription = label }.pointerInput(Unit) { detectTapGestures { Sheets.close() } })
+                CompositionLocalProvider(LocalSheetMotion provides this@AnimatedContent, LocalArrivals provides remember { Arrivals() }) { sheet() }
             }
         }
     }
@@ -105,12 +115,13 @@ fun SheetHost() {
 @Composable
 fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val scope = rememberCoroutineScope()
-    val slide = remember { Animatable(1f) }
+    val slide = remember { Animatable(0f) }
     var height by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(Unit) { slide.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = 500f)) }
     val drag = rememberDraggableState { d -> scope.launch { slide.snapTo((slide.value + d / height).coerceAtLeast(0f)) } }
+    val motion = LocalSheetMotion.current
+    val come = if (motion == null) Modifier else with(motion) { Modifier.animateEnterExit(slideInVertically(Motion.settle()) { it }, slideOutVertically(tween(260, easing = FastOutLinearInEasing)) { it }) }
     Column(
-        Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 8.dp)
+        Modifier.then(come).widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 8.dp)
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 8.dp)
             .onSizeChanged { height = it.height.coerceAtLeast(1).toFloat() }
             .graphicsLayer { translationY = slide.value * size.height }
@@ -136,8 +147,8 @@ fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable Co
 fun sheetRoom() = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.68f).toDp() }
 
 @Composable
-fun MenuRow(glyph: String?, label: String, color: Color = Ink.text, detail: String? = null, onTap: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 48.dp).tap(onTap = onTap).padding(horizontal = 20.dp, vertical = 6.dp),
+fun MenuRow(glyph: String?, label: String, color: Color = Ink.text, detail: String? = null, touch: MutableInteractionSource = rememberTouch(), onTap: () -> Unit) = Row(
+    Modifier.arrive().squeeze(touch, 0.95f).fillMaxWidth().heightIn(min = 48.dp).tap(touch = touch, onTap = onTap).padding(horizontal = 20.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     if (glyph != null) Icon(glyph, size = 19.dp, color = if (color == Ink.text) Ink.dim else color) else Box(Modifier.width(19.dp))

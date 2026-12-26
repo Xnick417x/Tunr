@@ -39,8 +39,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 open class PlayerWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val wait = goAsync()
+        // Android closes an app that takes long over this, so the cover may come after it.
+        val drawn = ui.launch { draw(context.applicationContext) }
         ui.launch {
-            draw(context.applicationContext)
+            withTimeoutOrNull(4_000) { drawn.join() }
             wait.finish()
         }
     }
@@ -87,7 +89,13 @@ open class PlayerWidget : AppWidgetProvider() {
             val square = ComponentName(context, SquareWidget::class.java).takeIf { manager.getAppWidgetIds(it).isNotEmpty() }
             if (wide == null && square == null) return
             val n = now()
-            val art = n.track?.let { pictures(context, it) }
+            // A cover that takes its time is added once it's there.
+            val quick = n.track?.let { withTimeoutOrNull(1_500) { pictures(context, it) } }
+            show(context, manager, wide, square, n, quick)
+            if (n.track != null && quick?.first == null) pictures(context, n.track).let { if (it.first != null && now().track?.id == n.track.id) show(context, manager, wide, square, now(), it) }
+        }
+
+        private fun show(context: Context, manager: AppWidgetManager, wide: ComponentName?, square: ComponentName?, n: Now, art: Pair<Bitmap?, Bitmap>?) {
             fun made(layout: Int) = RemoteViews(context.packageName, layout).apply { fill(context, n, art) }
             if (square != null) manager.updateAppWidget(square, made(R.layout.widget_square))
             if (wide == null) return

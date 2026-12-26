@@ -26,7 +26,7 @@ import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Track
-import io.github.xnick417x.tunr.data.at
+import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
@@ -169,12 +169,13 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (attempt == 2) throw e
             }
         }
-        d.track.thumbs.at(800)?.let { url ->
+        d.track.thumbs.places(1200).any { url ->
             runCatching {
                 Fetch.http.newCall(Request.Builder().url(url).build()).execute().use { r ->
-                    if (r.isSuccessful) dir.resolve("cover.jpg").writeBytes(r.body!!.bytes())
+                    if (r.isSuccessful) dir.resolve("cover.jpg").writeBytes(r.body.bytes())
+                    r.isSuccessful
                 }
-            }
+            }.getOrDefault(false)
         }
         runCatching { Lyric.fetch(d.track) }.onSuccess { if (it.isNotEmpty()) dir.resolve("lyrics.json").writeText(json.encodeToString(Lyric.list, it)) }
         // Removed while it was downloading.
@@ -182,10 +183,30 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             dir.deleteRecursively()
             return
         }
+        val kept = repack(d.track, s!!, dir)
         val bytes = dir.listFiles()?.sumOf { it.length() } ?: 0
-        Downloads.write(Saved(d.track, s!!.copy(source = "saved", url = null, segments = s.segments.map { it.take(1) }), d.at, bytes))
+        Downloads.write(Saved(d.track, kept.copy(source = "saved", url = null, segments = kept.segments.map { it.take(1) }), d.at, bytes))
         Downloads.all[id] = d.copy(part = 1f, bytes = bytes)
         SongFiles.changed(applicationContext)
+    }
+
+    // Into .opus or .m4a, which hold a cover. If that doesn't work out, the song stays as it came.
+    private fun repack(t: Track, s: Stream, dir: File): Stream {
+        val made = dir.resolve("made.part")
+        val audio = dir.resolve("audio")
+        val parts = s.segments.indices.map { dir.resolve("$it.aac") }
+        try {
+            if (parts.isNotEmpty()) Repack.m4a(parts, made)
+            else if (webm(audio)) Repack.opus(audio, made, mapOf("TITLE" to t.title, "ARTIST" to t.artist), CoverTag.picture(dir.resolve("cover.jpg")))
+            else return s
+            if (!made.renameTo(audio)) throw IOException("can't save ${made.name}")
+        } catch (e: Exception) {
+            Log.w("Tunr", "kept as it came", e)
+            made.delete()
+            return s
+        }
+        parts.forEach { it.delete() }
+        return s.copy(segments = emptyList(), size = audio.length())
     }
 
     private suspend fun sound(d: Download, s: Stream, dir: File) {
