@@ -3,7 +3,7 @@
 Tunr has no accounts of its own, no ads and no analytics, and sends nothing about crashes by itself. It has no server. It only talks to the services below, for the features that need them. Each of them sees your IP address, as any website does.
 
 - **YouTube Music and Google** (`music.youtube.com`, `youtube.com`, `youtubei.googleapis.com`, `googlevideo.com`, `googleusercontent.com`, `accounts.google.com`): browsing, playback, covers, likes, playlists and sign-in. When you're signed in, the songs you play count toward your YouTube Music history. **Settings › Keep YouTube Music history** turns that off.
-- **Better Lyrics and Unison** (`lyrics.api.dacubeking.com`, `unison.betterlyrics.org`): receive the same details to find synced lyrics, and lines of the lyrics for translation or romanization.
+- **Better Lyrics and Unison** (`lyrics.api.dacubeking.com`, `unison.betterlyrics.org`): receive the same details to find synced lyrics, and lines of the lyrics for translation or romanization. About once a day, Tunr opens Better Lyrics' check page out of sight to get a pass. That page uses Cloudflare Turnstile (`challenges.cloudflare.com`) to tell people from bots.
 - **LRCLIB** (`lrclib.net`): receives the song's title, artist, album and length.
 - **Google Translate** (`translate.googleapis.com`, `clients5.google.com`): receives lyric lines that Better Lyrics couldn't translate or romanize.
 - **SponsorBlock** (`sponsor.ajay.app`), while **Skip non-music parts** is on: receives the first four characters of a hash of the video's ID. It never sees which video is playing.
