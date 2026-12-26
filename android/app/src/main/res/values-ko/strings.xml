@@ -80,4 +80,8 @@
     <string name="queue_next_desc">대기열에 추가한 곡이 현재 곡 바로 다음에 추가한 순서대로 재생됩니다.</string>
     <string name="keep_script">로마자 표기를 하지 않을 언어</string>
     <string name="keep_script_desc">선택한 언어의 가사는 원래 문자로만 표시됩니다.</string>
+    <string name="player_tools">플레이어 도구</string>
+    <string name="not_interested">관심 없음</string>
+    <string name="not_interested_done">알겠습니다. 이런 콘텐츠를 덜 표시합니다.</string>
+    <string name="undo">실행취소</string>
 </resources>

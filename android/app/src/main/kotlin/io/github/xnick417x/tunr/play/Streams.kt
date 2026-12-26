@@ -36,12 +36,18 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.Inet4Address
+import java.net.ConnectException
 import java.net.Inet6Address
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 class Refused(val status: Int) : IOException("The stream was refused ($status)")
+
+// An address that only answers over IPv6, where IPv6 leads nowhere.
+class Unreached(cause: IOException) : IOException("IPv6 doesn't reach the stream", cause)
 
 // Where a song's sound comes from: a download, the cache or YouTube.
 object Streams {
@@ -232,7 +238,12 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
         response?.close()
         val req = Request.Builder().url(url).header("User-Agent", stream.userAgent)
         if (range != null) req.header("Range", range)
-        val got = client(url).newCall(req.build()).execute()
+        val way = client(url)
+        val got = try {
+            way.newCall(req.build()).execute()
+        } catch (e: IOException) {
+            throw if (way === v6 && lost(e)) Unreached(e) else e
+        }
         if (!got.isSuccessful) {
             got.close()
             throw Refused(got.code)
@@ -278,7 +289,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
 
         val http: OkHttpClient = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
         private val v4 = over<Inet4Address>()
-        private val v6 = over<Inet6Address>()
+        private val v6 = over<Inet6Address>().newBuilder().connectTimeout(4, TimeUnit.SECONDS).build()
         private val six = Regex("[?&/]ip[=/][0-9a-fA-F]*(:|%3A)", RegexOption.IGNORE_CASE)
 
         private inline fun <reified T : InetAddress> over() = http.newBuilder().dns(object : Dns {
@@ -287,6 +298,8 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
                 return all.filterIsInstance<T>().ifEmpty { all }
             }
         }).build()
+
+        internal fun lost(e: IOException) = generateSequence<Throwable>(e) { it.cause }.any { it is ConnectException || it is NoRouteToHostException || (it is SocketTimeoutException && it.message.orEmpty().contains("connect")) }
 
         fun opens(s: Stream) = runCatching {
             val req = Request.Builder().url("${s.url}&range=0-0").header("User-Agent", s.userAgent).build()

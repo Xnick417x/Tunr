@@ -340,4 +340,12 @@ class CoreTest {
         assertEquals(85_781L, opening(listOf(listOf(40.0, 85.781), listOf(0.0, 41.0), listOf(200.0, 230.0))))
         assertEquals(22_000L, opening(listOf(listOf(1.5, 22.0))))
     }
+
+    @Test
+    fun onlyAFailedConnectionCountsAsNoWayThere() {
+        assertTrue(Fetch.lost(java.net.ConnectException("Failed to connect to /[2001:db8::1]:443")))
+        assertTrue(Fetch.lost(java.net.SocketTimeoutException("failed to connect to /2001:db8::1 (port 443) after 4000ms")))
+        assertTrue(!Fetch.lost(java.net.SocketTimeoutException("timeout")))
+        assertTrue(!Fetch.lost(java.net.UnknownHostException("rr1.googlevideo.com")))
+    }
 }

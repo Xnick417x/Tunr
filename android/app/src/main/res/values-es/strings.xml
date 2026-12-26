@@ -80,4 +80,8 @@
     <string name="queue_next_desc">Las canciones que añades a la cola suenan justo después de la actual, en el orden en que las añades.</string>
     <string name="keep_script">Idiomas sin romanización</string>
     <string name="keep_script_desc">Las letras en los idiomas que elijas se quedan solo en su propia escritura.</string>
+    <string name="player_tools">Herramientas del reproductor</string>
+    <string name="not_interested">No me interesa</string>
+    <string name="not_interested_done">Entendido. Verás menos contenido como este.</string>
+    <string name="undo">Deshacer</string>
 </resources>

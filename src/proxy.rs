@@ -513,6 +513,22 @@ impl Ways {
         self.ipv6_stopped(&family);
         true
     }
+
+    /// For a stream that couldn't be reached over IPv6: whether IPv6 is down, where an open
+    /// connection can still answer. All clients connect anew then, over what works.
+    pub async fn ipv6_lost(&'static self) -> bool {
+        if self.left_ipv6().await {
+            return true;
+        }
+        if proxied() || self.ipv6_works().await {
+            return false;
+        }
+        let mut http = self.http.write().unwrap();
+        self.moves.fetch_add(1, Ordering::Relaxed);
+        *http = Some(self.usual(circuit()));
+        log::info!("IPv6 is down: connecting anew");
+        true
+    }
 }
 
 /// Another way to ask YouTube than the one in use (`Ways::try_ipv6`, `Ways::try_usual`),

@@ -329,6 +329,10 @@ object Playback {
         if (i >= 0) exo.removeMediaItem(i)
     }
 
+    fun putBack(e: Entry, at: Int) {
+        if (queue.none { it.key == e.key }) exo.addMediaItem(at.coerceIn(0, exo.mediaItemCount), item(e))
+    }
+
     fun move(key: Long, to: Int) {
         val i = queue.indexOfFirst { it.key == key }
         if (i >= 0 && i != to) exo.moveMediaItem(i, to.coerceIn(0, queue.lastIndex))
@@ -623,7 +627,8 @@ object Playback {
         val t = track ?: return
         val refused = causes.firstNotNullOfOrNull { it as? Refused }
         val why = causes.firstNotNullOfOrNull { it as? EngineError }
-        val unreachable = why?.offline == true || (refused == null && why == null && causes.any { it is java.net.UnknownHostException || it is java.net.SocketException || it is java.net.SocketTimeoutException })
+        val lost = causes.any { it is Unreached } && tries < 3
+        val unreachable = !lost && (why?.offline == true || (refused == null && why == null && causes.any { it is java.net.UnknownHostException || it is java.net.SocketException || it is java.net.SocketTimeoutException }))
         Log.w("Tunr", "can't play ${t.id}: ${refused?.message ?: why?.message ?: e.errorCodeName}", e.takeIf { refused == null && why == null })
         if (unreachable) {
             offline = true
@@ -643,6 +648,7 @@ object Playback {
         // A new address, or another kind of stream, usually plays.
         if (why == null && tries++ < 3) {
             scope.launch {
+                if (lost) runCatching { Engine.call("ipv6_lost") }
                 Streams.known[t.id]?.let { s -> if (refused != null) runCatching { Engine.call("stream_refused", "id" to t.id, "source" to s.source) } }
                 Streams.forget(t.id)
                 if (track?.id == t.id) exo.prepare()

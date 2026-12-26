@@ -80,4 +80,8 @@
     <string name="queue_next_desc">As músicas que adiciona à fila tocam logo após a atual, pela ordem em que as adiciona.</string>
     <string name="keep_script">Idiomas sem romanização</string>
     <string name="keep_script_desc">As letras nos idiomas que escolher ficam apenas na escrita original.</string>
+    <string name="player_tools">Ferramentas do leitor</string>
+    <string name="not_interested">Não tenho interesse</string>
+    <string name="not_interested_done">Entendido. Vai ver menos conteúdo como este.</string>
+    <string name="undo">Anular</string>
 </resources>

@@ -66,6 +66,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -91,6 +93,7 @@ import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
+import io.github.xnick417x.tunr.play.Unwanted
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -146,9 +149,34 @@ fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable Co
 @Composable
 fun sheetRoom() = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.68f).toDp() }
 
+private val LocalFitted = staticCompositionLocalOf { false }
+
+// A menu whose rows move closer together, as far as it takes to show them all at once.
+@Composable
+private fun Menu(title: String? = null, content: @Composable () -> Unit) = Sheet(title) {
+    val room = sheetRoom() - 10.dp
+    CompositionLocalProvider(LocalFitted provides true) {
+        Layout(content, Modifier.fillMaxWidth()) { all, within ->
+            val free = within.copy(minHeight = 0)
+            val (rows, others) = all.partition { it.layoutId == "row" }
+            val fixed = others.associateWith { it.measure(free) }
+            val left = room.roundToPx() - fixed.values.sumOf { it.height }
+            val high = (left / rows.size.coerceAtLeast(1)).coerceIn(36.dp.roundToPx(), 48.dp.roundToPx())
+            val placed = all.map { fixed[it] ?: it.measure(free.copy(minHeight = high)) }
+            layout(within.maxWidth, placed.sumOf { it.height }) {
+                var y = 0
+                placed.forEach {
+                    it.placeRelative(0, y)
+                    y += it.height
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun MenuRow(glyph: String?, label: String, color: Color = Ink.text, detail: String? = null, touch: MutableInteractionSource = rememberTouch(), onTap: () -> Unit) = Row(
-    Modifier.arrive().squeeze(touch, 0.95f).fillMaxWidth().heightIn(min = 48.dp).tap(touch = touch, onTap = onTap).padding(horizontal = 20.dp, vertical = 6.dp),
+    Modifier.layoutId("row").arrive().squeeze(touch, 0.95f).fillMaxWidth().heightIn(min = if (LocalFitted.current) 0.dp else 48.dp).tap(touch = touch, onTap = onTap).padding(horizontal = 20.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     if (glyph != null) Icon(glyph, size = 19.dp, color = if (color == Ink.text) Ink.dim else color) else Box(Modifier.width(19.dp))
@@ -176,7 +204,7 @@ fun share(context: android.content.Context, url: String) {
 }
 
 @Composable
-fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, load: Load<Collection>? = null, queueKey: Long? = null, forget: (() -> Unit)? = null) = Sheet {
+fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, load: Load<Collection>? = null, queueKey: Long? = null, playing: Boolean = false, forget: (() -> Unit)? = null) = Menu {
     val context = LocalContext.current
     LaunchedEffect(t.id) { Likes.look(t) }
     fun pick(run: () -> Unit) {
@@ -212,6 +240,8 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     t.artists.filter { it.id != null }.let { all ->
         all.forEach { a -> MenuRow(Glyph.User, if (all.size == 1 && !t.episode) stringResource(R.string.player_go_to_artist) else a.name) { Nav.open(Page.Artist(a.id!!)) } }
     }
+    val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
+    if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, t.url) } }
     MenuRow(Glyph.Info, stringResource(R.string.ui_song_info)) { Sheets.show { SongInfo(t) } }
     if (forget != null) MenuRow(Glyph.Trash2, stringResource(R.string.remove_from_history)) { pick(forget) }
@@ -273,7 +303,7 @@ fun linkOf(t: Target) = "https://music.youtube.com/" + when (t) {
 }
 
 @Composable
-fun CardMenu(c: Card) = Sheet {
+fun CardMenu(c: Card) = Menu {
     val context = LocalContext.current
     fun pick(run: () -> Unit) {
         Sheets.close()
@@ -296,11 +326,12 @@ fun CardMenu(c: Card) = Sheet {
         if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { act { songsOf(c).let { s -> Sheets.show { AddToPlaylist(s) } } } }
         MenuRow(Glyph.Download, stringResource(R.string.settings_download)) { pick { act { Downloads.add(songsOf(c)) } } }
     }
+    if (Unwanted.can(Unwanted.key(c))) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.card(c) } }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, linkOf(c.target)) } }
 }
 
 @Composable
-fun CollectionMenu(c: Collection, load: Load<Collection>) = Sheet(c.title) {
+fun CollectionMenu(c: Collection, load: Load<Collection>) = Menu(c.title) {
     val context = LocalContext.current
     fun pick(run: () -> Unit) {
         Sheets.close()

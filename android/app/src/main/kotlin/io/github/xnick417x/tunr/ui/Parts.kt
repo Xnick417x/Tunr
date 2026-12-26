@@ -102,6 +102,7 @@ import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Unwanted
 import kotlin.math.abs
 
 // Room a page leaves at its top and bottom for the bars floating over it.
@@ -454,21 +455,22 @@ fun List<Track>.shown() = filter { (!Prefs.hideExplicit || !it.explicit) }
 @Composable
 fun ShelfView(s: Shelf) = Column {
     val songs = s.kind.songs
-    val tracks = remember(s, Prefs.hideExplicit) { songs?.tracks?.shown().orEmpty() }
+    val tracks = songs?.tracks?.shown().orEmpty().filterNot { Unwanted.hides(Unwanted.key(it)) }
+    val cards = s.kind.cards.orEmpty().filterNot { Unwanted.hides(Unwanted.key(it)) }
     val more: (() -> Unit)? = when {
         s.again || s.more?.id == "FEmusic_listen_again" -> ({ Nav.open(Page.ListenAgain) })
         s.more?.id == "FEmusic_new_releases_albums" -> ({ Nav.open(Page.NewReleases) })
-        (s.kind.cards?.size ?: 0) > 4 -> ({ Nav.open(Page.Cards(s.title, s.kind.cards.orEmpty())) })
+        cards.size > 4 -> ({ Nav.open(Page.Cards(s.title, cards)) })
         else -> null
     }
     if (tracks.isNotEmpty()) {
         Heading(s.title, over = s.strapline, action = stringResource(R.string.ui_play_all)) { Playback.play(tracks, from = s.title) }
         SongColumns(tracks, songs?.rows ?: 4, s.title)
-    } else if (!s.kind.cards.isNullOrEmpty()) {
-        val again = remember(s, Prefs.hideExplicit) { if (s.again) s.kind.cards.mapNotNull { (it.target as? Target.Song)?.track }.shown() else emptyList() }
+    } else if (cards.isNotEmpty()) {
+        val again = if (s.again) cards.mapNotNull { (it.target as? Target.Song)?.track }.shown() else emptyList()
         val shuffle = { Playback.play(again, from = s.title, shuffle = true) }
         Heading(s.title, over = s.strapline, action = more?.let { stringResource(R.string.player_more) }, onShuffle = shuffle.takeIf { again.isNotEmpty() }) { more?.invoke() }
-        CardRow(s.kind.cards)
+        CardRow(cards)
     }
 }
 

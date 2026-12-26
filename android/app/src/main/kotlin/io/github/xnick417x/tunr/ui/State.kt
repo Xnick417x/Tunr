@@ -88,10 +88,7 @@ object Nav {
 
     fun pick(t: Tab) {
         player = false
-        if (Dock.tucked && t == tab) {
-            Dock.tucked = false
-            return
-        }
+        Dock.tucked = false
         if (t == tab) {
             if (stack.size > 1) stack.removeRange(1, stack.size) else toTop++
         }

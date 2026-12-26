@@ -2754,11 +2754,13 @@ pub fn in_library(video_id: &str) -> Option<bool> {
 /// Forget every toggle: they're the account's, and another one (or none) is signed in.
 pub fn forget_library_toggles() {
     library_toggles().clear();
+    unwanted_tokens().clear();
 }
 
 /// Keep a song row's toggle, if its menu carries one. One without leaves what an earlier
 /// list said: a signed-out answer carries none.
 fn note_library_toggle(video_id: &str, menu: &Value) {
+    note_unwanted(format!("v:{video_id}"), menu);
     if let Some(t) = parse_library_toggle(menu) {
         library_toggles().insert(video_id.to_owned(), t);
     }
@@ -2883,6 +2885,7 @@ pub fn forget_speed_dial() {
 
 /// Keep a card's pin toggle, if its menu carries one: only Listen again's do.
 fn note_speed_dial(target: &Target, menu: &Value) {
+    note_unwanted(speed_dial_key(target), menu);
     if let Some(t) = parse_speed_dial(menu) {
         speed_dials().insert(speed_dial_key(target), t);
     }
@@ -2927,6 +2930,57 @@ pub async fn set_speed_dial(api: &Api, target: &Target, pinned: bool) -> anyhow:
     {
         t.pinned = pinned;
     }
+    Ok(())
+}
+
+/// The feedback tokens of a menu's Not interested, and of the Undo it answers with.
+#[derive(Clone, Debug, PartialEq)]
+struct Unwanted {
+    hide: String,
+    undo: Option<String>,
+}
+
+/// Those of the songs and cards listed so far, by `speed_dial_key`, for the account signed
+/// in now. YouTube Music offers it on what it recommends, and nowhere else.
+static UNWANTED: std::sync::LazyLock<std::sync::RwLock<std::collections::HashMap<String, Unwanted>>> = std::sync::LazyLock::new(Default::default);
+
+fn unwanted_tokens() -> std::sync::RwLockWriteGuard<'static, std::collections::HashMap<String, Unwanted>> {
+    UNWANTED.write().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The keys of everything Not interested can be said about.
+pub fn unwanted_keys() -> Vec<String> {
+    UNWANTED.read().unwrap_or_else(|e| e.into_inner()).keys().cloned().collect()
+}
+
+fn note_unwanted(key: String, menu: &Value) {
+    if let Some(u) = parse_unwanted(menu) {
+        unwanted_tokens().insert(key, u);
+    }
+}
+
+fn parse_unwanted(menu: &Value) -> Option<Unwanted> {
+    arr(&menu["menuRenderer"]["items"]).iter().find_map(|i| {
+        let r = &i["menuServiceItemRenderer"];
+        if r["icon"]["iconType"] != "NOT_INTERESTED" {
+            return None;
+        }
+        let said = &r["serviceEndpoint"]["feedbackEndpoint"];
+        let undo = arr(&said["actions"]).iter().find_map(|a| {
+            let button = &a["openPopupAction"]["popup"]["notificationActionRenderer"]["actionButton"]["buttonRenderer"];
+            button["command"]["feedbackEndpoint"]["feedbackToken"].as_str().map(str::to_owned)
+        });
+        Some(Unwanted { hide: said["feedbackToken"].as_str()?.to_owned(), undo })
+    })
+}
+
+/// Tell YouTube Music the account isn't interested in what `key` stands for, or take it back.
+pub async fn set_unwanted(api: &Api, key: &str, undo: bool) -> anyhow::Result<()> {
+    let known = UNWANTED.read().unwrap_or_else(|e| e.into_inner()).get(key).cloned();
+    let token = known.and_then(|u| if undo { u.undo } else { Some(u.hide) });
+    let token = token.ok_or_else(|| anyhow::anyhow!("YouTube Music doesn't offer this here"))?;
+    let v = api.call_signed_in("feedback", json!({ "feedbackTokens": [token] })).await?;
+    anyhow::ensure!(v["feedbackResponses"][0]["isProcessed"] == true, "YouTube Music didn't take the change");
     Ok(())
 }
 
@@ -6200,6 +6254,26 @@ mod tests {
             ["musicQueueRenderer"]["content"]["playlistPanelRenderer"]["contents"][0]["playlistPanelVideoWrapperRenderer"]["counterpart"][0];
         pair.as_object_mut().unwrap().remove("segmentMap");
         assert_eq!(parse_paired_video(&bare, "raBobo3GZYA").map(|m| m.offset_ms), Some(0));
+    }
+
+    #[test]
+    fn not_interested_is_read_with_its_undo() {
+        let menu = |icon: &str| {
+            json!({"menuRenderer": {"items": [
+                {"menuServiceItemRenderer": {"icon": {"iconType": "QUEUE_PLAY_NEXT"}}},
+                {"menuServiceItemRenderer": {"icon": {"iconType": icon}, "serviceEndpoint": {"feedbackEndpoint": {
+                    "feedbackToken": "hide",
+                    "actions": [{"hideEnclosingAction": {"hack": true}}, {"openPopupAction": {"popup": {"notificationActionRenderer": {
+                        "actionButton": {"buttonRenderer": {"command": {"feedbackEndpoint": {"feedbackToken": "undo"}}}}}}}}]}}}},
+            ]}})
+        };
+        assert_eq!(parse_unwanted(&menu("NOT_INTERESTED")), Some(Unwanted { hide: "hide".into(), undo: Some("undo".into()) }));
+        assert_eq!(parse_unwanted(&menu("SHARE")), None);
+        // Kept under the same key for a song's row and for its card.
+        note_library_toggle("unwanted001", &menu("NOT_INTERESTED"));
+        note_speed_dial(&Target::Playlist("PLunwanted".into()), &menu("NOT_INTERESTED"));
+        let keys = unwanted_keys();
+        assert!(keys.contains(&"v:unwanted001".to_owned()) && keys.contains(&"p:PLunwanted".to_owned()));
     }
 
     #[test]

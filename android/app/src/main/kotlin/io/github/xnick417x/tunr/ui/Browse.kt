@@ -57,6 +57,7 @@ import io.github.xnick417x.tunr.data.sized
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.play.Downloads
+import io.github.xnick417x.tunr.play.Unwanted
 import kotlinx.serialization.json.JsonElement
 
 // Runs once the list is scrolled near its end.
@@ -89,6 +90,7 @@ fun HomeScreen() {
     ToTop(state)
     var chips by remember { mutableStateOf<List<Chip>>(emptyList()) }
     load.value?.let { if (it.chips.isNotEmpty()) chips = it.chips }
+    LaunchedEffect(load.value) { load.value?.let { Unwanted.offers(it.unwanted) } }
     var more by remember(load) { mutableStateOf(false) }
     NearEnd(state, load.value) {
         val page = load.value ?: return@NearEnd
@@ -98,7 +100,7 @@ fun HomeScreen() {
         act {
             try {
                 val p = Engine.ask<HomePage>("home", "continuation" to next)
-                load.value = page.copy(shelves = page.shelves + p.shelves, continuation = p.continuation)
+                load.value = page.copy(shelves = page.shelves + p.shelves, continuation = p.continuation, unwanted = p.unwanted)
             } finally {
                 more = false
             }
@@ -113,8 +115,11 @@ fun HomeScreen() {
                 AccountButton()
             }
         }
-        if (chips.isNotEmpty()) item(key = "chips") {
-            Chips(chips.map { it.title to (mood != null && it.params == mood) }) { i -> mood = chips[i].params.takeIf { it != mood } }
+        item(key = "chips") {
+            val history = stringResource(R.string.nav_history) to false
+            Chips(listOf(history) + chips.map { it.title to (mood != null && it.params == mood) }) { i ->
+                if (i == 0) Nav.open(Page.History) else mood = chips[i - 1].params.takeIf { it != mood }
+            }
         }
         val page = load.value
         val problem = load.problem

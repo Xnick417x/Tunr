@@ -80,4 +80,8 @@
     <string name="queue_next_desc">الأغاني التي تضيفها إلى قائمة الانتظار تُشغَّل بعد الأغنية الحالية مباشرةً، بترتيب إضافتها.</string>
     <string name="keep_script">لغات بلا كتابة بالحروف اللاتينية</string>
     <string name="keep_script_desc">تبقى كلمات الأغاني باللغات التي تختارها بخطها الأصلي فقط.</string>
+    <string name="player_tools">أدوات المشغّل</string>
+    <string name="not_interested">لست مهتمًا</string>
+    <string name="not_interested_done">تم. سيقلّ ظهور ما يشبه هذا.</string>
+    <string name="undo">تراجع</string>
 </resources>

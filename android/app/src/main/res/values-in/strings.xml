@@ -80,4 +80,8 @@
     <string name="queue_next_desc">Lagu yang Anda tambahkan ke antrean diputar tepat setelah lagu saat ini, sesuai urutan penambahan.</string>
     <string name="keep_script">Bahasa tanpa romanisasi</string>
     <string name="keep_script_desc">Lirik dalam bahasa yang Anda pilih tetap dalam aksara aslinya saja.</string>
+    <string name="player_tools">Alat pemutar</string>
+    <string name="not_interested">Tidak tertarik</string>
+    <string name="not_interested_done">Oke. Konten seperti ini akan lebih jarang muncul.</string>
+    <string name="undo">Urungkan</string>
 </resources>

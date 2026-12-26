@@ -80,4 +80,8 @@
     <string name="queue_next_desc">Пісні, додані до черги, грають одразу після поточної в порядку додавання.</string>
     <string name="keep_script">Мови без романізації</string>
     <string name="keep_script_desc">Тексти вибраними мовами залишаються лише у своїй писемності.</string>
+    <string name="player_tools">Інструменти плеєра</string>
+    <string name="not_interested">Не цікавить</string>
+    <string name="not_interested_done">Зрозуміло. Такого буде менше.</string>
+    <string name="undo">Скасувати</string>
 </resources>

@@ -80,4 +80,8 @@
     <string name="queue_next_desc">שירים שמוסיפים לתור מתנגנים מיד אחרי השיר הנוכחי, לפי סדר ההוספה.</string>
     <string name="keep_script">שפות ללא תעתיק לטיני</string>
     <string name="keep_script_desc">מילות שירים בשפות שבחרתם יישארו רק בכתב המקורי שלהן.</string>
+    <string name="player_tools">כלי הנגן</string>
+    <string name="not_interested">לא מעניין אותי</string>
+    <string name="not_interested_done">הבנתי. יוצג פחות תוכן כזה.</string>
+    <string name="undo">ביטול</string>
 </resources>

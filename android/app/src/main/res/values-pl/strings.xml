@@ -80,4 +80,8 @@
     <string name="queue_next_desc">Utwory dodane do kolejki są odtwarzane zaraz po bieżącym, w kolejności dodania.</string>
     <string name="keep_script">Języki bez zapisu łacińskiego</string>
     <string name="keep_script_desc">Teksty w wybranych językach pozostają tylko w swoim piśmie.</string>
+    <string name="player_tools">Narzędzia odtwarzacza</string>
+    <string name="not_interested">Nie interesuje mnie</string>
+    <string name="not_interested_done">Jasne. Takich treści będzie mniej.</string>
+    <string name="undo">Cofnij</string>
 </resources>

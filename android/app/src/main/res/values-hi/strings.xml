@@ -80,4 +80,8 @@
     <string name="queue_next_desc">कतार में जोड़े गए गाने मौजूदा गाने के ठीक बाद, जोड़ने के क्रम में चलते हैं।</string>
     <string name="keep_script">बिना रोमनीकरण वाली भाषाएँ</string>
     <string name="keep_script_desc">चुनी गई भाषाओं के बोल सिर्फ़ अपनी मूल लिपि में रहते हैं।</string>
+    <string name="player_tools">प्लेयर के टूल</string>
+    <string name="not_interested">दिलचस्पी नहीं है</string>
+    <string name="not_interested_done">ठीक है. ऐसी चीज़ें अब कम दिखेंगी.</string>
+    <string name="undo">पहले जैसा करें</string>
 </resources>

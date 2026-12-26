@@ -80,4 +80,8 @@
     <string name="queue_next_desc">Nummers die je aan de wachtrij toevoegt, spelen direct na het huidige nummer, in de volgorde waarin je ze toevoegt.</string>
     <string name="keep_script">Talen zonder romanisering</string>
     <string name="keep_script_desc">Songteksten in de gekozen talen blijven alleen in hun eigen schrift.</string>
+    <string name="player_tools">Spelerhulpmiddelen</string>
+    <string name="not_interested">Geen interesse</string>
+    <string name="not_interested_done">Begrepen. Je ziet hier minder van.</string>
+    <string name="undo">Ongedaan maken</string>
 </resources>

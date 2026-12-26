@@ -80,4 +80,8 @@
     <string name="queue_next_desc">加入佇列的歌曲會依加入順序緊接在目前歌曲之後播放。</string>
     <string name="keep_script">不顯示羅馬拼音的語言</string>
     <string name="keep_script_desc">所選語言的歌詞只以原文字顯示。</string>
+    <string name="player_tools">播放器工具</string>
+    <string name="not_interested">不感興趣</string>
+    <string name="not_interested_done">知道了。之後會減少這類推薦。</string>
+    <string name="undo">復原</string>
 </resources>

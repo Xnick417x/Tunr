@@ -80,4 +80,8 @@
     <string name="queue_next_desc">Các bài hát bạn thêm vào hàng đợi phát ngay sau bài hiện tại, theo thứ tự bạn thêm.</string>
     <string name="keep_script">Ngôn ngữ không phiên âm Latinh</string>
     <string name="keep_script_desc">Lời bài hát bằng các ngôn ngữ bạn chọn chỉ hiển thị bằng chữ viết gốc.</string>
+    <string name="player_tools">Công cụ trình phát</string>
+    <string name="not_interested">Không quan tâm</string>
+    <string name="not_interested_done">Đã hiểu. Bạn sẽ thấy ít nội dung như thế này hơn.</string>
+    <string name="undo">Hoàn tác</string>
 </resources>
