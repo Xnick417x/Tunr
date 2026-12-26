@@ -45,7 +45,8 @@ Get the APK from [Releases](https://github.com/Xnick417x/Tunr/releases/latest) a
 - **Music videos**: switch a song to its video and back while it plays, or fill the screen with it.
 - **Podcasts**: search shows and episodes, skip back 10 or ahead 30 seconds, and go on where you left off.
 - **Home, Explore and search**: recommendations, charts, moods, new releases, and search with filters.
-- **Queue**: drag to reorder, play next, radio, shuffle, repeat, and autoplay of similar songs at the end.
+- **Queue**: drag to reorder, play next, radio with other mixes to pick from, shuffle, repeat, and autoplay of similar songs at the end.
+- **Live streams**: play them like songs, with the sound going on in the background.
 - **Downloads**: keep songs, albums and playlists on the phone and play them without a connection.
 - **Sound**: 10-band equalizer, bass boost, volume leveling, speed and pitch, and skipping silence.
 - **Skips what isn't music** in music videos, using [SponsorBlock](https://sponsor.ajay.app).
