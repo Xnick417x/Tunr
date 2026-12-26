@@ -7,8 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.geometry.Rect
 import io.github.xnick417x.tunr.data.Card
 import io.github.xnick417x.tunr.data.Target
+import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
@@ -62,6 +64,20 @@ object Nav {
     var toTop by mutableStateOf(0)
         private set
 
+    // The card a page was opened from, which it grows out of and returns to.
+    class Origin(val at: Rect, val thumbs: List<Thumb>, val round: Boolean)
+
+    private val origins = HashMap<Spot, Origin>()
+    private var card: Origin? = null
+
+    fun origin(s: Spot) = origins[s]
+
+    fun from(o: Origin?, open: () -> Unit) {
+        card = o
+        open()
+        card = null
+    }
+
     val stack get() = stacks.getValue(tab)
     val page get() = stack.last()
     val canGoBack get() = stack.size > 1 || tab != Tab.Home
@@ -72,6 +88,10 @@ object Nav {
 
     fun pick(t: Tab) {
         player = false
+        if (Dock.tucked && t == tab) {
+            Dock.tucked = false
+            return
+        }
         if (t == tab) {
             if (stack.size > 1) stack.removeRange(1, stack.size) else toTop++
         }
@@ -83,7 +103,9 @@ object Nav {
         val p = if (to is Page.Artist && to.id.startsWith("MPSP")) Page.Playlist(to.id) else to
         player = false
         Sheets.close()
-        if (page != p) stack.add(p)
+        if (page == p) return
+        stack.add(p)
+        card.let { if (it != null) origins[spot] = it else origins.remove(spot) }
     }
 
     fun open(t: Target, tracks: List<Track>? = null) = when (t) {

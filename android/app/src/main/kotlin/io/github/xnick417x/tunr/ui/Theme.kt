@@ -3,6 +3,7 @@ package io.github.xnick417x.tunr.ui
 import android.content.res.AssetManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.combinedClickable
@@ -15,17 +16,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +45,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.flow.collectLatest
+import io.github.xnick417x.tunr.R
+import io.github.xnick417x.tunr.play.Playback
 import kotlinx.coroutines.launch
 
 // The theme's colors.
@@ -123,8 +129,13 @@ object Press : IndicationNodeFactory {
 
         override fun onAttach() {
             coroutineScope.launch {
-                source.interactions.collectLatest {
-                    if (it is PressInteraction.Press) lit.animateTo(1f, tween(60)) else lit.animateTo(0f, tween(260))
+                source.interactions.collect {
+                    if (it is PressInteraction.Press) launch { lit.animateTo(1f, tween(70)) }
+                    else launch {
+                        // Seen after a quick tap too.
+                        if (lit.value < 1f) lit.animateTo(1f, tween(70))
+                        lit.animateTo(0f, tween(320))
+                    }
                 }
             }
         }
@@ -159,8 +170,24 @@ fun Modifier.tap(label: String? = null, enabled: Boolean = true, role: Role? = R
 fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 21.dp, color: Color = Ink.text, enabled: Boolean = true, onTap: () -> Unit) {
     val touch = rememberTouch()
     val ink by animateColorAsState(if (enabled) color else color.copy(alpha = 0.35f), label = "ink")
-    Box(modifier.squeeze(touch, 0.84f).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(enabled = enabled, touch = touch, onTap = onTap), Alignment.Center) {
+    // Pops when it comes to mean something else, such as shuffle being on.
+    Box(modifier.squeeze(touch, 0.78f, label).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(enabled = enabled, touch = touch, onTap = onTap), Alignment.Center) {
         Icon(glyph, size = icon, color = ink)
+    }
+}
+
+// Skipping throws its arrow the way the songs go.
+@Composable
+fun SkipButton(ahead: Boolean, size: Dp, icon: Dp, color: Color = Ink.text) {
+    val shift = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val label = stringResource(if (ahead) R.string.ui_next else R.string.ui_previous)
+    IconButton(if (ahead) Glyph.SkipForward else Glyph.SkipBack, label, Modifier.graphicsLayer { translationX = shift.value * size.toPx() }, size, icon, color) {
+        scope.launch {
+            shift.animateTo(if (ahead) 0.24f else -0.24f, tween(100))
+            shift.animateTo(0f, spring(0.36f, 380f))
+        }
+        if (ahead) Playback.next() else Playback.previous()
     }
 }
 

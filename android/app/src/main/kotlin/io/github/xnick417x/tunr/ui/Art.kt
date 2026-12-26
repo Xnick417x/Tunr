@@ -1,5 +1,8 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.BlendMode
+import android.graphics.RenderEffect
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.RuntimeShader
@@ -19,9 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -34,6 +41,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -44,6 +52,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.at
 import io.github.xnick417x.tunr.play.Downloads
@@ -193,6 +202,106 @@ object Look {
         val image = (got as? SuccessResult)?.image ?: return null
         return withContext(Dispatchers.Default) { Art.of(image.toBitmap()) }
     }
+}
+
+// Which part of a cover has the most to see when its sides are cut off: -1 is left, 1 right.
+object Focus {
+    private val found = mutableStateMapOf<String, Float>()
+
+    @Composable
+    fun of(thumbs: List<Thumb>, ratio: Float): Float {
+        val url = thumbs.at(226)
+        if (url == null || ratio >= 1f) return 0f
+        val key = "$ratio $url"
+        val context = LocalContext.current
+        LaunchedEffect(key) {
+            if (key in found) return@LaunchedEffect
+            val got = SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(url).size(226).allowHardware(false).build())
+            val image = (got as? SuccessResult)?.image ?: return@LaunchedEffect
+            found[key] = withContext(Dispatchers.Default) { find(image.toBitmap(), ratio) }
+        }
+        return animateFloatAsState(found[key] ?: 0f, Motion.settle(), label = "focus").value
+    }
+
+    private fun find(cover: Bitmap, ratio: Float): Float {
+        val square = minOf(cover.width, cover.height)
+        val cut = Bitmap.createBitmap(cover, (cover.width - square) / 2, (cover.height - square) / 2, square, square)
+        val px = IntArray(N * N)
+        Bitmap.createScaledBitmap(cut, N, N, true).getPixels(px, 0, N, 0, 0, N, N)
+        return best(px.map { (0.299f * (it shr 16 and 255) + 0.587f * (it shr 8 and 255) + 0.114f * (it and 255)) }, N, ratio)
+    }
+
+    // Looks for edges, column by column. The middle wins unless a side really has more.
+    fun best(light: List<Float>, n: Int, ratio: Float): Float {
+        val busy = FloatArray(n) { x -> (1 until n).sumOf { y -> (abs(light[y * n + x] - light[(y - 1) * n + x]) + if (x > 0) abs(light[y * n + x] - light[y * n + x - 1]) else 0f).toDouble() }.toFloat() }
+        val wide = (n * ratio).toInt()
+        val room = n - wide
+        if (room < 1) return 0f
+        return (0..room).map { it * 2f / room - 1f to (it until it + wide).sumOf { x -> busy[x].toDouble() } }
+            .maxByOrNull { (side, sum) -> (sum + 1) * (1 - 0.1 * abs(side)) }!!.first
+    }
+}
+
+// A grain too fine to see. A screen has few dark shades, and without it a soft fade shows them as lines.
+private val Grain by lazy {
+    val n = 256
+    val some = java.util.Random(7)
+    val px = IntArray(n * n) { (some.nextInt(5) shl 24) or if (some.nextBoolean()) 0xFFFFFF else 0 }
+    ShaderBrush(ImageShader(Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888).asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+}
+
+// The fade in one step. Its rounding is spread as fine noise, since rounding layer by layer leaves lines.
+private const val MELT = """
+uniform shader content;
+uniform float2 size;
+uniform float from;
+uniform float solid;
+uniform float deep;
+uniform float3 bg;
+
+float noise(float2 p) {
+    float3 q = fract(float3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+float4 main(float2 p) {
+    float4 c = content.eval(p);
+    float y = clamp(p.y / size.y, 0.0, 1.0);
+    c.rgb = mix(c.rgb, bg * c.a, deep * (0.2 + 0.55 * y * y * (3.0 - 2.0 * y)));
+    float x = clamp((y - from) / (1.0 - from), 0.0, 1.0);
+    float left = mix(1.0 - x * x * x * (x * (x * 6.0 - 15.0) + 10.0), 1.0, solid);
+    if (left <= 0.0) return float4(0.0);
+    c *= left;
+    float n = noise(p + deep * 47.0) + noise(p + 113.0 + deep * 31.0) - 1.0;
+    c = clamp(c + n * (1.0 + deep) / 255.0, 0.0, 1.0);
+    return float4(min(c.rgb, c.aaa), c.a);
+}
+"""
+
+// Lets something fade away toward its lower edge. With a color it also gets deeper on the way there.
+@Composable
+fun Modifier.melts(from: Float, deep: Color?, solid: () -> Float): Modifier {
+    if (Build.VERSION.SDK_INT < 33) return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        if (deep != null) drawRect(Brush.verticalGradient(*Array(25) { val x = it / 24f; x to deep.copy(alpha = 0.2f + 0.55f * x * x * (3f - 2f * x)) }))
+        drawRect(melt(from, solid = solid()), blendMode = BlendMode.DstIn)
+    }
+    val shader = remember { RuntimeShader(MELT) }
+    return graphicsLayer {
+        if (size.width <= 0f || size.height <= 0f) return@graphicsLayer
+        shader.setFloatUniform("size", size.width, size.height)
+        shader.setFloatUniform("from", from)
+        shader.setFloatUniform("solid", solid())
+        shader.setFloatUniform("deep", if (deep == null) 0f else 1f)
+        shader.setFloatUniform("bg", deep?.red ?: 0f, deep?.green ?: 0f, deep?.blue ?: 0f)
+        renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+    }
+}
+
+fun Modifier.grain() = drawWithContent {
+    drawContent()
+    drawRect(Grain)
 }
 
 // What the theme puts behind every page.

@@ -1,13 +1,38 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import kotlinx.coroutines.Job
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.runtime.derivedStateOf
+import kotlin.math.sin
+import kotlin.math.PI
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -18,10 +43,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +65,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -48,26 +75,28 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -76,22 +105,23 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.Player
-import coil3.SingletonImageLoader
-import coil3.request.ImageRequest
-import coil3.size.Scale
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Shelf
@@ -106,10 +136,13 @@ import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.play.Playback
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // Tapping the cover or swiping it up brings up the lyrics. Down is left to the player, which closes.
 @Composable
-private fun Modifier.opensLyrics(tap: Boolean, onOpen: () -> Unit): Modifier {
+private fun Modifier.opensLyrics(tap: Boolean, small: Animatable<Float, AnimationVector1D>? = null, onOpen: () -> Unit): Modifier {
+    val scope = rememberCoroutineScope()
     val open by rememberUpdatedState(onOpen)
     val label = stringResource(R.string.settings_lyrics)
     val swiped = pointerInput(Unit) {
@@ -125,14 +158,80 @@ private fun Modifier.opensLyrics(tap: Boolean, onOpen: () -> Unit): Modifier {
             val done = verticalDrag(down.id) {
                 up -= it.positionChange().y
                 it.consume()
+                // The cover shrinks with the finger.
+                val part = (up / (size.height * 0.8f)).coerceIn(0f, 0.95f)
+                if (small != null) scope.launch { small.snapTo(part) }
             }
-            if (done && up > 48.dp.toPx()) open()
+            if (done && up > 48.dp.toPx()) open() else if (small != null) scope.launch { small.animateTo(0f, Motion.settle()) }
         }
     }
     return if (tap) swiped.clickable(null, null, onClickLabel = label) { open() } else swiped
 }
 
-// How far a cover is dragged sideways, also when the finger is on something above it.
+// The covers of the queue side by side, and which of them is in the middle.
+private class Deck {
+    var at by mutableFloatStateOf(Playback.index.toFloat())
+    private var index = Playback.index
+    private var entry = Playback.entry
+
+    // The cover of the queue before this one, on its way out.
+    private var old by mutableStateOf<Pair<Int, Track>?>(null)
+
+    fun track(i: Int) = old?.takeIf { it.first == i }?.second ?: Playback.queue.getOrNull(i)?.track
+
+    fun slots() = (listOfNotNull(old?.first) + (Playback.index - 1..Playback.index + 1)).distinct().filter { track(it) != null }
+
+    // Called before anything is drawn, so a changed queue never shows for a moment what isn't meant.
+    fun sync() {
+        val (e, i) = (Playback.entry ?: return) to Playback.index
+        val (was, from) = entry to index
+        if (e.key == was?.key && i == from) return
+        entry = e
+        index = i
+        old = null
+        if (was == null || e.key == was.key || e.key == Playback.swapped) {
+            at += i - from
+            return
+        }
+        val step = if (i < from) -1 else 1
+        if (i == from + step && Playback.queue.getOrNull(from)?.key == was.key) return
+        old = i - step to was.track
+        at += i - step - from
+    }
+
+    suspend fun settle(v: Float = 0f) {
+        animate(at, index.toFloat(), v, spring(0.88f, 110f, 0.001f)) { x, _ -> at = x }
+        old = null
+    }
+
+    fun drag(by: Float) {
+        // Heavy where there is no song to go to.
+        val out = at - index
+        val free = track(if (out - by > 0) index + 1 else index - 1) != null
+        at = (at - by * if (free) 1f else 0.25f).coerceIn(index - 1f, index + 1f)
+    }
+
+    suspend fun drop(v: Float) {
+        val out = at - index
+        val to = if (out > 0 && (out > 0.25f || v > 1.6f)) index + 1 else if (out < 0 && (out < -0.25f || v < -1.6f)) index - 1 else index
+        if (to != index && track(to) != null) {
+            Playback.jump(to)
+            // The new song takes it from here; without one the cover comes back.
+            delay(400)
+            return settle()
+        }
+        settle(v)
+    }
+}
+
+@Composable
+private fun Modifier.moves(deck: Deck): Modifier {
+    var wide by remember { mutableFloatStateOf(1f) }
+    return onSizeChanged { wide = it.width.coerceAtLeast(1).toFloat() }
+        .draggable(rememberDraggableState { deck.drag(it / wide) }, Orientation.Horizontal, onDragStopped = { deck.drop(-it / wide) })
+}
+
+// How far something is dragged sideways, also when the finger is on something above it.
 private class Swipe {
     var x by mutableFloatStateOf(0f)
     var held by mutableStateOf(false)
@@ -142,7 +241,7 @@ private class Swipe {
 private fun Modifier.swipes(s: Swipe) = pointerInput(s) {
     detectHorizontalDragGestures({ s.held = true }, {
         s.held = false
-        if (abs(s.x) > size.width * 0.22f) if (s.x < 0) Playback.next() else if (Playback.index > 0) Playback.previous()
+        if (abs(s.x) > size.width * 0.22f) if (s.x < 0) Playback.next() else if (Playback.index > 0) Playback.jump(Playback.index - 1)
         s.x = 0f
     }, {
         s.held = false
@@ -168,14 +267,39 @@ private fun Modifier.swipeSongs(): Modifier {
     return swipes(s).follows(s)
 }
 
+// Which way the songs just went, for what is new to come in from there.
 @Composable
-fun MiniPlayer(t: Track) {
-    val part = if (Playback.duration > 0) Playback.position / Playback.duration.toFloat() else 0f
+private fun songWay(): Int {
+    var last by remember { mutableIntStateOf(Playback.index) }
+    val way = if (Playback.index >= last) 1 else -1
+    LaunchedEffect(Playback.index) { last = Playback.index }
+    return way
+}
+
+// The words of a song, pushed out by the next one's.
+@Composable
+private fun Turning(t: Track, modifier: Modifier = Modifier, content: @Composable (Track) -> Unit) {
+    val way = songWay()
+    AnimatedContent(t, modifier, transitionSpec = {
+        (slideInHorizontally(spring(0.84f, 150f)) { it * way * 2 / 3 } + fadeIn(tween(340, 80))) togetherWith (slideOutHorizontally(tween(320)) { -it * way / 2 } + fadeOut(tween(220))) using null
+    }, contentKey = { it.id }, label = "words") { content(it) }
+}
+
+// Takes up less and less room the further the small player is tucked in.
+private fun Modifier.leaves(tuck: () -> Float) = layout { it, room ->
+    val all = it.measure(room)
+    layout((all.width * (1f - tuck())).roundToInt(), all.height) { all.placeWithLayer(0, 0) { alpha = (1f - tuck() * 1.6f).coerceIn(0f, 1f) } }
+}
+
+@Composable
+fun MiniPlayer(t: Track, tuck: () -> Float) {
     val accent = LocalAccent.current
     val label = stringResource(R.string.ui_open_now_playing)
+    val touch = rememberTouch()
     Row(
-        Modifier.fillMaxWidth().height(64.dp).tap(label) { Nav.player = true }.drawWithContent {
+        Modifier.fillMaxSize().tap(label, touch = touch) { Nav.player = true }.squeeze(touch, 0.94f).drawWithContent {
             drawContent()
+            val part = if (Playback.duration > 0) Playback.position / Playback.duration.toFloat() else 0f
             val h = 2.dp.toPx()
             drawRect(Ink.veil(0.10f), androidx.compose.ui.geometry.Offset(0f, size.height - h), Size(size.width, h))
             drawRect(accent, androidx.compose.ui.geometry.Offset(0f, size.height - h), Size(size.width * part.coerceIn(0f, 1f), h))
@@ -184,20 +308,30 @@ fun MiniPlayer(t: Track) {
     ) {
         Row(Modifier.weight(1f).swipeSongs(), verticalAlignment = Alignment.CenterVertically) {
             val vinyl = Themes.now.vinyl
-            val spot = Modifier.onGloballyPositioned { Mini.cover = it.boundsInRoot() }
-            if (vinyl > 0) Cover(t.thumbs, 46.dp, spot.size(46.dp).turning(vinyl, Playback.playing), CircleShape, t.id)
-            else Cover(t.thumbs, 46.dp, spot.size(46.dp), CardShape, t.id)
-            Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    T(t.title, Modifier.weight(1f, fill = false), weight = FontWeight.SemiBold)
-                    if (t.explicit) Explicit()
+            Box(Modifier.size(46.dp).onGloballyPositioned { Mini.cover = it.boundsInRoot() }) {
+                // Gone while another cover flies here, then it takes that one over with a bump.
+                val away by remember { derivedStateOf { Mini.up() < 1f } }
+                AnimatedContent(t.takeIf { away.not() && (Fly.now == null || Fly.landed) }, transitionSpec = {
+                    (scaleIn(spring(0.42f, 380f), if (initialState == null) 1.3f else 0.4f) + fadeIn(tween(if (initialState == null) 1 else 160))) togetherWith (scaleOut(tween(200), 0.4f) + fadeOut(tween(180))) using null
+                }, contentKey = { it?.id }, label = "mini") { c ->
+                    if (c == null) Box(Modifier.size(46.dp))
+                    else if (vinyl > 0) Cover(c.thumbs, 46.dp, Modifier.size(46.dp).turning(vinyl, Playback.playing), CircleShape, c.id)
+                    else Cover(c.thumbs, 46.dp, Modifier.size(46.dp), CardShape, c.id)
                 }
-                T(Playback.problem?.message ?: t.artist, Modifier.padding(top = 2.dp), size = 12.5.sp, color = Ink.dim)
+            }
+            Turning(t, Modifier.weight(1f).padding(horizontal = 11.dp)) { s ->
+                Column(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        T(s.title, Modifier.weight(1f, fill = false), weight = FontWeight.SemiBold)
+                        if (s.explicit) Explicit()
+                    }
+                    T(Playback.problem?.message ?: s.artist, Modifier.padding(top = 2.dp), size = 12.5.sp, color = Ink.dim)
+                }
             }
         }
-        Heart(Likes.liked(t), size = 40.dp, icon = 20.dp) { Playback.like() }
+        Box(Modifier.leaves(tuck)) { Heart(Likes.liked(t), size = 40.dp, icon = 20.dp) { Playback.like() } }
         PlayButton(38.dp, Modifier.padding(horizontal = 4.dp))
-        IconButton(Glyph.SkipForward, stringResource(R.string.ui_next), size = 40.dp, icon = 20.dp) { Playback.next() }
+        SkipButton(true, 40.dp, 20.dp)
     }
 }
 
@@ -213,15 +347,28 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
     var panel by remember { mutableStateOf<Panel?>(null) }
     androidx.activity.compose.BackHandler(open && Sheets.now == null) { if (panel != null) panel = null else Nav.player = false }
     KeepOn(open && panel == Panel.Lyrics && Playback.playing && Prefs.keepScreenOn)
-    Box(Modifier.fillMaxSize().background(Ink.bg)) {
-        PlayerBackground(t, open && Playback.playing)
-        val sideways = LocalWindowInfo.current.containerSize.let { it.width > it.height }
-        // Every theme's cover fills the top, except the one that is a turning record.
-        val fills = Themes.now.cover != "record" && !sideways
-        val swipe = remember { Swipe() }
-        AnimatedVisibility(fills && panel == null && !Picture.wanted(t), enter = fadeIn(tween(300)), exit = fadeOut(tween(220))) { FullCover(t, swipe, grown) }
-        AnimatedVisibility(fills && panel == null && Picture.wanted(t), enter = fadeIn(tween(300)), exit = fadeOut(tween(220))) { FullVideo(t, swipe, grown) }
-        BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = ((grown() - 0.3f) / 0.5f).coerceIn(0f, 1f) }.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
+    val sideways = LocalWindowInfo.current.containerSize.let { it.width > it.height }
+    // Every theme's cover fills the top, except the one that is a turning record.
+    val fills = Themes.now.cover != "record" && !sideways
+    // Everything else fades where it is, and only the cover goes down.
+    Box(Modifier.fillMaxSize().then(if (fills) Modifier else Modifier.graphicsLayer { grow(grown()) })) {
+        Box(Modifier.fillMaxSize().then(if (fills) Modifier.graphicsLayer { alpha = ((grown() - 0.6f) / 0.4f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) } } else Modifier).background(Ink.bg)) { PlayerBackground(t, open && Playback.playing) }
+        val deck = remember { Deck() }
+        deck.sync()
+        LaunchedEffect(Playback.entry?.key) { deck.settle() }
+        val small = remember { Animatable(0f) }
+        LaunchedEffect(panel != null) { small.animateTo(if (panel != null) 1f else 0f, if (panel != null) Motion.page() else Motion.back()) }
+        if (fills) Covers(deck, panel == null, grown) { small.value }
+        Box(Modifier.fillMaxSize().graphicsLayer { if (grown() < 1f) alpha = 0f }.grain())
+        val flies = fills && !Picture.wanted(t)
+        val tall = LocalWindowInfo.current.containerSize.let { remember(it) { IntArray(1) } }
+        // Where SmallHead has its cover at rest. Asking it would follow the lyrics as they slide away.
+        val density = LocalDensity.current
+        val room = WindowInsets.systemBars.union(WindowInsets.displayCutout).getTop(density)
+        LaunchedEffect(room, density) { Mini.head = with(density) { Rect(Offset(24.dp.toPx(), room + 58.dp.toPx()), Size(52.dp.toPx(), 52.dp.toPx())) } }
+        BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
+            alpha = ((grown() - 0.75f) / 0.25f).coerceIn(0f, 1f)
+        }.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             val wide = maxWidth > maxHeight && maxWidth > 560.dp
             Column(Modifier.fillMaxSize()) {
                 Head(t)
@@ -237,19 +384,24 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
                         }
                     }
                 } else {
-                    AnimatedContent(panel, Modifier.weight(1f), transitionSpec = {
+                    AnimatedContent(panel, Modifier.weight(1f).then(if (fills) Modifier.clipToBounds() else Modifier), transitionSpec = {
                         // The lyrics and the queue come up from below and go back there.
                         val (comes, goes) = (targetState != null) to (initialState != null)
-                        (fadeIn(tween(260)) + slideInVertically(Motion.settle()) { if (comes && !goes) it / 6 else 0 }) togetherWith (fadeOut(tween(180)) + slideOutVertically(tween(240)) { if (goes && !comes) it / 6 else 0 })
+                        (fadeIn(tween(260)) + slideInVertically(Motion.settle()) { if (comes && !goes) it / 3 else 0 }) togetherWith (fadeOut(tween(if (goes && !comes) 260 else 180)) + slideOutVertically(if (goes && !comes) Motion.back() else tween(240)) { if (goes && !comes) it / 3 else 0 })
                     }, label = "panel") { p ->
-                        if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = if (fills || Picture.wanted(t)) 0.dp else 24.dp), Alignment.Center) { BigCover(t, swipe = swipe.takeIf { fills }) { panel = Panel.Lyrics } }
-                        else Column {
-                            SmallHead(t) { panel = null }
-                            Box(Modifier.weight(1f)) { Shown(p, t) }
+                        if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = if (fills || Picture.wanted(t)) 0.dp else 24.dp), Alignment.Center) { BigCover(t, deck = deck.takeIf { fills }, small = small) { panel = Panel.Lyrics } }
+                        else Column(Modifier.keepsHeight(tall).then(if (p == Panel.Lyrics) Modifier.pullsAway(small, panel == Panel.Lyrics) { panel = null } else Modifier)) {
+                            // The title is gone before the cover gets to it.
+                            Box(Modifier.graphicsLayer { if (flies) alpha = ((small.value - 0.8f) / 0.2f).coerceIn(0f, 1f) }) {
+                                SmallHead(t, { if (flies && (small.value < 1f || grown() < 1f)) 0f else 1f }) { panel = null }
+                            }
+                            Box(Modifier.weight(1f)) { CompositionLocalProvider(LocalArrivals provides remember { Arrivals() }) { if (p == Panel.Queue) Shown(p, t) else Enters(t.id) { Shown(p, t) } } }
                         }
                     }
-                    Controls(t, compact = panel != null, Modifier.padding(horizontal = 24.dp))
-                    Tabs(panel) { panel = if (panel == it) null else it }
+                    // The lower ones have further to come up.
+                    fun Modifier.rises(by: Int) = graphicsLayer { translationY = (1f - grown()).coerceAtLeast(0f) * by.dp.toPx() }
+                    Controls(t, compact = panel != null, Modifier.rises(110).padding(horizontal = 24.dp))
+                    Tabs(panel, Modifier.rises(230)) { panel = if (panel == it) null else it }
                 }
             }
         }
@@ -263,6 +415,151 @@ fun KeepOn(on: Boolean) {
         view.keepScreenOn = on
         onDispose { view.keepScreenOn = false }
     }
+}
+
+// The lyrics keep the most room they had. Laying them out again for every step of the title would stutter.
+private fun Modifier.keepsHeight(most: IntArray) = layout { inner, room ->
+    if (!room.hasBoundedHeight) return@layout inner.measure(room).run { layout(width, height) { place(0, 0) } }
+    most[0] = maxOf(most[0], room.maxHeight)
+    val it = inner.measure(room.copy(minHeight = most[0], maxHeight = most[0]))
+    layout(it.width, room.maxHeight) { it.place(0, 0) }
+}
+
+// Looks at a finger before the lyrics do. They move by themselves, and a list that moves takes every touch.
+private fun Modifier.dragsRight(onDrag: (Float) -> Unit, onEnd: (Float) -> Unit) = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(false, PointerEventPass.Initial)
+        val speed = VelocityTracker()
+        var gone = Offset.Zero
+        var on = false
+        while (true) {
+            val c = awaitPointerEvent(PointerEventPass.Initial).changes.find { it.id == down.id } ?: break
+            val d = c.positionChangeIgnoreConsumed()
+            gone += d
+            speed.addPosition(c.uptimeMillis, gone)
+            if (!on) {
+                if (!c.pressed || abs(gone.y) > viewConfiguration.touchSlop && abs(gone.y) >= abs(gone.x)) return@awaitEachGesture
+                on = gone.x > viewConfiguration.touchSlop && gone.x > abs(gone.y)
+            }
+            if (on) {
+                c.consume()
+                onDrag(d.x)
+            }
+            if (!c.pressed) break
+        }
+        if (on) onEnd(speed.calculateVelocity().x)
+    }
+}
+
+// Dragged to the right, or down from its top, it goes, and the cover comes back with it.
+@Composable
+private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open: Boolean, onGone: () -> Unit): Modifier {
+    val scope = rememberCoroutineScope()
+    var wide by remember { mutableFloatStateOf(1f) }
+    var out by remember { mutableFloatStateOf(0f) }
+    var tall by remember { mutableFloatStateOf(1f) }
+    var down by remember { mutableFloatStateOf(0f) }
+    val gone by rememberUpdatedState(onGone)
+    val density = LocalDensity.current
+    val here by rememberUpdatedState(open)
+    // Only what the list has no use for gets here, so it has to be at its top.
+    val pull = remember(density) {
+        object : NestedScrollConnection {
+            private var back: Job? = null
+
+            // How far this finger has scrolled. A long scroll that gets to the top ends there.
+            private var moved = 0f
+            private var held = false
+
+            private fun to(y: Float) {
+                back?.cancel()
+                held = true
+                down = y.coerceIn(0f, tall)
+                scope.launch { if (here) small.snapTo((1f - down / (tall * 0.7f)).coerceIn(0f, 1f)) }
+            }
+
+            fun end(speed: Float) {
+                moved = 0f
+                if (!held) return
+                held = false
+                if (!here) return
+                val far = with(density) { down > 90.dp.toPx() || (down > 24.dp.toPx() && speed > 1_000f) }
+                if (far && speed > -500f) gone() else back = scope.launch {
+                    launch { small.animateTo(1f, Motion.settle()) }
+                    animate(down, 0f, 0f, Motion.settle<Float>()) { y, _ -> down = y.coerceAtLeast(0f) }
+                }
+            }
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (!here || source != NestedScrollSource.UserInput || down <= 0f || available.y >= 0f) return Offset.Zero
+                val was = down
+                to(down + available.y)
+                return Offset(0f, down - was)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (!here || source != NestedScrollSource.UserInput) return Offset.Zero
+                moved += abs(consumed.y)
+                if (available.y <= 0f || (down <= 0f && moved > with(density) { 120.dp.toPx() })) return Offset.Zero
+                to(down + available.y)
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                val pulled = held
+                end(available.y)
+                return if (pulled) available else Velocity.Zero
+            }
+        }
+    }
+    // However a touch ends, also when the system takes it away, nothing stays halfway.
+    val lifted = Modifier.pointerInput(pull) {
+        awaitEachGesture {
+            awaitFirstDown(false, PointerEventPass.Initial)
+            while (awaitPointerEvent(PointerEventPass.Final).changes.any { it.pressed }) Unit
+            scope.launch {
+                repeat(3) { withFrameNanos { } }
+                pull.end(0f)
+            }
+        }
+    }
+    // Opened again while still leaving: back to its place.
+    LaunchedEffect(open) {
+        if (!open) return@LaunchedEffect
+        if (out > 0f) launch { animate(out, 0f, 0f, Motion.settle<Float>()) { x, _ -> out = x.coerceAtLeast(0f) } }
+        if (down > 0f) animate(down, 0f, 0f, Motion.settle<Float>()) { y, _ -> down = y.coerceAtLeast(0f) }
+    }
+    return onSizeChanged {
+        wide = it.width.coerceAtLeast(1).toFloat()
+        tall = it.height.coerceAtLeast(1).toFloat()
+    // The title, and a song without lyrics, can be pulled down as well.
+    }.then(lifted).nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical).dragsRight({ d ->
+        if (here) {
+            out = (out + d).coerceIn(0f, wide)
+            scope.launch { if (here) small.snapTo(1f - out / wide) }
+        }
+    }) { v ->
+        if (!here) Unit else if (out > wide * 0.25f || (v > 1_000 && out > 0f)) onGone() else scope.launch {
+            launch { small.animateTo(1f, Motion.settle()) }
+            animate(out, 0f, v, Motion.settle<Float>()) { x, _ -> out = x.coerceAtLeast(0f) }
+        }
+    }.graphicsLayer {
+        translationX = out
+        translationY = down * 0.6f
+        alpha = (1f - out / wide * 1.3f - down / tall * 1.6f).coerceIn(0f, 1f)
+    }
+}
+
+// The next song's lyrics come in from the side the song came from.
+@Composable
+private fun Enters(id: String, content: @Composable () -> Unit) {
+    val way = songWay()
+    val come = remember(id) { Animatable(0f) }
+    LaunchedEffect(id) { come.animateTo(1f, spring(0.86f, 150f)) }
+    Box(Modifier.graphicsLayer {
+        alpha = come.value.coerceIn(0f, 1f)
+        translationX = (1f - come.value) * way * size.width * 0.5f
+    }) { content() }
 }
 
 @Composable
@@ -286,16 +583,18 @@ private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 12
 }
 
 @Composable
-private fun BigCover(t: Track, modifier: Modifier = Modifier, swipe: Swipe? = null, onLyrics: () -> Unit) {
+private fun BigCover(t: Track, modifier: Modifier = Modifier, deck: Deck? = null, small: Animatable<Float, AnimationVector1D>? = null, onLyrics: () -> Unit) {
     // The cover is behind everything already; only the touches are left here.
     val full = stringResource(R.string.player_full_screen)
-    if (swipe != null) return if (!Picture.wanted(t)) Box(modifier.fillMaxSize().swipes(swipe).opensLyrics(true, onLyrics))
-    else Box(modifier.fillMaxSize().swipes(swipe).opensLyrics(false, onLyrics).clickable(null, null, onClickLabel = full) { Picture.full = true }.padding(horizontal = 18.dp, vertical = 10.dp), Alignment.BottomEnd) { FullButton(full) }
+    if (deck != null) return Box(modifier.fillMaxSize().moves(deck).opensLyrics(!Picture.wanted(t), small, onLyrics).then(if (Picture.wanted(t)) Modifier.semantics { contentDescription = full }.clickable(null, null, role = Role.Button) { Picture.full = true } else Modifier))
     if (Picture.wanted(t)) return BigPicture(t, modifier, onLyrics)
     val look = Themes.now
     val turn = if (look.cover == "record") Modifier.turning(60, true) else Modifier
     val size by animateFloatAsState(if (Playback.playing || Playback.loading) 1f else 0.88f, spring(0.7f, 320f), label = "size")
-    Crossfade(t, modifier.swipeSongs().opensLyrics(true, onLyrics), tween(350), label = "cover") { shown ->
+    val way = songWay()
+    AnimatedContent(t, modifier.swipeSongs().opensLyrics(true, onOpen = onLyrics), transitionSpec = {
+        (slideInHorizontally(spring(0.86f, 130f)) { it * way } + scaleIn(spring(0.86f, 130f), 0.7f) + fadeIn(tween(300))) togetherWith (slideOutHorizontally(spring(0.86f, 130f)) { -it * way } + scaleOut(spring(0.86f, 130f), 0.7f) + fadeOut(tween(400))) using null
+    }, contentAlignment = Alignment.Center, contentKey = { it.id }, label = "cover") { shown ->
         BoxWithConstraints(Modifier.graphicsLayer {
             scaleX = size
             scaleY = size
@@ -312,7 +611,7 @@ private fun BigCover(t: Track, modifier: Modifier = Modifier, swipe: Swipe? = nu
 @Composable
 private fun BigPicture(t: Track, modifier: Modifier, onLyrics: () -> Unit) {
     val full = stringResource(R.string.player_full_screen)
-    Box(modifier.swipeSongs().opensLyrics(false, onLyrics).aspectRatio(Picture.ratio.coerceIn(0.56f, 2.4f)).background(Color.Black).clickable(null, null, onClickLabel = full) { Picture.full = true }, Alignment.Center) {
+    Box(modifier.swipeSongs().opensLyrics(false, onOpen = onLyrics).aspectRatio(Picture.ratio.coerceIn(0.56f, 2.4f)).background(Color.Black).clickable(null, null, onClickLabel = full) { Picture.full = true }, Alignment.Center) {
         if (!Picture.full) PictureFrame(Modifier.fillMaxSize())
         if (!Picture.ready) {
             Cover(t.thumbs, 400.dp, Modifier.fillMaxSize(), RectangleShape, t.id)
@@ -350,88 +649,140 @@ private fun Grooves(modifier: Modifier) = Canvas(modifier) {
     drawCircle(Color.White.copy(alpha = 0.8f), r * 0.025f)
 }
 
-// Fills the top of the player and fades out under the title. It grows out of the small player.
+// How square the cover is by how far the player is open: all of it soon after it leaves the top.
+private fun square(open: Float) = ((1f - open) / 0.16f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+
+private fun soft(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+
+// Shrinks to a square that goes to the small player, or to the place beside the title when there's a panel.
 @Composable
-private fun Modifier.onTop(grown: () -> Float): Modifier {
+private fun Modifier.onTop(grown: () -> Float, small: () -> Float): Modifier {
     val fly = Modifier.graphicsLayer {
         val open = grown()
-        val from = Mini.cover
-        if (open >= 1f || from.width <= 0f) return@graphicsLayer
-        val part = lerp(from.width / size.width, 1f, open)
+        val panel = small().coerceIn(0f, 1f)
+        val down = (1f - open).coerceIn(0f, 1f)
+        if (down <= 0f && panel <= 0f) return@graphicsLayer
+        // For the lyrics it changes its shape all along the way, so it's one movement.
+        val part = maxOf(panel, square(open))
+        // The middle of the cover is what stays of it.
+        val top = (size.width / COVER - size.width) / 2 * part
+        val head = Mini.head.takeIf { it.width > 0f } ?: Rect(0f, 0f, size.width, size.width)
+        var wide = lerp(size.width, head.width, panel)
+        var x = lerp(0f, head.left, panel) + wide / 2
+        var y = lerp(0f, head.top, panel) + wide / 2
+        val to = Mini.cover
+        if (down > 0f && to.width > 0f) {
+            // Gets small first, then drops in along a curve.
+            wide = lerp(wide, to.width, 1f - (1f - down) * (1f - down))
+            x = lerp(x, to.center.x, down * down)
+            y = lerp(y, to.center.y, down)
+            shadowElevation = 20.dp.toPx() * sin(down * PI.toFloat())
+        }
+        clip = true
+        shape = Cut(0f, size.width, lerp(size.height, size.width, part), lerp(0f, 10.dp.toPx(), part) * size.width / wide, top)
         transformOrigin = TransformOrigin(0f, 0f)
-        scaleX = part
-        scaleY = part
-        translationX = lerp(from.left, 0f, open)
-        translationY = lerp(from.top - Mini.bar.top, 0f, open)
+        scaleX = wide / size.width
+        scaleY = scaleX
+        translationX = x - wide / 2
+        translationY = y - wide / 2 - top * scaleX
+        if (panel >= 1f && down <= 0f) alpha = 0f
     }
     val bg = Ink.bg
-    val fade = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    // Keeps the clock and the buttons on top readable, on a bright cover too.
+    val shade = Modifier.drawWithContent {
         drawContent()
-        // Keeps the clock and the buttons on top readable, on a bright cover too.
-        drawRect(Brush.verticalGradient(0f to bg.copy(alpha = 0.6f), 0.1f to bg.copy(alpha = 0.42f), 0.24f to Color.Transparent), alpha = grown())
-        drawRect(Brush.verticalGradient(0.68f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+        drawRect(Brush.verticalGradient(*Array(9) { val x = it / 8f; x * 0.24f to bg.copy(alpha = 0.55f * (1f - x * x * (3f - 2f * x))) }), alpha = grown().coerceIn(0f, 1f) * (1f - small().coerceIn(0f, 1f)))
     }
-    return then(fly).then(fade)
+    return then(fly).then(shade)
 }
 
-// Pictures of videos come with black bars above and below, which are left out here.
+// The playing song's cover or video between those next to it, which come in with a finger or a button.
 @Composable
-private fun TopCover(t: Track) {
-    val px = with(LocalDensity.current) { 460.dp.roundToPx() }
-    val url = t.thumbs.at(px)
-    val zoom = if (t.thumbs.any { it.url == url && it.width * 3 == it.height * 4 }) 1.39f else 1f
-    Box(Modifier.fillMaxWidth().aspectRatio(COVER).clipToBounds()) {
-        Cover(t.thumbs, 460.dp, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }, RectangleShape, t.id)
+private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, small: () -> Float) {
+    val now = Playback.index
+    val video = Picture.wanted(Playback.track)
+    // Comes a little closer while it plays.
+    val near = animateFloatAsState(if (Playback.playing || Playback.loading) 1.05f else 1f, spring(0.62f, 130f), label = "near")
+    fun Modifier.slot(i: Int) = graphicsLayer {
+        val d = i - deck.at
+        val far = abs(d).coerceAtMost(1f)
+        alpha = if (far >= 1f) 0f else 1f - 0.3f * far
+        translationX = d * size.width
+        scaleX = 1f - 0.14f * far
+        scaleY = scaleX
+        clip = far > 0.001f
+        shape = Cut(0f, size.width, size.height, 34.dp.toPx() * (far * 6f).coerceAtMost(1f))
+    }
+    // The glow never travels: it fades where it is, so the cover has no box around it on its way.
+    Box(Modifier.graphicsLayer { alpha = (1f - soft(small() / 0.8f)) * (1f - square(grown())) }) {
+        deck.slots().forEach { i ->
+            val t = deck.track(i) ?: return@forEach
+            key(t.id) { if (!Picture.wanted(t)) Box(Modifier.slot(i)) { CoverGlow(t.thumbs, t.id, COVER, 0.6f) } }
+        }
+    }
+    Box(Modifier.onTop(grown) { if (video) 0f else small() }.graphicsLayer { if (video) alpha = 1f - small().coerceIn(0f, 1f) }) {
+        deck.slots().forEach { i ->
+            val t = deck.track(i) ?: return@forEach
+            key(t.id) {
+                Box(Modifier.slot(i)) {
+                    Crossfade(Picture.wanted(t), animationSpec = tween(360), label = "kind") { moves ->
+                        if (moves) WholeVideo(t, i == now && open)
+                        else WideCover(
+                            t.thumbs, t.id, COVER, 0.66f,
+                            solid = { maxOf(small().coerceIn(0f, 1f), square(grown())) },
+                            scale = { if (i == Playback.index) near.value else 1f },
+                            firm = { maxOf(soft(small() / 0.3f), square(grown())) },
+                            glow = false,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
-// The video in the cover's place, its sides cut off. A tap shows all of it.
+// All of the video, from edge to edge, in the light of its cover. A tap shows it on the whole screen.
 @Composable
-private fun FullVideo(t: Track, swipe: Swipe, grown: () -> Float) = BoxWithConstraints(Modifier.onTop(grown).follows(swipe, 1f).fillMaxWidth().aspectRatio(COVER).clipToBounds().background(Color.Black), Alignment.Center) {
-    val ratio = Picture.ratio
-    if (!Picture.full) PictureFrame(if (ratio > COVER) Modifier.requiredSize(maxHeight * ratio, maxHeight) else Modifier.requiredSize(maxWidth, maxWidth / ratio))
-    if (!Picture.ready) {
-        TopCover(t)
-        Spinner(color = Color.White)
-    }
-}
-
-@Composable
-private fun FullCover(t: Track, swipe: Swipe, grown: () -> Float) {
-    var last by remember { mutableIntStateOf(Playback.index) }
-    val way = if (Playback.index >= last) 1 else -1
-    LaunchedEffect(Playback.index) { last = Playback.index }
-    AnimatedContent(t, Modifier.onTop(grown).follows(swipe, 1f), transitionSpec = {
-        (slideInHorizontally(Motion.page()) { it * way } + fadeIn(tween(200))) togetherWith (slideOutHorizontally(Motion.page()) { -it * way } + fadeOut(tween(380))) using null
-    }, contentKey = { it.id }, label = "full") { TopCover(it) }
-    // The covers on both sides are fetched ahead, so a swipe never shows an empty one.
-    val context = LocalContext.current
-    val px = with(LocalDensity.current) { 460.dp.roundToPx() }
-    val wide = LocalWindowInfo.current.containerSize.width
-    LaunchedEffect(Playback.index, Playback.queue, wide) {
-        for (i in listOf(Playback.index + 1, Playback.index - 1)) {
-            val url = Playback.queue.getOrNull(i)?.track?.thumbs?.at(px) ?: continue
-            SingletonImageLoader.get(context).enqueue(ImageRequest.Builder(context).data(url).size(wide, (wide / COVER).toInt()).scale(Scale.FILL).build())
+private fun WholeVideo(t: Track, live: Boolean) = Box {
+    CoverGlow(t.thumbs, t.id, COVER)
+    val ratio = if (live) Picture.ratio else 16 / 9f
+    // A little lower than the middle, between the buttons above and the title.
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(COVER), BiasAlignment(0f, 0.16f)) {
+        val size = if (ratio > COVER) Modifier.fillMaxWidth().aspectRatio(ratio) else Modifier.size(maxHeight * ratio, maxHeight)
+        Box(size.animateContentSize(Motion.settle()).shadow(26.dp).background(Color.Black), Alignment.Center) {
+            if (live && !Picture.full) PictureFrame(Modifier.fillMaxSize())
+            AnimatedVisibility(!live || !Picture.ready, enter = EnterTransition.None, exit = fadeOut(tween(360))) {
+                Box(Modifier.fillMaxSize(), Alignment.Center) {
+                    Cover(t.thumbs, 460.dp, Modifier.fillMaxSize(), RectangleShape, t.id)
+                    if (live) Spinner(color = Color.White)
+                }
+            }
+            FullButton(stringResource(R.string.player_full_screen), Modifier.align(Alignment.BottomEnd).padding(8.dp))
         }
     }
 }
 
 // As wide as the screen and reaching down to the title.
-private const val COVER = 0.8f
+private const val COVER = 0.72f
 
 @Composable
-private fun SmallHead(t: Track, onCover: () -> Unit) = Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-    Cover(t.thumbs, 52.dp, Modifier.size(52.dp).clickable(null, null, onClick = onCover), CardShape, t.id)
-    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-        T(t.title, size = 16.sp, weight = FontWeight.ExtraBold)
-        T(t.artist, Modifier.padding(top = 2.dp), size = 13.5.sp, color = Ink.dim)
+private fun SmallHead(t: Track, shown: () -> Float, onCover: () -> Unit) = Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.size(52.dp).graphicsLayer { alpha = shown() }.clip(CardShape).clickable(null, null, onClick = onCover)) {
+        Turning(t) { Cover(it.thumbs, 52.dp, Modifier.size(52.dp), CardShape, it.id) }
+    }
+    Turning(t, Modifier.weight(1f).padding(start = 12.dp)) { s ->
+        Column(Modifier.fillMaxWidth()) {
+            T(s.title, size = 16.sp, weight = FontWeight.ExtraBold)
+            T(s.artist, Modifier.padding(top = 2.dp), size = 13.5.sp, color = Ink.dim)
+        }
     }
     Heart(Likes.liked(t)) { Playback.like() }
 }
 
 @Composable
 private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, title: Boolean = !compact) = Column(modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-    if (title) {
+    // Comes and goes with the cover, so nothing under it jumps.
+    AnimatedVisibility(title, enter = expandVertically(Motion.back()) + fadeIn(tween(340, 180)), exit = shrinkVertically(Motion.settle()) + fadeOut(tween(140))) {
         val down = Likes.of(t) == "dislike"
         val dislike = @Composable {
             if (Prefs.signedIn) IconButton(Glyph.ThumbsDown, stringResource(if (down) R.string.ui_remove_dislike else R.string.ui_dislike_song), color = if (down) LocalAccent.current else Ink.text) { Likes.rate(t, if (down) "none" else "dislike") }
@@ -439,29 +790,31 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
         val middle = Themes.now.title == "center"
         Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (middle) Box(Modifier.size(44.dp)) { dislike() }
-            Column(Modifier.weight(1f).padding(start = if (middle) 8.dp else 0.dp, end = 8.dp), horizontalAlignment = if (middle) Alignment.CenterHorizontally else Alignment.Start) {
+            Turning(t, Modifier.weight(1f).padding(start = if (middle) 8.dp else 0.dp, end = 8.dp)) { s -> Column(Modifier.fillMaxWidth(), horizontalAlignment = if (middle) Alignment.CenterHorizontally else Alignment.Start) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val album = t.album?.id
-                    T(t.title, Modifier.weight(1f, fill = false).tap(enabled = album != null, role = null) { Nav.open(Page.Album(album!!)) }.basicMarquee(), size = if (compact) 18.sp else 22.sp, weight = FontWeight(Themes.now.titleWeight))
-                    if (t.explicit) Explicit()
+                    val album = s.album?.id
+                    T(s.title, Modifier.weight(1f, fill = false).tap(enabled = album != null, role = null) { Nav.open(Page.Album(album!!)) }.basicMarquee(), size = if (compact && title) 18.sp else 22.sp, weight = FontWeight(Themes.now.titleWeight))
+                    if (s.explicit) Explicit()
                 }
-                val artist = t.artists.firstOrNull { it.id != null }?.id
-                T(t.artist, Modifier.padding(top = 3.dp).tap(enabled = artist != null, role = null) { Nav.open(Page.Artist(artist!!)) }, size = 16.sp, weight = FontWeight.SemiBold, color = Ink.text.copy(alpha = 0.7f))
-            }
+                val artist = s.artists.firstOrNull { it.id != null }?.id
+                T(s.artist, Modifier.padding(top = 3.dp).tap(enabled = artist != null, role = null) { Nav.open(Page.Artist(artist!!)) }, size = 16.sp, weight = FontWeight.SemiBold, color = Ink.text.copy(alpha = 0.7f))
+            } }
             if (!middle) dislike()
             Heart(Likes.liked(t), icon = 25.dp) { Playback.like() }
         }
     }
     Seek()
-    Row(Modifier.fillMaxWidth().padding(top = if (compact) 0.dp else 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    val play by animateDpAsState(if (compact) 56.dp else 70.dp, if (compact) Motion.settle() else Motion.back(), label = "play")
+    val gap by animateDpAsState(if (compact) 0.dp else 6.dp, if (compact) Motion.settle() else Motion.back(), label = "gap")
+    Row(Modifier.fillMaxWidth().padding(top = gap.coerceAtLeast(0.dp)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         val accent = LocalAccent.current
         val shuffle = Prefs.shuffle
         val repeat = Prefs.repeat
         if (t.episode) Hop("10", stringResource(R.string.back_10)) { Playback.skip(-10_000) }
         else IconButton(Glyph.Shuffle, stringResource(if (shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (shuffle) accent else Ink.text) { Playback.toggleShuffle() }
-        IconButton(Glyph.SkipBack, stringResource(R.string.ui_previous), size = 56.dp, icon = 28.dp) { Playback.previous() }
-        PlayButton(if (compact) 56.dp else 70.dp)
-        IconButton(Glyph.SkipForward, stringResource(R.string.ui_next), size = 56.dp, icon = 28.dp) { Playback.next() }
+        SkipButton(false, 56.dp, 28.dp)
+        PlayButton(play)
+        SkipButton(true, 56.dp, 28.dp)
         val name = when (repeat) {
             Player.REPEAT_MODE_ONE -> R.string.player_repeat_one
             Player.REPEAT_MODE_ALL -> R.string.player_repeat_all
@@ -500,7 +853,7 @@ private fun Seek() {
 }
 
 @Composable
-private fun Tabs(now: Panel?, onPick: (Panel) -> Unit) = Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     val accent = LocalAccent.current
     Panel.entries.forEach { p -> IconButton(p.glyph, stringResource(p.label), size = 48.dp, color = if (now == p) accent else Ink.dim) { onPick(p) } }
     val changed = Prefs.speed != 1f || Prefs.pitch != 0f

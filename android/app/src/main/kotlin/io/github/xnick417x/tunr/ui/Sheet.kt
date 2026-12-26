@@ -16,8 +16,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,7 +66,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -90,8 +91,8 @@ import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val LocalSheetMotion = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
 
@@ -105,7 +106,7 @@ fun SheetHost() {
             val label = stringResource(R.string.ui_close)
             Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
                 Box(Modifier.fillMaxSize().animateEnterExit(fadeIn(tween(240)), fadeOut(tween(240))).background(Color.Black.copy(alpha = if (Nav.player) 0.18f else 0.34f)).semantics { contentDescription = label }.pointerInput(Unit) { detectTapGestures { Sheets.close() } })
-                CompositionLocalProvider(LocalSheetMotion provides this@AnimatedContent) { sheet() }
+                CompositionLocalProvider(LocalSheetMotion provides this@AnimatedContent, LocalArrivals provides remember { Arrivals() }) { sheet() }
             }
         }
     }
@@ -146,8 +147,8 @@ fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable Co
 fun sheetRoom() = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.68f).toDp() }
 
 @Composable
-fun MenuRow(glyph: String?, label: String, color: Color = Ink.text, detail: String? = null, onTap: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 48.dp).tap(onTap = onTap).padding(horizontal = 20.dp, vertical = 6.dp),
+fun MenuRow(glyph: String?, label: String, color: Color = Ink.text, detail: String? = null, touch: MutableInteractionSource = rememberTouch(), onTap: () -> Unit) = Row(
+    Modifier.arrive().squeeze(touch, 0.95f).fillMaxWidth().heightIn(min = 48.dp).tap(touch = touch, onTap = onTap).padding(horizontal = 20.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     if (glyph != null) Icon(glyph, size = 19.dp, color = if (color == Ink.text) Ink.dim else color) else Box(Modifier.width(19.dp))

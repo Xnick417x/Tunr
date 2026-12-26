@@ -7,13 +7,18 @@ import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.at
+import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.play.BANDS
 import io.github.xnick417x.tunr.play.Bass
 import io.github.xnick417x.tunr.play.EqMath
 import io.github.xnick417x.tunr.play.Fetch
+import io.github.xnick417x.tunr.play.CoverTag
 import io.github.xnick417x.tunr.play.Joined
+import io.github.xnick417x.tunr.play.Ogg
+import io.github.xnick417x.tunr.play.Piece
+import io.github.xnick417x.tunr.play.Repack
 import io.github.xnick417x.tunr.play.SongFiles
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.ui.Theme
@@ -200,7 +205,7 @@ class CoreTest {
         val tag = "ID3".encodeToByteArray() + byteArrayOf(3, 0, 0, 0, 0, 1, 2) + ByteArray(130) { 9 }
         val sound = ByteArray(5_000) { (it * 31).toByte() }
         val pieces = listOf(tag + sound.copyOfRange(0, 1_000), tag, sound.copyOfRange(1_000, 1_001), tag + sound.copyOfRange(1_001, 5_000))
-        val song = Joined(pieces.mapIndexed { i, b -> dir.resolve("$i.aac").apply { writeBytes(b) } })
+        val song = Joined(pieces.mapIndexed { i, b -> dir.resolve("$i.aac").apply { writeBytes(b) } }.map { Piece(it, CoverTag.id3Length(it)) })
         assertEquals(5_000L, song.size)
         for ((from, count) in listOf(0 to 5_000, 990 to 20, 4_990 to 100, 1_000 to 1, 0 to 1_000, 5_000 to 10)) {
             val into = ByteArray(count)
@@ -212,6 +217,66 @@ class CoreTest {
         dir.deleteRecursively()
     }
 
+    private fun box(name: String, vararg inside: ByteArray): ByteArray {
+        val body = inside.fold(ByteArray(0)) { a, b -> a + b }
+        return java.nio.ByteBuffer.allocate(8 + body.size).putInt(8 + body.size).put(name.encodeToByteArray()).put(body).array()
+    }
+
+    private fun ints(vararg v: Int): ByteArray = java.nio.ByteBuffer.allocate(v.size * 4).also { b -> v.forEach(b::putInt) }.array()
+
+    private fun whole(pieces: List<Piece>) = Joined(pieces).let { j -> ByteArray(j.size.toInt()).also { j.read(0, it, it.size) } }
+
+    @Test
+    fun `a cover goes into an m4a and its sound is still found`() {
+        val file = java.io.File.createTempFile("song", ".m4a")
+        val sound = ByteArray(900) { (it * 7).toByte() }
+        val cover = CoverTag.Picture(ByteArray(300) { 5 }, false)
+        val title = box("xnam", box("data", ints(1, 0), "Song".encodeToByteArray()))
+        fun moov(at: Int) = box("moov", box("mvhd", ints(0)), box("trak", box("mdia", box("minf", box("stbl", box("stco", ints(0, 2, at, at + 400)))))), box("udta", box("meta", ints(0), box("ilst", title, box("covr", ints(1))))))
+        val start = box("ftyp", ints(1)).size + moov(0).size + 8
+        for (first in listOf(true, false)) {
+            val parts = if (first) listOf(box("ftyp", ints(1)), moov(start), box("mdat", sound)) else listOf(box("ftyp", ints(1)), box("mdat", sound), moov(20))
+            file.writeBytes(parts.reduce { a, b -> a + b })
+            val made = whole(CoverTag.m4a(file, cover)!!)
+            fun find(name: String) = made.toString(Charsets.ISO_8859_1).let { t -> assertEquals(t.indexOf(name), t.lastIndexOf(name)); t.indexOf(name) }
+            val at = java.nio.ByteBuffer.wrap(made).getInt(find("stco") + 12)
+            assertTrue(sound.contentEquals(made.copyOfRange(at, at + sound.size)))
+            val art = find("covr") + 20
+            assertTrue(cover.bytes.contentEquals(made.copyOfRange(art, art + 300)))
+            assertTrue(find("nam") > 0)
+        }
+        // One that is cut off or built in an unknown way is left alone.
+        file.writeBytes(box("ftyp", ints(1)) + moov(start).copyOf(60))
+        assertEquals(null, CoverTag.m4a(file, cover))
+        file.delete()
+    }
+
+    @Test
+    fun `a cover's tag is as long as it says`() {
+        val file = java.io.File.createTempFile("song", ".aac")
+        val tag = CoverTag.id3(CoverTag.Picture(ByteArray(70_000) { 5 }, true))
+        file.writeBytes(tag + ByteArray(50))
+        assertEquals(tag.size.toLong(), CoverTag.id3Length(file))
+        file.delete()
+    }
+
+    @Test
+    fun `a cut cover shows its busy side`() {
+        fun side(busy: IntRange) = io.github.xnick417x.tunr.ui.Focus.best(List(400) { i -> if (i % 20 in busy && i / 20 % 2 == 0) 200f else 0f }, 20, 0.7f)
+        assertEquals(-1f, side(0..4))
+        assertEquals(1f, side(15..19))
+        assertEquals(0f, side(3..16), 0.4f)
+        assertEquals(0f, side(30..31))
+    }
+
+    @Test
+    fun `a cover is looked for in more than one place`() {
+        val song = listOf(Thumb("https://i.ytimg.com/vi/DeumyOzKqgI/sddefault.jpg?sqp=x", 400, 225)).places(1800)
+        assertTrue(song.first().endsWith("/maxresdefault.jpg") && song.last().endsWith("/hqdefault.jpg"))
+        assertTrue(listOf(Thumb("https://lh3.googleusercontent.com/abc=w60-h60-l90-rj", 60, 60)).places(1800).first().contains("=w1800-"))
+        assertEquals(emptyList<String>(), emptyList<Thumb>().places(100))
+    }
+
     @Test
     fun `a song's file name fits every phone`() {
         fun name(artist: String, title: String) = SongFiles.fileName(Track("abc123def45", title, listOf(Link(artist))), "m4a")
@@ -220,5 +285,50 @@ class CoreTest {
         assertEquals("abc123def45.m4a", name("", " "))
         assertTrue(name("歌".repeat(90), "🎵".repeat(90)).encodeToByteArray().size <= 205)
         assertFalse(name("", "🎵".repeat(90)).contains('?'))
+    }
+
+    @Test
+    fun anOpusFileHoldsEveryPacketAndItsCover() {
+        val out = java.io.ByteArrayOutputStream()
+        val packets = List(300) { i -> ByteArray(1 + i * 3) { 0x7C }.also { it[0] = 0xFC.toByte() } }
+        val cover = CoverTag.Picture(ByteArray(200_000) { (it * 7).toByte() }, false)
+        val tags = Repack.tags(mapOf("TITLE" to "A song", "ARTIST" to ""), cover)
+        Ogg(out, ByteArray(19), tags).run {
+            packets.forEach(::add)
+            end()
+        }
+        val b = out.toByteArray()
+        val got = mutableListOf<ByteArray>()
+        var part = ByteArray(0)
+        var at = 0
+        var last = 0L
+        while (at < b.size) {
+            assertEquals("OggS", b.decodeToString(at, at + 4))
+            val place = java.nio.ByteBuffer.wrap(b, at + 6, 8).order(java.nio.ByteOrder.LITTLE_ENDIAN).long
+            if (place >= 0) last = place
+            val n = b[at + 26].toInt() and 0xFF
+            var from = at + 27 + n
+            for (i in 0 until n) {
+                val size = b[at + 27 + i].toInt() and 0xFF
+                part += b.copyOfRange(from, from + size)
+                from += size
+                if (size < 255) got += part.also { part = ByteArray(0) }
+            }
+            at = from
+        }
+        assertEquals(302, got.size)
+        assertTrue(got[1].contentEquals(tags))
+        packets.forEachIndexed { i, p -> assertTrue(got[i + 2].contentEquals(p)) }
+        assertEquals(300 * 960L, last)
+    }
+
+    @Test
+    fun aacFramesAreFoundAndBrokenOnesRefused() {
+        val frame = byteArrayOf(0xFF.toByte(), 0xF1.toByte(), 0x50, 0x80.toByte(), 1, 0x7F, 0xFC.toByte(), 9, 9, 9, 9)
+        val found = Repack.adts(frame + frame, 0)
+        assertEquals(listOf(7, 18), found.map { it.from })
+        assertEquals(listOf(4, 44100, 2), found[0].let { listOf(it.size, it.rate, it.channels) })
+        assertTrue(found[0].config.contentEquals(byteArrayOf(0x12, 0x10)))
+        assertTrue(runCatching { Repack.adts(frame + frame.copyOf(9), 0) }.isFailure)
     }
 }

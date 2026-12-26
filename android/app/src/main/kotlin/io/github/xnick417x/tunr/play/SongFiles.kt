@@ -18,6 +18,7 @@ import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.system.ErrnoException
 import android.system.OsConstants
+import android.webkit.MimeTypeMap
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.engine.json
@@ -73,9 +74,7 @@ class SongFiles : DocumentsProvider() {
 
     override fun openDocument(id: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
         if (mode != "r") throw FileNotFoundException("read only")
-        val files = files(find(id))
-        if (files.size == 1) return ParcelFileDescriptor.open(files[0], ParcelFileDescriptor.MODE_READ_ONLY)
-        val song = Joined(files)
+        val song = Joined(pieces(find(id)))
         val storage = context!!.getSystemService(StorageManager::class.java)
         return storage.openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_ONLY, object : ProxyFileDescriptorCallback() {
             override fun onGetSize() = song.size
@@ -113,13 +112,23 @@ class SongFiles : DocumentsProvider() {
         return if (s.stream!!.segments.isEmpty()) listOf(dir.resolve("audio")) else s.stream.segments.indices.map { dir.resolve("$it.aac") }
     }
 
+    // With its cover inside, wherever it's copied to. An .opus has it already, a .webm can't.
+    private fun pieces(s: Saved): List<Piece> {
+        val files = files(s)
+        val cover = runCatching { CoverTag.picture(folder(s.track.id).resolve("cover.jpg")) }.getOrNull()
+        if (s.stream!!.segments.isNotEmpty()) return listOfNotNull(cover?.let { Piece(CoverTag.id3(it)) }) + files.map { Piece(it, CoverTag.id3Length(it)) }
+        val made = if (cover == null || webm(files[0]) || ogg(files[0])) null else runCatching { CoverTag.m4a(files[0], cover) }.getOrNull()
+        return made ?: listOf(Piece(files[0]))
+    }
+
     private fun MatrixCursor.add(s: Saved) {
         val kind = kinds.getOrPut("${s.track.id}/${s.at}") {
-            val files = files(s)
+            val size = Joined(pieces(s)).size
             when {
-                files.size > 1 -> Kind("aac", "audio/aac", Joined(files).size)
-                webm(files[0]) -> Kind("webm", "audio/webm", files[0].length())
-                else -> Kind("m4a", "audio/mp4", files[0].length())
+                s.stream!!.segments.isNotEmpty() -> Kind("aac", "audio/aac", size)
+                ogg(files(s)[0]) -> Kind("opus", MimeTypeMap.getSingleton().getMimeTypeFromExtension("opus") ?: "audio/ogg", size)
+                webm(files(s)[0]) -> Kind("webm", "audio/webm", size)
+                else -> Kind("m4a", "audio/mp4", size)
             }
         }
         val cover = if (folder(s.track.id).resolve("cover.jpg").exists()) Document.FLAG_SUPPORTS_THUMBNAIL else 0
@@ -130,8 +139,6 @@ class SongFiles : DocumentsProvider() {
             .add(Document.COLUMN_LAST_MODIFIED, s.at)
             .add(Document.COLUMN_FLAGS, Document.FLAG_SUPPORTS_DELETE or cover)
     }
-
-    private fun webm(file: File) = file.inputStream().use { f -> ByteArray(4).also { f.read(it) } }.contentEquals(byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte()))
 
     companion object {
         private const val TOP = "downloads"
@@ -154,10 +161,15 @@ class SongFiles : DocumentsProvider() {
     }
 }
 
+private fun starts(file: File) = file.inputStream().use { f -> ByteArray(4).also { f.read(it) } }
+
+fun webm(file: File) = starts(file).contentEquals(byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte()))
+
+fun ogg(file: File) = starts(file).decodeToString() == "OggS"
+
 // A song's saved pieces as one file, without the tag that YouTube puts before each.
-class Joined(private val files: List<File>) {
-    private val skips = files.map(::tag)
-    private val starts = files.indices.runningFold(0L) { at, i -> at + files[i].length() - skips[i] }
+class Joined(private val pieces: List<Piece>) {
+    private val starts = pieces.runningFold(0L) { at, p -> at + p.size }
     private var open: RandomAccessFile? = null
     private var which = -1
 
@@ -167,15 +179,22 @@ class Joined(private val files: List<File>) {
         var done = 0
         while (done < count && from + done < size) {
             val at = from + done
-            val i = files.indices.last { starts[it] <= at }
+            val i = pieces.indices.last { starts[it] <= at }
+            val p = pieces[i]
+            val want = minOf((count - done).toLong(), starts[i + 1] - at).toInt()
+            if (p.bytes != null) {
+                p.bytes.copyInto(into, done, (at - starts[i]).toInt(), (at - starts[i]).toInt() + want)
+                done += want
+                continue
+            }
             if (i != which) {
                 close()
-                open = RandomAccessFile(files[i], "r")
+                open = RandomAccessFile(p.file!!, "r")
                 which = i
             }
-            open!!.seek(skips[i] + at - starts[i])
-            val n = open!!.read(into, done, minOf((count - done).toLong(), starts[i + 1] - at).toInt())
-            if (n <= 0) throw IOException("${files[i].name} got shorter")
+            open!!.seek(p.from + at - starts[i])
+            val n = open!!.read(into, done, want)
+            if (n <= 0) throw IOException("${p.file!!.name} got shorter")
             done += n
         }
         return done
@@ -186,11 +205,10 @@ class Joined(private val files: List<File>) {
         open = null
         which = -1
     }
+}
 
-    // How long the ID3 tag in front of a piece is, 0 without one.
-    private fun tag(file: File): Long {
-        val b = ByteArray(10)
-        if (file.inputStream().use { it.read(b) } < 10 || b.decodeToString(0, 3) != "ID3") return 0
-        return (10L + (6..9).fold(0) { n, i -> (n shl 7) or (b[i].toInt() and 0x7F) }).coerceAtMost(file.length())
-    }
+// Some bytes, or a stretch of a file.
+class Piece private constructor(val bytes: ByteArray?, val file: File?, val from: Long, val size: Long) {
+    constructor(bytes: ByteArray) : this(bytes, null, 0, bytes.size.toLong())
+    constructor(file: File, from: Long = 0, to: Long = file.length()) : this(null, file, from, to - from)
 }

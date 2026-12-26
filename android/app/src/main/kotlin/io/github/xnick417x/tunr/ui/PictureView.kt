@@ -192,9 +192,9 @@ fun FullPicture() {
                     IconButton(Glyph.X, stringResource(R.string.player_exit_full_screen), color = Color.White) { Picture.full = false }
                 }
                 Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(36.dp), Alignment.CenterVertically) {
-                    IconButton(Glyph.SkipBack, stringResource(R.string.ui_previous), size = 56.dp, icon = 30.dp, color = Color.White) { Playback.previous() }
+                    SkipButton(false, 56.dp, 30.dp, Color.White)
                     PlayButton(66.dp, white = true)
-                    IconButton(Glyph.SkipForward, stringResource(R.string.ui_next), size = 56.dp, icon = 30.dp, color = Color.White) { Playback.next() }
+                    SkipButton(true, 56.dp, 30.dp, Color.White)
                 }
                 Row(Modifier.fillMaxWidth().align(Alignment.BottomCenter), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     val long = Playback.duration.coerceAtLeast(1).toFloat()

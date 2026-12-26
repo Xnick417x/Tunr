@@ -1,5 +1,9 @@
 package io.github.xnick417x.tunr
 
+import io.github.xnick417x.tunr.ui.LocalPlain
+import io.github.xnick417x.tunr.ui.roomy
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import android.Manifest
 import android.app.SearchManager
 import android.content.ComponentName
@@ -54,7 +58,7 @@ class MainActivity : ComponentActivity() {
                 val missing = android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (Playback.playing && missing) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-            Tunr()
+            CompositionLocalProvider(LocalPlain provides LocalDensity.current, LocalDensity provides roomy()) { Tunr() }
         }
     }
 

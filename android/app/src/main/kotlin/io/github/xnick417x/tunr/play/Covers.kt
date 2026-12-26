@@ -24,7 +24,7 @@ class Covers : ContentProvider() {
             try {
                 Fetch.http.newCall(Request.Builder().url(url).build()).execute().use { r ->
                     if (!r.isSuccessful) throw FileNotFoundException()
-                    part.outputStream().use { r.body!!.byteStream().copyTo(it) }
+                    part.outputStream().use { r.body.byteStream().copyTo(it) }
                 }
                 part.renameTo(kept)
             } finally {

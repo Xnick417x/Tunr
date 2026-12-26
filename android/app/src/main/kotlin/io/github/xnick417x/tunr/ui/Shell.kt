@@ -1,25 +1,29 @@
 package io.github.xnick417x.tunr.ui
 
-import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.ui.platform.LocalDensity
+import android.content.res.Resources
+import android.os.SystemClock
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -27,6 +31,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -50,6 +55,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -57,22 +63,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -82,7 +92,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,6 +101,9 @@ import androidx.core.view.WindowCompat
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.play.Playback
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -102,11 +115,19 @@ fun Tunr() {
     val whole = rememberBackdrop()
     val track = Playback.track
     val scope = rememberCoroutineScope()
-    val up = remember { Animatable(if (Nav.player) 0f else 1f) }
+    // Stops at 1, where the small player takes over.
+    val up = remember { Animatable(if (Nav.player) 0f else 1f).also { a -> a.updateBounds(upperBound = 1f); Mini.up = { a.value } } }
     LaunchedEffect(Nav.player, track == null) {
         if (track == null) Nav.player = false
-        up.animateTo(if (Nav.player) 0f else 1f, Motion.settle())
+        if (Nav.player && up.value == 1f) {
+            // Built before it moves, so none of the way up is lost to that.
+            up.snapTo(0.999f)
+            repeat(3) { withFrameNanos {} }
+        }
+        // Slower on the way down, to see the cover drop into its place.
+        up.animateTo(if (Nav.player) 0f else 1f, if (Nav.player) spring(0.84f, 180f) else spring(0.92f, 85f))
     }
+    LaunchedEffect(Playback.entry?.key) { Fly.started(track) }
     val activity = LocalActivity.current
     val light = Themes.now.light
     LaunchedEffect(light) {
@@ -118,7 +139,7 @@ fun Tunr() {
     CompositionLocalProvider(LocalAccent provides accent, LocalBackdrop provides whole, LocalOverscrollFactory provides Rubber) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Ink.bg)) {
             val height = constraints.maxHeight.toFloat()
-            val pull = rememberDraggableState { d -> scope.launch { up.snapTo((up.value + d / height).coerceIn(0f, 1f)) } }
+            val pull = rememberDraggableState { d -> scope.launch { up.snapTo((up.value + d / height).coerceIn(0f, 0.999f)) } }
             val lift = Modifier.draggable(pull, Orientation.Vertical, enabled = track != null, onDragStopped = { v ->
                 val open = if (v < -700) true else if (v > 700) false else up.value < 0.5f
                 Nav.player = open
@@ -133,11 +154,13 @@ fun Tunr() {
                     Box(Modifier.fillMaxWidth().height(top + 10.dp).background(Brush.verticalGradient(0f to Ink.bg.copy(alpha = 0.85f), 0.6f to Ink.bg.copy(alpha = 0.6f), 1f to Color.Transparent)))
                     // Keeps the system's buttons readable over what scrolls under them.
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(110.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Ink.bg.copy(alpha = 0.75f)))))
-                    if (up.value > 0f) Bars(track != null, lift, Modifier.align(Alignment.BottomCenter).hidden(Nav.player).graphicsLayer { alpha = ((up.value - 0.6f) / 0.4f).coerceIn(0f, 1f) })
+                    if (up.value > 0f) CompositionLocalProvider(LocalDensity provides LocalPlain.current) { Bars(track != null, lift, Modifier.align(Alignment.BottomCenter).hidden(Nav.player).graphicsLayer { alpha = ((up.value - 0.6f) / 0.4f).coerceIn(0f, 1f) }) }
                 }
-                if (track != null && up.value < 1f) Box(Modifier.fillMaxSize().graphicsLayer { grow(1f - up.value) }.then(lift)) {
+                if (!Nav.player) FlyHost()
+                if (track != null && up.value < 1f) Box(Modifier.fillMaxSize().then(if (Nav.player) lift else Modifier)) {
                     CompositionLocalProvider(LocalRoom provides PaddingValues()) { NowPlaying(Nav.player) { 1f - up.value } }
                 }
+                if (Nav.player) FlyHost()
             }
             PictureKeeper()
             if (Picture.full && Nav.player && Picture.wanted(track)) FullPicture()
@@ -149,12 +172,65 @@ fun Tunr() {
 
 // Where the small player and its cover are, for the big one to grow out of.
 object Mini {
+    // How far down the big one is, from 0 to 1.
+    var up: () -> Float = { 1f }
+
     var bar by mutableStateOf(Rect.Zero)
     var cover by mutableStateOf(Rect.Zero)
+
+    // The one beside the title while the player shows the lyrics or the queue.
+    var head by mutableStateOf(Rect.Zero)
+}
+
+// Scrolling down tucks the small player in between the tabs. Up takes it out, and dragging on up in again.
+object Dock : NestedScrollConnection {
+    var tucked by mutableStateOf(false)
+    private var way = 0f
+    private var moved = 0L
+
+    // How far a finger has dragged up since it came out.
+    private var pulled = 0f
+
+    // Whether it was tucked in on the way up.
+    private var back = false
+    private val far = Resources.getSystem().displayMetrics.heightPixels / 4f
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (consumed != Offset.Zero) moved = SystemClock.uptimeMillis()
+        val y = consumed.y
+        if (available.y > 0f) {
+            show()
+            way = 0f
+        } else if (y != 0f) {
+            way = if (way.sign == y.sign) way + y else y
+            if (y < 0f) pulled = 0f else if (!tucked && source == NestedScrollSource.UserInput) pulled += y
+            if (way < -70f) {
+                tucked = true
+                back = false
+            } else if (way > 70f && tucked && !back) {
+                show()
+            } else if (pulled > far) {
+                tucked = true
+                back = true
+            }
+        }
+        return Offset.Zero
+    }
+
+    private fun show() {
+        tucked = false
+        pulled = 0f
+    }
+
+    // Ends once nothing has moved for three seconds.
+    suspend fun rest() {
+        while (true) delay((moved + 3000 - SystemClock.uptimeMillis()).takeIf { it > 0 } ?: break)
+        show()
+    }
 }
 
 // The player as a card that grows from the small one, from 0 to 1.
-private fun GraphicsLayerScope.grow(open: Float) {
+fun GraphicsLayerScope.grow(open: Float) {
     val from = Mini.bar.takeIf { it.width > 0 } ?: Rect(0f, size.height, size.width, size.height * 2)
     val at = lerp(from, Rect(Offset.Zero, size), open)
     translationY = at.top
@@ -162,10 +238,6 @@ private fun GraphicsLayerScope.grow(open: Float) {
     val round = lerp(18.dp.toPx(), 34.dp.toPx(), open) * ((1f - open) / 0.06f).coerceIn(0f, 1f)
     clip = open < 1f
     shape = Cut(at.left, at.right, at.height, round)
-}
-
-private class Cut(val left: Float, val right: Float, val height: Float, val round: Float) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) = Outline.Rounded(RoundRect(left, 0f, right, height, round, round))
 }
 
 // What is covered isn't read out by screen readers.
@@ -177,12 +249,20 @@ private fun Pages(mini: Boolean) {
     val spot = Nav.spot
     val state = remember { SeekableTransitionState(spot) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(spot) { state.animateTo(spot) }
+    LaunchedEffect(spot) {
+        Dock.tucked = false
+        if (state.targetState != spot) {
+            // The new page is built first, then it moves.
+            state.seekTo(0f, spot)
+            repeat(2) { withFrameNanos {} }
+        }
+        state.animateTo(spot)
+    }
     // The page follows a finger swiping back, and returns when it is let go early.
     PredictiveBackHandler(Nav.canGoBack && !Nav.player) { moves ->
         val before = Nav.before
         try {
-            moves.collect { state.seekTo(Motion.timeAt(it.progress * 0.85f), before) }
+            moves.collect { state.seekTo(Motion.timeAt(it.progress * if (Nav.origin(Nav.spot) != null) 0.5f else 0.85f), before) }
             Nav.back()
         } catch (e: CancellationException) {
             scope.launch {
@@ -198,8 +278,11 @@ private fun Pages(mini: Boolean) {
     CompositionLocalProvider(LocalRoom provides room) {
         rememberTransition(state, "page").AnimatedContent(transitionSpec = {
             val (from, to) = initialState to targetState
+            val deeper = if (to.depth > from.depth) to else from
             val move = when {
-                from.tab != to.tab || from.depth == to.depth -> (fadeIn(tween(240)) + scaleIn(tween(300), 0.97f)) togetherWith fadeOut(tween(200))
+                // Out of its card and back into it, see below.
+                from.tab == to.tab && from.depth != to.depth && Nav.origin(deeper) != null -> EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
+                from.tab != to.tab || from.depth == to.depth -> (fadeIn(tween(240)) + scaleIn(Motion.settle(), 0.92f)) togetherWith (fadeOut(tween(160)) + scaleOut(tween(240), 1.05f))
                 to.depth > from.depth -> slideInHorizontally(Motion.page()) { it * toLeft } togetherWith slideOutHorizontally(Motion.page()) { -it * toLeft * 3 / 10 }
                 else -> slideInHorizontally(Motion.page()) { -it * toLeft * 3 / 10 } togetherWith slideOutHorizontally(Motion.page()) { it * toLeft }
             }
@@ -208,17 +291,38 @@ private fun Pages(mini: Boolean) {
             // The page underneath is darker while another one is on its way over it or off it.
             val other = if (transition.targetState == EnterExitState.Visible) state.currentState else state.targetState
             val shade by transition.animateFloat({ Motion.page() }, "shade") { if (it != EnterExitState.Visible && other.tab == here.tab && other.depth > here.depth) 0.4f else 0f }
+            val moving = other.tab == here.tab && other.depth != here.depth
+            val origin = Nav.origin(here).takeIf { moving && other.depth < here.depth }
+            val under = moving && other.depth > here.depth && Nav.origin(other) != null
+            val part by transition.animateFloat({ Motion.page() }, "part") { if (it == EnterExitState.Visible) 1f else 0f }
             holder.SaveableStateProvider("${here.tab}/${here.depth}/${here.page}") {
-                Box(Modifier.fillMaxSize().background(Ink.bg).drawWithContent {
+                Box(Modifier.fillMaxSize().graphicsLayer { if (origin != null) growFrom(origin, part) else if (under) scaleX = 0.93f + 0.07f * part; if (under) scaleY = scaleX }.background(Ink.bg).drawWithContent {
                     drawContent()
                     if (shade > 0f) drawRect(Color.Black, alpha = shade)
                 }) {
                     PageBackground(accent)
-                    Box(Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).fillMaxSize()) { Show(here.page) }
+                    Box(Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).fillMaxSize().nestedScroll(Dock)) {
+                        CompositionLocalProvider(LocalArrivals provides rememberSaveable(saver = Arrivals.Kept) { Arrivals() }) { Show(here.page) }
+                    }
                 }
             }
         }
     }
+}
+
+// A page as large as the card it came from, then as large as the screen. Its cover is on top, as on the card.
+private fun GraphicsLayerScope.growFrom(o: Nav.Origin, part: Float) {
+    val from = o.at
+    val scale = lerp(from.width / size.width, 1f, part)
+    transformOrigin = TransformOrigin(0f, 0f)
+    scaleX = scale
+    scaleY = scale
+    translationX = lerp(from.left, 0f, part)
+    translationY = lerp(from.top, 0f, part)
+    alpha = (part / 0.08f).coerceIn(0f, 1f)
+    val round = if (o.round) size.width / 2 else 10.dp.toPx() * size.width / from.width
+    clip = part < 1f
+    shape = Cut(0f, size.width, lerp(from.height * size.width / from.width, size.height, part), lerp(round, 30.dp.toPx(), part) * ((1f - part) / 0.05f).coerceIn(0f, 1f))
 }
 
 @Composable
@@ -250,20 +354,47 @@ private fun Show(p: Page) = when (p) {
 private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
     val typing = WindowInsets.isImeVisible
     AnimatedVisibility(!typing, modifier, fadeIn(tween(150)), fadeOut(tween(80))) {
-        Column(
-            Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .padding(horizontal = 10.dp).padding(bottom = 6.dp).widthIn(max = 620.dp).fillMaxWidth().glass(BarShape),
-        ) {
-            AnimatedVisibility(mini, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                Box(lift.onGloballyPositioned { if (it.size.height > 0) Mini.bar = it.boundsInRoot() }) { Playback.track?.let { MiniPlayer(it) } }
+        val track = Playback.track
+        val there by animateFloatAsState(if (mini) 1f else 0f, spring(0.78f, 300f), label = "there")
+        LaunchedEffect(Dock.tucked) { if (Dock.tucked) Dock.rest() }
+        val tuck by animateFloatAsState(if (mini && Dock.tucked) 1f else 0f, spring(0.8f, 280f), label = "tuck")
+        // While tucked in, this tab is left of the player and the search is right of it.
+        val left = if (Nav.tab == Tab.Search) Tab.Home else Nav.tab
+        // One side of the marker hurries ahead and the other one follows.
+        val fast by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.75f, 620f), label = "fast")
+        val slow by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.8f, 230f), label = "slow")
+        Layout({
+            Box(Modifier.padding(5.dp).clip(CircleShape).background(Ink.fill))
+            Tab.entries.forEach { TabItem(it) { tuck } }
+            if (track != null) Box(lift.onGloballyPositioned { if (it.size.height > 0) Mini.bar = it.boundsInRoot() }) { MiniPlayer(track) { tuck.coerceIn(0f, 1f) } }
+        }, Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(horizontal = 10.dp).padding(bottom = 6.dp).widthIn(max = 620.dp).fillMaxWidth().glass(BarShape)) { all, room ->
+            val wide = room.maxWidth
+            val row = 58.dp.roundToPx()
+            val above = 64.dp.toPx() * there
+            fun px(from: Float, to: Float, by: Float = tuck) = lerp(from, to, by).roundToInt().coerceAtLeast(0)
+            val each = wide / 4f
+            val markWide = px((abs(fast - slow) + 1) * each, row.toFloat())
+            val mark = all[0].measure(Constraints.fixed(markWide, row))
+            val tabs = all.subList(1, 5).map { it.measure(Constraints.fixed(px(each, row.toFloat()), row)) }
+            val small = all.getOrNull(5)?.measure(Constraints.fixed(px(wide.toFloat(), wide - 2f * row), px(64.dp.toPx(), row.toFloat())))
+            layout(wide, px(row + above, row.toFloat())) {
+                val y = px(above, 0f)
+                val end = (wide - row).toFloat()
+                mark.place(px(minOf(fast, slow) * each, if (Nav.tab == Tab.Search) end else 0f), y)
+                tabs.forEachIndexed { i, tab ->
+                    val stays = Tab.entries[i] == left || Tab.entries[i] == Tab.Search
+                    val to = if (Tab.entries[i] == Tab.Search) end else if (Tab.entries[i] == left) 0f else i * each
+                    if (stays || tuck < 0.5f) tab.placeWithLayer(px(i * each, to), y) { alpha = if (stays) 1f else (1f - tuck * 2).coerceIn(0f, 1f) }
+                }
+                small?.placeWithLayer(px(0f, row.toFloat()), 0) { alpha = there.coerceIn(0f, 1f) }
             }
-            Row(Modifier.fillMaxWidth().height(58.dp)) { Tab.entries.forEach { TabItem(it, Modifier.weight(1f)) } }
         }
     }
 }
 
 @Composable
-private fun TabItem(t: Tab, modifier: Modifier) {
+private fun TabItem(t: Tab, tuck: () -> Float) {
     val on = Nav.tab == t
     val color by animateColorAsState(if (on) Ink.text else Ink.dim.copy(alpha = 0.75f), label = "tab")
     val (glyph, name) = when (t) {
@@ -272,20 +403,27 @@ private fun TabItem(t: Tab, modifier: Modifier) {
         Tab.Search -> Glyph.Search to R.string.search
         Tab.Library -> Glyph.Library to R.string.nav_library
     }
+    val touch = rememberTouch()
+    val hop = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
     Column(
-        modifier.height(58.dp).semantics { selected = on }.tap(role = Role.Tab) { Nav.pick(t) },
+        Modifier.semantics { selected = on }.clickable(touch, null, role = Role.Tab) {
+            // Every tap hops, also on the tab that is open.
+            scope.launch {
+                hop.animateTo(1f, tween(110))
+                hop.animateTo(0f, spring(0.34f, 420f))
+            }
+            Nav.pick(t)
+        }.squeeze(touch, 0.8f),
         androidx.compose.foundation.layout.Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {
-        val hop = remember { Animatable(1f) }
-        LaunchedEffect(on) {
-            if (on) {
-                hop.snapTo(0.78f)
-                hop.animateTo(1f, spring(0.4f, 480f))
-            }
-        }
-        Icon(glyph, Modifier.graphicsLayer { scaleX = hop.value; scaleY = hop.value }, size = 21.dp, color = color)
-        T(stringResource(name), Modifier.padding(top = 4.dp), size = 11.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = color)
+        Icon(glyph, Modifier.graphicsLayer {
+            translationY = 9.dp.toPx() * tuck() - 5.dp.toPx() * hop.value
+            scaleX = 1f + 0.16f * hop.value
+            scaleY = scaleX
+        }, size = 21.dp, color = color)
+        T(stringResource(name), Modifier.padding(top = 4.dp).graphicsLayer { alpha = (1f - tuck() * 2).coerceIn(0f, 1f) }, size = 11.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = color)
     }
 }
 

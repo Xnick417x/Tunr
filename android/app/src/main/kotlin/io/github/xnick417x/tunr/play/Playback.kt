@@ -193,13 +193,18 @@ object Playback {
     }
 
     // Puts another version of a song in its place, as far in as it was.
+    // The entry that last took its own song's place, as a song and its video do.
+    var swapped = 0L
+        private set
+
     fun swap(key: Long, t: Track, shift: Long = 0) {
         val i = queue.indexOfFirst { it.key == key }
         val old = queue.getOrNull(i) ?: return
         // A shorter version starts over rather than ending at once.
         val at = (exo.currentPosition + shift).coerceAtLeast(0).takeIf { it < (t.duration ?: Int.MAX_VALUE) * 1000L - 5_000 } ?: 0
         val mine = i == index
-        exo.replaceMediaItem(i, item(old.copy(track = t, key = ++keys)))
+        swapped = ++keys
+        exo.replaceMediaItem(i, item(old.copy(track = t, key = swapped)))
         if (mine) exo.seekTo(i, at)
     }
 

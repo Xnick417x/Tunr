@@ -30,7 +30,7 @@ object Updates {
                 runCatching {
                     Fetch.http.newCall(Request.Builder().url(ASK).header("User-Agent", "Tunr").build()).execute().use { r ->
                         // Nothing is released yet when there's no such page.
-                        if (r.code == 404) "" else if (r.isSuccessful) json.decodeFromString(Release.serializer(), r.body!!.string()).tag.substringAfterLast('v') else null
+                        if (r.code == 404) "" else if (r.isSuccessful) json.decodeFromString(Release.serializer(), r.body.string()).tag.substringAfterLast('v') else null
                     }
                 }.onFailure { Log.w("Tunr", "no answer about updates: ${it.javaClass.simpleName}") }.getOrNull()
             }

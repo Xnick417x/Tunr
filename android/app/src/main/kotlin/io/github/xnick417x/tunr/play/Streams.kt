@@ -203,8 +203,8 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
         }
         val url = if (stream.live) spec.uri.toString() else if (stream.segments.isEmpty()) stream.url!! else stream.segments[spec.uri.lastPathSegment!!.substringBefore('.').toInt()][1].content
         val got = get(url, if (at > 0) "bytes=$at-" else null)
-        if (at > 0 && got.code != 206) got.body!!.source().skip(at)
-        val length = got.body!!.contentLength().let { if (it >= 0 && at > 0 && got.code != 206) it - at else it }
+        if (at > 0 && got.code != 206) got.body.source().skip(at)
+        val length = got.body.contentLength().let { if (it >= 0 && at > 0 && got.code != 206) it - at else it }
         left = when {
             spec.length != C.LENGTH_UNSET.toLong() -> spec.length
             length >= 0 -> length
@@ -238,7 +238,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
             throw Refused(got.code)
         }
         response = got
-        body = got.body!!.byteStream()
+        body = got.body.byteStream()
         return got
     }
 
