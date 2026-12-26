@@ -3,8 +3,8 @@ pub fn build_version() -> String {
     env!("CARGO_PKG_VERSION").to_owned()
 }
 
-pub fn is_nightly(_version: &str) -> bool {
-    false
+pub fn is_nightly(version: &str) -> bool {
+    version.contains("-nightly.")
 }
 
 pub fn release_build() -> bool {
