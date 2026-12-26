@@ -84,4 +84,5 @@
     <string name="not_interested">興味なし</string>
     <string name="not_interested_done">わかりました。このようなおすすめを減らします。</string>
     <string name="undo">元に戻す</string>
+    <string name="show_more">もっと見る</string>
 </resources>

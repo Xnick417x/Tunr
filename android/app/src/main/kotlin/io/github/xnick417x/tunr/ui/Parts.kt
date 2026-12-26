@@ -1,14 +1,9 @@
 package io.github.xnick417x.tunr.ui
 
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.foundation.gestures.snapping.SnapPosition
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -24,6 +19,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,22 +47,28 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -74,17 +79,27 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -104,6 +119,9 @@ import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Unwanted
 import kotlin.math.abs
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Room a page leaves at its top and bottom for the bars floating over it.
 val LocalRoom = compositionLocalOf { PaddingValues() }
@@ -307,8 +325,21 @@ fun Heading(title: String, modifier: Modifier = Modifier, over: String? = null, 
         if (!over.isNullOrEmpty()) T(over.uppercase(), Modifier.padding(bottom = 3.dp), size = 10.5.sp, weight = FontWeight.SemiBold, color = Ink.dim)
         T(title, size = 20.sp, weight = FontWeight(Themes.now.headWeight))
     }
-    if (onShuffle != null) IconButton(Glyph.Shuffle, stringResource(R.string.ui_shuffle), Modifier.padding(end = 6.dp).clip(CircleShape).background(Ink.fillStrong), size = 32.dp, icon = 15.dp, onTap = onShuffle)
-    if (action != null) Pill(action, small = true, onTap = onAction)
+    if (onShuffle != null) IconButton(Glyph.Shuffle, stringResource(R.string.ui_shuffle), Modifier.offset(y = 3.dp), size = 30.dp, icon = 16.dp, color = Ink.soft, onTap = onShuffle)
+    if (action != null) Box(Modifier.offset(y = 3.dp)) { Plain(action, 13.sp, onTap = onAction) }
+}
+
+// A button without a background: words, with an icon before them on the big ones of a page.
+@Composable
+fun Plain(label: String, size: TextUnit = 15.sp, glyph: String? = null, tall: Boolean = false, color: Color = Ink.soft, onTap: () -> Unit) {
+    val touch = rememberTouch()
+    Row(
+        Modifier.squeeze(touch).height(if (tall) 42.dp else 30.dp).clip(RoundedCornerShape(10.dp)).tap(touch = touch, onTap = onTap).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (glyph == Glyph.Play) PlayShape(false, Modifier.padding(end = 8.dp).size(13.dp), color) else if (glyph != null) Icon(glyph, Modifier.padding(end = 8.dp), 18.dp, color)
+        T(label, size = size, weight = if (tall) FontWeight.SemiBold else FontWeight.Medium, color = color)
+    }
 }
 
 @Composable
@@ -455,8 +486,8 @@ fun List<Track>.shown() = filter { (!Prefs.hideExplicit || !it.explicit) }
 @Composable
 fun ShelfView(s: Shelf) = Column {
     val songs = s.kind.songs
-    val tracks = songs?.tracks?.shown().orEmpty().filterNot { Unwanted.hides(Unwanted.key(it)) }
-    val cards = s.kind.cards.orEmpty().filterNot { Unwanted.hides(Unwanted.key(it)) }
+    val tracks = songs?.tracks?.shown().orEmpty().plus(Further.songs(s)).filterNot { Unwanted.hides(Unwanted.key(it)) }
+    val cards = (s.kind.cards.orEmpty() + Further.cards(s)).filterNot { Unwanted.hides(Unwanted.key(it)) }
     val more: (() -> Unit)? = when {
         s.again || s.more?.id == "FEmusic_listen_again" -> ({ Nav.open(Page.ListenAgain) })
         s.more?.id == "FEmusic_new_releases_albums" -> ({ Nav.open(Page.NewReleases) })
@@ -465,12 +496,14 @@ fun ShelfView(s: Shelf) = Column {
     }
     if (tracks.isNotEmpty()) {
         Heading(s.title, over = s.strapline, action = stringResource(R.string.ui_play_all)) { Playback.play(tracks, from = s.title) }
-        SongColumns(tracks, songs?.rows ?: 4, s.title)
+        SongColumns(tracks, songs?.rows ?: 4, s.title, more = { Further.addSongs(s, tracks) })
     } else if (cards.isNotEmpty()) {
         val again = if (s.again) cards.mapNotNull { (it.target as? Target.Song)?.track }.shown() else emptyList()
         val shuffle = { Playback.play(again, from = s.title, shuffle = true) }
         Heading(s.title, over = s.strapline, action = more?.let { stringResource(R.string.player_more) }, onShuffle = shuffle.takeIf { again.isNotEmpty() }) { more?.invoke() }
-        CardRow(cards)
+        // Rows with a longer list of their own open it. The others get related ones.
+        val whole = more?.takeIf { s.more?.id == "FEmusic_new_releases_albums" || s.again || s.more?.id == "FEmusic_listen_again" }
+        CardRow(cards, if (whole != null) ({ whole(); true }) else if (cards.any(Further::can)) ({ Further.addCards(s, cards) }) else null)
     }
 }
 
@@ -498,18 +531,89 @@ private fun narrow(): Dp? {
     return with(LocalDensity.current) { room.width.toDp() }.takeIf { room.height > room.width && it < 460.dp }
 }
 
+// An arrow cut from clear glass: only its thin edge catches the light.
 @Composable
-fun CardRow(cards: List<Card>) {
+private fun GlassArrow(modifier: Modifier) {
+    val edge = Brush.verticalGradient(listOf(Ink.text.copy(alpha = 0.78f), Ink.text.copy(alpha = 0.34f)))
+    val back = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Spacer(modifier.graphicsLayer { if (back) scaleX = -1f }.drawWithCache {
+        val thick = 2.5.dp.toPx()
+        val (x, y, mid) = Triple(size.width - thick / 2, size.height - thick / 2, size.height / 2)
+        val pen = android.graphics.Paint().apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = thick
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+        fun cut(at: List<Offset>) = android.graphics.Path().also { out ->
+            pen.getFillPath(android.graphics.Path().apply { at.forEachIndexed { n, o -> if (n == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }, out)
+        }.asComposePath()
+        val reach = x - (mid - thick / 2)
+        val whole = Path.combine(PathOperation.Union, cut(listOf(Offset(thick / 2, mid), Offset(x, mid))), cut(listOf(Offset(reach, thick / 2), Offset(x, mid), Offset(reach, y))))
+        val rim = Stroke(0.5.dp.toPx())
+        onDrawBehind { drawPath(whole, edge, style = rim) }
+    })
+}
+
+private enum class End { Arrow, More, Busy, None }
+
+// Under a row: an arrow while it goes on past the edge, and at its end a button that brings more.
+@Composable
+private fun Onward(row: ScrollableState, more: (suspend () -> Boolean)?, step: () -> Float) {
+    val scope = rememberCoroutineScope()
+    val touch = rememberTouch()
+    val label = stringResource(R.string.ui_next)
+    var busy by remember { mutableStateOf(false) }
+    var dry by remember(more == null) { mutableStateOf(more == null) }
+    val any by remember(row) { derivedStateOf { row.canScrollForward || row.canScrollBackward } }
+    if (!any && dry) return
+    val now = if (busy) End.Busy else if (row.canScrollForward) End.Arrow else if (!dry) End.More else End.None
+    suspend fun on() = row.animateScrollBy(step(), tween(420, easing = FastOutSlowInEasing))
+    // It reaches into the room above the next title, so the page grows by only a part of it.
+    Box(Modifier.fillMaxWidth().height(18.dp).padding(end = 8.dp).wrapContentHeight(Alignment.Top, unbounded = true), Alignment.TopEnd) {
+        AnimatedContent(now, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, contentAlignment = Alignment.TopEnd, label = "onward") { end ->
+            when (end) {
+                End.Arrow -> Box(
+                    Modifier.squeeze(touch).size(48.dp, 30.dp).clip(RoundedCornerShape(10.dp)).semantics { contentDescription = "$label ›" }.tap(touch = touch) { scope.launch { on() } }.padding(end = 8.dp),
+                    Alignment.CenterEnd,
+                ) { GlassArrow(Modifier.size(19.dp, 8.5.dp)) }
+                End.More -> Plain(stringResource(R.string.show_more), 11.5.sp) {
+                    if (more != null && !busy) act {
+                        busy = true
+                        val found = try {
+                            more()
+                        } finally {
+                            busy = false
+                        }
+                        // The new ones are laid out first, then the row moves on to them.
+                        if (found) scope.launch { if (withTimeoutOrNull(1500) { snapshotFlow { row.canScrollForward }.first { it } } != null) on() }
+                        else if (row.canScrollBackward) dry = true
+                    }
+                }
+                End.Busy -> Box(Modifier.size(48.dp, 30.dp), Alignment.Center) { Spinner(Modifier.size(18.dp), Ink.dim) }
+                End.None -> Spacer(Modifier.size(48.dp, 30.dp))
+            }
+        }
+    }
+}
+
+// As many whole steps as fit, from where the row rests, so it stops on an edge again.
+private fun ahead(wide: Int, step: Int, off: Int) = if (step <= 0) wide.toFloat() else ((wide + step / 8) / step).coerceAtLeast(1) * step.toFloat() - off
+
+@Composable
+fun CardRow(cards: List<Card>, more: (suspend () -> Boolean)? = null) {
     val two = narrow()?.let { (it - 40.dp) / 2 }
     val state = rememberLazyListState()
     LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start)) {
         itemsIndexed(cards) { _, c -> CardItem(c, two ?: if (c.round) 120.dp else 144.dp) }
     }
+    val gap = with(LocalDensity.current) { 12.dp.roundToPx() }
+    Onward(state, more) { state.layoutInfo.let { l -> ahead(l.viewportSize.width, (l.visibleItemsInfo.firstOrNull()?.size ?: 0) + gap, state.firstVisibleItemScrollOffset) } }
 }
 
 // Songs four to a column, a column at a time.
 @Composable
-fun SongColumns(tracks: List<Track>, rows: Int = 4, from: String = "", radio: Boolean = true) {
+fun SongColumns(tracks: List<Track>, rows: Int = 4, from: String = "", radio: Boolean = true, more: (suspend () -> Boolean)? = null) {
     val n = minOf(rows.coerceIn(1, 4), tracks.size)
     val state = rememberLazyGridState()
     val wide = narrow()?.let { it - 16.dp } ?: 332.dp
@@ -522,6 +626,7 @@ fun SongColumns(tracks: List<Track>, rows: Int = 4, from: String = "", radio: Bo
     ) {
         itemsIndexed(tracks) { i, t -> TrackRow(t, Modifier.width(wide)) { if (radio) Playback.playSong(t) else Playback.play(tracks, i, from) } }
     }
+    Onward(state, more) { state.layoutInfo.let { l -> ahead(l.viewportSize.width, l.visibleItemsInfo.firstOrNull()?.size?.width ?: 0, state.firstVisibleItemScrollOffset) } }
 }
 
 // The title and back button at the top of an inner page.

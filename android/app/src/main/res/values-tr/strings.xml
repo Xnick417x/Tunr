@@ -84,4 +84,5 @@
     <string name="not_interested">İlgilenmiyorum</string>
     <string name="not_interested_done">Anlaşıldı. Bunun gibi içerikleri daha az göreceksin.</string>
     <string name="undo">Geri al</string>
+    <string name="show_more">Daha fazla göster</string>
 </resources>

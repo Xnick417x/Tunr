@@ -54,6 +54,8 @@ object Ink {
     val bg get() = Themes.now.bgColor
     val text get() = Themes.now.textColor
     val dim get() = Themes.now.dimColor
+    // The light on a glass edge, also for the words beside it.
+    val soft get() = text.copy(alpha = 0.78f)
     val faint get() = Themes.now.faintColor
     val red = Color(0xFFFF3048)
     val menu get() = Themes.now.menuColor
