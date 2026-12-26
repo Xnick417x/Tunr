@@ -479,7 +479,9 @@ object Playback {
                 if (mine != round) return@launch
                 val kept = queue.drop(index + 1).filterNot { it.auto }
                 val have = (queue.take(index + 1) + kept).mapTo(HashSet()) { it.track.id }
-                val rest = kept + entries(found.filter { have.add(it.id) }, nextOrder(), auto = true)
+                // A mix with nothing new leaves the songs to come where they are.
+                val fresh = found.filter { have.add(it.id) }.ifEmpty { return@launch }
+                val rest = kept + entries(fresh, nextOrder(), auto = true)
                 exo.replaceMediaItems(index + 1, exo.mediaItemCount, rest.map(::item))
                 // Without songs of its own it is the song's radio again, which comes first.
                 chips = chips.mapIndexed { i, x -> x.copy(selected = if (mixed.isEmpty()) i == 0 else x.mix == c.mix) }
