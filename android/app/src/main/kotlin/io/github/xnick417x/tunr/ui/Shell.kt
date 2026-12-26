@@ -358,8 +358,8 @@ private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
         val there by animateFloatAsState(if (mini) 1f else 0f, spring(0.78f, 300f), label = "there")
         LaunchedEffect(Dock.tucked) { if (Dock.tucked) Dock.rest() }
         val tuck by animateFloatAsState(if (mini && Dock.tucked) 1f else 0f, spring(0.8f, 280f), label = "tuck")
-        // While tucked in, this tab is left of the player and the search is right of it.
-        val left = if (Nav.tab == Tab.Search) Tab.Home else Nav.tab
+        // Tucked in, only Home and the search stay, with the marker if it is on one of them.
+        val marked by animateFloatAsState(if (Nav.tab == Tab.Home || Nav.tab == Tab.Search) 1f else 0f, label = "marked")
         // One side of the marker hurries ahead and the other one follows.
         val fast by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.75f, 620f), label = "fast")
         val slow by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.8f, 230f), label = "slow")
@@ -381,10 +381,11 @@ private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
             layout(wide, px(row + above, row.toFloat())) {
                 val y = px(above, 0f)
                 val end = (wide - row).toFloat()
-                mark.place(px(minOf(fast, slow) * each, if (Nav.tab == Tab.Search) end else 0f), y)
+                val markTo = if (Nav.tab == Tab.Search) end else if (Nav.tab == Tab.Home) 0f else minOf(fast, slow) * each
+                mark.placeWithLayer(px(minOf(fast, slow) * each, markTo), y) { alpha = 1f - (1f - marked) * (tuck * 2).coerceIn(0f, 1f) }
                 tabs.forEachIndexed { i, tab ->
-                    val stays = Tab.entries[i] == left || Tab.entries[i] == Tab.Search
-                    val to = if (Tab.entries[i] == Tab.Search) end else if (Tab.entries[i] == left) 0f else i * each
+                    val stays = Tab.entries[i] == Tab.Home || Tab.entries[i] == Tab.Search
+                    val to = if (Tab.entries[i] == Tab.Search) end else i * each
                     if (stays || tuck < 0.5f) tab.placeWithLayer(px(i * each, to), y) { alpha = if (stays) 1f else (1f - tuck * 2).coerceIn(0f, 1f) }
                 }
                 small?.placeWithLayer(px(0f, row.toFloat()), 0) { alpha = there.coerceIn(0f, 1f) }
