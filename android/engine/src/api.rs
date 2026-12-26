@@ -159,7 +159,7 @@ impl Engine {
                     Some(token) => ytm::home_more(api, token, auth, videos).await?,
                     None => ytm::home(api, opt(a, "params"), auth, videos).await?,
                 };
-                json!({ "chips": p.chips, "shelves": p.shelves, "continuation": p.continuation })
+                json!({ "chips": p.chips, "shelves": p.shelves, "continuation": p.continuation, "unwanted": ytm::unwanted_keys() })
             }
             "listen_again" => {
                 let p = match opt(a, "continuation") {
@@ -330,6 +330,10 @@ impl Engine {
             "saved_artists" => json!(ytm::subscribed_artists(api).await?),
             "saved_podcasts" => json!(ytm::saved_podcasts(api).await?),
             "history" => json!(ytm::history(api).await?),
+            "unwanted" => {
+                ytm::set_unwanted(api, need(a, "key")?, on(a, "undo")).await?;
+                Value::Null
+            }
             "uploads" => json!(ytm::uploads(api).await?),
             "rating" => json!(match ytm::song_rating(api, need(a, "id")?).await? {
                 Some(SongRating::Like) => "like",

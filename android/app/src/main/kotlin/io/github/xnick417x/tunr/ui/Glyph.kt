@@ -9,6 +9,7 @@ object Glyph {
     const val Check = "\ue06c"
     const val ChevronDown = "\ue06d"
     const val ChevronLeft = "\ue06e"
+    const val Ban = "\ue051"
     const val ChevronRight = "\ue06f"
     const val ChevronUp = "\ue070"
     const val CircleAlert = "\ue077"

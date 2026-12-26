@@ -81,4 +81,7 @@
     <string name="keep_script">Idiomas sem romanização</string>
     <string name="keep_script_desc">As letras nos idiomas que você escolher ficam apenas na escrita original.</string>
     <string name="player_tools">Ferramentas do player</string>
+    <string name="not_interested">Não tenho interesse</string>
+    <string name="not_interested_done">Entendi. Você verá menos conteúdo como este.</string>
+    <string name="undo">Desfazer</string>
 </resources>

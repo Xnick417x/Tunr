@@ -329,6 +329,10 @@ object Playback {
         if (i >= 0) exo.removeMediaItem(i)
     }
 
+    fun putBack(e: Entry, at: Int) {
+        if (queue.none { it.key == e.key }) exo.addMediaItem(at.coerceIn(0, exo.mediaItemCount), item(e))
+    }
+
     fun move(key: Long, to: Int) {
         val i = queue.indexOfFirst { it.key == key }
         if (i >= 0 && i != to) exo.moveMediaItem(i, to.coerceIn(0, queue.lastIndex))

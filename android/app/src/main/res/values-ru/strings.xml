@@ -81,4 +81,7 @@
     <string name="keep_script">Языки без романизации</string>
     <string name="keep_script_desc">Тексты на выбранных языках остаются только в своей письменности.</string>
     <string name="player_tools">Инструменты плеера</string>
+    <string name="not_interested">Не интересует</string>
+    <string name="not_interested_done">Понятно. Такого будет меньше.</string>
+    <string name="undo">Отменить</string>
 </resources>

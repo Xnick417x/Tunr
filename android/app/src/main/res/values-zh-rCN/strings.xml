@@ -81,4 +81,7 @@
     <string name="keep_script">不显示罗马音的语言</string>
     <string name="keep_script_desc">所选语言的歌词仅以原文字显示。</string>
     <string name="player_tools">播放器工具</string>
+    <string name="not_interested">不感兴趣</string>
+    <string name="not_interested_done">知道了。以后会减少此类推荐。</string>
+    <string name="undo">撤消</string>
 </resources>

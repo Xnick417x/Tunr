@@ -91,6 +91,7 @@ import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
+import io.github.xnick417x.tunr.play.Unwanted
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -176,7 +177,7 @@ fun share(context: android.content.Context, url: String) {
 }
 
 @Composable
-fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, load: Load<Collection>? = null, queueKey: Long? = null, forget: (() -> Unit)? = null) = Sheet {
+fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, load: Load<Collection>? = null, queueKey: Long? = null, playing: Boolean = false, forget: (() -> Unit)? = null) = Sheet {
     val context = LocalContext.current
     LaunchedEffect(t.id) { Likes.look(t) }
     fun pick(run: () -> Unit) {
@@ -215,6 +216,8 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, t.url) } }
     MenuRow(Glyph.Info, stringResource(R.string.ui_song_info)) { Sheets.show { SongInfo(t) } }
     if (forget != null) MenuRow(Glyph.Trash2, stringResource(R.string.remove_from_history)) { pick(forget) }
+    val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
+    if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
 }
 
 @Composable
@@ -297,6 +300,7 @@ fun CardMenu(c: Card) = Sheet {
         MenuRow(Glyph.Download, stringResource(R.string.settings_download)) { pick { act { Downloads.add(songsOf(c)) } } }
     }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, linkOf(c.target)) } }
+    if (Unwanted.can(Unwanted.key(c))) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.card(c) } }
 }
 
 @Composable

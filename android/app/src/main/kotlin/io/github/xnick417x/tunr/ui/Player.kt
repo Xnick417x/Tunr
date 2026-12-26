@@ -652,7 +652,7 @@ private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 12
         if (e != null && !t.episode && !Playback.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
         if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 2.dp), size = 11.5.sp, color = Ink.dim)
     }
-    Box(back) { IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options), size = 40.dp) { Sheets.show { TrackMenu(t) } } }
+    Box(back) { IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options), size = 40.dp) { Sheets.show { TrackMenu(t, playing = true) } } }
 }
 
 @Composable

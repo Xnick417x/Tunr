@@ -105,7 +105,7 @@ data class Shelf(val title: String, val strapline: String? = null, val more: Bro
 data class Chip(val title: String, val params: String? = null, val selected: Boolean = false)
 
 @Serializable
-data class HomePage(val chips: List<Chip> = emptyList(), val shelves: List<Shelf> = emptyList(), val continuation: String? = null)
+data class HomePage(val chips: List<Chip> = emptyList(), val shelves: List<Shelf> = emptyList(), val continuation: String? = null, val unwanted: List<String> = emptyList())
 
 @Serializable
 data class Mood(val title: String, val params: String, val color: Long? = null)

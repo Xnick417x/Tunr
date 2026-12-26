@@ -81,4 +81,7 @@
     <string name="keep_script">ภาษาที่ไม่ถอดเป็นอักษรโรมัน</string>
     <string name="keep_script_desc">เนื้อเพลงในภาษาที่คุณเลือกจะแสดงเฉพาะอักษรเดิม</string>
     <string name="player_tools">เครื่องมือของเครื่องเล่น</string>
+    <string name="not_interested">ไม่สนใจ</string>
+    <string name="not_interested_done">รับทราบ คุณจะเห็นเนื้อหาแบบนี้น้อยลง</string>
+    <string name="undo">เลิกทำ</string>
 </resources>
