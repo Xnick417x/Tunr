@@ -3,7 +3,6 @@
 Tunr has no accounts of its own, no ads and no analytics, and sends nothing about crashes by itself. It has no server. It only talks to the services below, for the features that need them. Each of them sees your IP address, as any website does.
 
 - **YouTube Music and Google** (`music.youtube.com`, `youtube.com`, `youtubei.googleapis.com`, `googlevideo.com`, `googleusercontent.com`, `accounts.google.com`): browsing, playback, covers, likes, playlists and sign-in. When you're signed in, the songs you play count toward your YouTube Music history. **Settings › Keep YouTube Music history** turns that off.
-- **Lyrics cache** (`lyrics.aerimusic.app`, run by Aeri's developer): receives the song's YouTube ID, title, artist, album and length, and passes the request on to Better Lyrics when it doesn't have the lyrics. Aeri says it keeps lyrics per song, not per person, and logs no IP addresses and no song names.
 - **Better Lyrics and Unison** (`lyrics.api.dacubeking.com`, `unison.betterlyrics.org`): receive the same details to find synced lyrics, and lines of the lyrics for translation or romanization.
 - **LRCLIB** (`lrclib.net`): receives the song's title, artist, album and length.
 - **Google Translate** (`translate.googleapis.com`, `clients5.google.com`): receives lyric lines that Better Lyrics couldn't translate or romanize.

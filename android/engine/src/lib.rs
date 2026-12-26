@@ -26,6 +26,8 @@ mod hls;
 mod innertube;
 #[path = "../../../src/jsc.rs"]
 mod jsc;
+#[path = "shim/lastfm.rs"]
+mod lastfm;
 #[path = "../../../src/link.rs"]
 mod link;
 #[path = "../../../src/locale.rs"]
@@ -46,6 +48,8 @@ mod themes_site;
 mod turnstile;
 #[path = "../../../src/tv.rs"]
 mod tv;
+#[path = "shim/update.rs"]
+mod update;
 #[path = "../../../src/vault.rs"]
 mod plain_vault;
 #[path = "shim/vault.rs"]
