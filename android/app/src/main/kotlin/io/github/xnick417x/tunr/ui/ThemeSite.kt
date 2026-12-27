@@ -70,9 +70,11 @@ object ThemeSite {
     fun init(files: File) {
         dir = File(files, "themes").apply { mkdirs() }
         // A theme already in use stays, though it was never downloaded.
-        Themes.made.find { it.id == Prefs.theme && it.version > 0 }?.takeIf { !file(it.id).exists() }?.let { keep(Kept(it.id, it.name, it.by, it.about, it.version)) }
+        val used = Themes.made.find { it.id == Prefs.theme && it.version > 0 }
+        if (used != null && !file(used.id).exists()) runCatching { keep(Kept(used.id, used.name, used.by, used.about, used.version)) }.onFailure { Log.w("Tunr", "theme ${used.id} wasn't kept", it) }
         val kept = dir.listFiles().orEmpty().filter { it.extension == "json" }.sortedBy { it.lastModified() }
         here.addAll(kept.mapNotNull { f -> runCatching { look(json.decodeFromString<Kept>(f.readText())) }.onFailure { Log.w("Tunr", "theme ${f.name} can't be read", it) }.getOrNull() })
+        if (used != null && !has(used)) here += used
     }
 
     private fun file(id: String) = File(dir, "$id.json")
