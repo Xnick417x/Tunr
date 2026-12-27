@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music не прийняв зміну. Спробуйте ще раз.</string>
     <string name="went_wrong">Щось пішло не так. Спробуйте ще раз.</string>
     <string name="upload_date">Дата завантаження</string>
+    <string name="lyrics_options_desc">Текст, синхронізація, джерела та переклади</string>
+    <string name="lyrics_sources_desc">Tunr показує найкраще синхронізований текст, який знаходить. Перетягніть джерело вгору, щоб надати йому перевагу, або вимкніть його.</string>
+    <string name="lyrics_align">Вирівнювання</string>
+    <string name="align_left">Ліворуч</string>
+    <string name="align_right">Праворуч</string>
+    <string name="line_spacing">Відстань між рядками</string>
+    <string name="spacing_tight">Вузька</string>
+    <string name="spacing_wide">Широка</string>
+    <string name="movement">Рух</string>
+    <string name="move_glide">Ковзання</string>
+    <string name="move_spring">Пружина</string>
+    <string name="move_fade">Згасання</string>
+    <string name="movement_speed">Швидкість руху</string>
+    <string name="speed_slow">Повільно</string>
+    <string name="speed_fast">Швидко</string>
+    <string name="translate_all">Перекладати всі тексти</string>
+    <string name="translate_all_desc">Тексти без перекладу надсилаються до Better Lyrics або Google, щоб його отримати.</string>
+    <string name="phone_language">Мова телефона</string>
+    <string name="share_lyrics">Поділитися текстом</string>
+    <string name="pick_lines">Виберіть до %1$s рядків</string>
+    <string name="share_picture">Поділитися зображенням</string>
 </resources>

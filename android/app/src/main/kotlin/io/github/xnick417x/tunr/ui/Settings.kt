@@ -169,14 +169,7 @@ fun SettingsScreen() {
             }
         }
         section(R.string.settings_lyrics_and_now_playing) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                T(stringResource(R.string.lyrics_size), size = 15.sp, weight = FontWeight.Medium)
-                Slider(Prefs.lyricSize, 0.7f..1.5f, stringResource(R.string.lyrics_size), step = 0.05f) { Prefs.lyricSize = it }
-            }
-            Toggle(stringResource(R.string.show_translation), null, Prefs.translate) { Prefs.translate = it }
-            Toggle(stringResource(R.string.show_romanization), null, Prefs.romanize) { Prefs.romanize = it }
-            if (Prefs.romanize) Action(Glyph.Languages, stringResource(R.string.keep_script), Prefs.scripts.map(::languageName).sorted().joinToString(", ").ifEmpty { stringResource(R.string.keep_script_desc) }) { Sheets.show { ScriptsSheet() } }
-            Toggle(stringResource(R.string.keep_screen_on), null, Prefs.keepScreenOn) { Prefs.keepScreenOn = it }
+            Action(Glyph.MicVocal, stringResource(R.string.settings_lyrics), stringResource(R.string.lyrics_options_desc)) { Nav.open(Page.Lyrics) }
         }
         section(R.string.settings_storage) {
             Toggle(stringResource(R.string.download_mobile), null, Prefs.downloadMobile) {
@@ -232,7 +225,7 @@ fun CrashSheet() = Sheet(stringResource(R.string.report_problem)) {
     T(text, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), size = 11.sp, color = Ink.dim, lines = 200, height = 15.sp)
 }
 
-private fun LazyListScope.section(title: Int, content: @Composable () -> Unit) = item {
+fun LazyListScope.section(title: Int, content: @Composable () -> Unit) = item {
     Column(Modifier.padding(horizontal = 12.dp).padding(top = 18.dp)) {
         T(stringResource(title), Modifier.padding(start = 6.dp, bottom = 8.dp), size = 13.sp, weight = FontWeight.SemiBold, color = Ink.dim)
         Column(Modifier.fillMaxWidth().clip(PanelShape).background(Ink.fill)) { content() }
@@ -240,7 +233,7 @@ private fun LazyListScope.section(title: Int, content: @Composable () -> Unit) =
 }
 
 @Composable
-private fun Switch(on: Boolean) {
+fun Switch(on: Boolean) {
     val at by animateFloatAsState(if (on) 1f else 0f, spring(0.72f, 520f), label = "switch")
     val (accent, bg) = LocalAccent.current to Ink.bg
     Canvas(Modifier.size(44.dp, 26.dp)) {
@@ -253,7 +246,7 @@ private fun Switch(on: Boolean) {
 }
 
 @Composable
-private fun Toggle(title: String, about: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+fun Toggle(title: String, about: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 54.dp).toggleable(on, null, Press, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 11.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -265,7 +258,7 @@ private fun Toggle(title: String, about: String?, on: Boolean, onChange: (Boolea
 }
 
 @Composable
-private fun Action(glyph: String?, title: String, about: String? = null, onTap: () -> Unit) = Row(
+fun Action(glyph: String?, title: String, about: String? = null, onTap: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 54.dp).tap(onTap = onTap).padding(horizontal = 16.dp, vertical = 11.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -279,7 +272,7 @@ private fun Action(glyph: String?, title: String, about: String? = null, onTap: 
 }
 
 @Composable
-private fun Choice(title: String, names: List<String>, now: Int, about: String? = null, onPick: (Int) -> Unit) = Column(Modifier.padding(vertical = 11.dp)) {
+fun Choice(title: String, names: List<String>, now: Int, about: String? = null, onPick: (Int) -> Unit) = Column(Modifier.padding(vertical = 11.dp)) {
     T(title, Modifier.padding(horizontal = 16.dp), size = 15.sp, weight = FontWeight.Medium)
     if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 3, height = 16.5.sp)
     Chips(names.mapIndexed { i, n -> n to (i == now) }, Modifier.padding(top = 9.dp), onPick)
@@ -287,16 +280,20 @@ private fun Choice(title: String, names: List<String>, now: Int, about: String? 
 
 private val SCRIPTS = "ar be bg bn el fa gu he hi hy ja ka kk km kn ko ky lo mk ml mn mr my ne pa ru sr ta te th uk ur yue zh".split(' ')
 
-private fun languageName(code: String) = java.util.Locale.forLanguageTag(code).run { getDisplayLanguage(java.util.Locale.getDefault()).replaceFirstChar { it.titlecase() } }
+fun languageName(code: String) = java.util.Locale.forLanguageTag(code).run { (if (country.isEmpty()) getDisplayLanguage(java.util.Locale.getDefault()) else getDisplayName(java.util.Locale.getDefault())).replaceFirstChar { it.titlecase() } }
 
 @Composable
-private fun ScriptsSheet() = Sheet(stringResource(R.string.keep_script), scroll = false) {
-    val names = remember { SCRIPTS.map { it to languageName(it) }.sortedBy { it.second } }
-    val on = Prefs.scripts
+fun ScriptsSheet() = Languages(stringResource(R.string.keep_script), SCRIPTS, Prefs.scripts) { code -> Prefs.keepScript = Prefs.scripts.flip(code) }
+
+fun Set<String>.flip(one: String) = (if (one in this) this - one else this + one).joinToString(",")
+
+// "first" is what stands above the languages, for none of them.
+@Composable
+fun Languages(title: String, codes: List<String>, on: Set<String>, first: String? = null, onPick: (String) -> Unit) = Sheet(title, scroll = false) {
+    val names = remember { codes.map { it to languageName(it) }.sortedBy { it.second } }
     LazyColumn(Modifier.heightIn(max = sheetRoom())) {
-        items(names) { (code, name) ->
-            MenuRow(if (code in on) Glyph.Check else null, name) { Prefs.keepScript = (if (code in on) on - code else on + code).joinToString(",") }
-        }
+        if (first != null) item { MenuRow(if (on.isEmpty()) Glyph.Check else null, first) { onPick("") } }
+        items(names) { (code, name) -> MenuRow(if (code in on) Glyph.Check else null, name) { onPick(code) } }
     }
 }
 

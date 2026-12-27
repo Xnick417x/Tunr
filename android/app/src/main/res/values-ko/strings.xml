@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music에서 변경사항을 적용하지 않았습니다. 다시 시도하세요.</string>
     <string name="went_wrong">문제가 발생했습니다. 다시 시도하세요.</string>
     <string name="upload_date">업로드 날짜</string>
+    <string name="lyrics_options_desc">글자, 타이밍, 출처, 번역</string>
+    <string name="lyrics_sources_desc">Tunr은 찾은 가사 중 타이밍이 가장 잘 맞는 것을 보여줍니다. 출처를 위로 끌어 우선하거나 끌 수 있습니다.</string>
+    <string name="lyrics_align">정렬</string>
+    <string name="align_left">왼쪽</string>
+    <string name="align_right">오른쪽</string>
+    <string name="line_spacing">줄 간격</string>
+    <string name="spacing_tight">좁게</string>
+    <string name="spacing_wide">넓게</string>
+    <string name="movement">움직임</string>
+    <string name="move_glide">미끄러짐</string>
+    <string name="move_spring">스프링</string>
+    <string name="move_fade">페이드</string>
+    <string name="movement_speed">움직임 속도</string>
+    <string name="speed_slow">느리게</string>
+    <string name="speed_fast">빠르게</string>
+    <string name="translate_all">모든 가사 번역</string>
+    <string name="translate_all_desc">번역이 없는 가사는 번역을 위해 Better Lyrics 또는 Google로 전송됩니다.</string>
+    <string name="phone_language">휴대전화 언어</string>
+    <string name="share_lyrics">가사 공유</string>
+    <string name="pick_lines">최대 %1$s줄 선택</string>
+    <string name="share_picture">사진으로 공유</string>
 </resources>

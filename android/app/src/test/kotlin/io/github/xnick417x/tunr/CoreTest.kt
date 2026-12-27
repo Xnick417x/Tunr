@@ -41,6 +41,12 @@ import io.github.xnick417x.tunr.play.SoundProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.min
+import io.github.xnick417x.tunr.data.LYRIC_SOURCES
+import io.github.xnick417x.tunr.data.preferred
+import io.github.xnick417x.tunr.data.romanized
+import io.github.xnick417x.tunr.data.translateInto
+import io.github.xnick417x.tunr.data.without
+import io.github.xnick417x.tunr.ui.decoded
 import org.junit.Assert.assertEquals
 import io.github.xnick417x.tunr.data.sung
 import org.junit.Assert.assertNotSame
@@ -324,6 +330,51 @@ class CoreTest {
         assertEquals(1, listOf(of("A", another, sync = "Word"), of("B", russian), of("C", russian)).best())
         // Another script says nothing about the words.
         assertEquals(0, listOf(of("A", listOf("君が好きだと叫びたい", "明日を変えてみよう", "凍りついてく時間を"), sync = "Word"), of("YouTube Music", song)).best())
+    }
+
+    @Test
+    fun `the listener's own order of lyrics sources is kept`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
+        fun of(by: String, sync: String) = Lyrics(by, sync, lines = song.mapIndexed { i, w -> LyricLine(10_000 + i * 5_000, 4_000, w) })
+        val found = listOf(of("Better Lyrics", "Word"), of("QQ Music (Portato)", "Word"), of("LRCLib", "Line"), of("Timed from the original", "Line"), of("YouTube Music", "None"))
+        // Untouched, it's what Tunr picks by itself.
+        assertEquals(found.best(), found.preferred(LYRIC_SOURCES))
+        fun first(vararg by: String) = found.preferred(by.toList() + (LYRIC_SOURCES - by.toSet()))
+        assertEquals(1, first("QQ Music"))
+        assertEquals(2, first("LRCLib"))
+        // One without any times only when nobody has them.
+        assertEquals(0, first("YouTube Music"))
+        assertEquals(0, listOf(of("YouTube Music", "None")).preferred(listOf("LRCLib")))
+        assertEquals(0, emptyList<Lyrics>().preferred(listOf("LRCLib")))
+        assertEquals(listOf("Better Lyrics", "QQ Music (Portato)", "YouTube Music"), found.without(setOf("LRCLib")).map { it.provider })
+        assertEquals(found, found.without(emptySet()))
+    }
+
+    @Test
+    fun `lyrics are translated into the right language or not at all`() {
+        assertEquals("en", translateInto("es", "en", "", emptySet()))
+        assertEquals("en", translateInto(null, "en", "", emptySet()))
+        assertEquals(null, translateInto("en-US", "en", "", emptySet()))
+        assertEquals("de", translateInto("en", "en", "de", emptySet()))
+        assertEquals(null, translateInto("en", "en", "en", emptySet()))
+        assertEquals(null, translateInto("es-MX", "en", "de", setOf("es")))
+    }
+
+    @Test
+    fun `a romanized line is lit over the time it's sung`() {
+        val line = LyricLine(1_000, 6_000, "君が好き", listOf(LyricPart(2_000, 500, "君が"), LyricPart(2_500, 1_500, "好き"), LyricPart(4_500, 900, "ooh", bg = true)))
+        val r = line.romanized("Kimi ga suki")
+        assertEquals("Kimi ga suki", r.parts.joinToString("") { it.text })
+        assertTrue(r.parts.first().start == 2_000 && r.parts.last().let { it.start + it.dur } in 2_800..4_000)
+        assertTrue(line.copy(parts = emptyList()).romanized("Kimi").parts.isEmpty())
+    }
+
+    @Test
+    fun `a lyrics file is read as the text it is`() {
+        assertEquals("héllo", decoded("héllo".toByteArray()))
+        assertEquals("héllo", decoded("héllo".toByteArray(Charsets.UTF_16)))
+        assertEquals(null, decoded(byteArrayOf(0x50, 0x4B, 3, 4, 0, 0)))
+        assertEquals(null, decoded(byteArrayOf(0x68, 0xE9.toByte(), 0x6C)))
     }
 
     @Test

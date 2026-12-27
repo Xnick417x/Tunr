@@ -95,4 +95,25 @@
     <string name="not_changed">YouTube Music didn\'t take the change. Try again.</string>
     <string name="went_wrong">Something went wrong. Try again.</string>
     <string name="upload_date">Upload date</string>
+    <string name="lyrics_options_desc">Text, timing, sources and translations</string>
+    <string name="lyrics_sources_desc">Tunr shows the best timed lyrics it finds. Drag a source up to prefer it, or switch it off.</string>
+    <string name="lyrics_align">Alignment</string>
+    <string name="align_left">Left</string>
+    <string name="align_right">Right</string>
+    <string name="line_spacing">Line spacing</string>
+    <string name="spacing_tight">Tight</string>
+    <string name="spacing_wide">Wide</string>
+    <string name="movement">Movement</string>
+    <string name="move_glide">Glide</string>
+    <string name="move_spring">Spring</string>
+    <string name="move_fade">Fade</string>
+    <string name="movement_speed">Movement speed</string>
+    <string name="speed_slow">Slow</string>
+    <string name="speed_fast">Fast</string>
+    <string name="translate_all">Translate all lyrics</string>
+    <string name="translate_all_desc">Lyrics that come without a translation are sent to Better Lyrics or Google to get one.</string>
+    <string name="phone_language">Phone\'s language</string>
+    <string name="share_lyrics">Share lyrics</string>
+    <string name="pick_lines">Pick up to %1$s lines</string>
+    <string name="share_picture">Share as a picture</string>
 </resources>

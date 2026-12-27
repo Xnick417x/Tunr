@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music nu a acceptat modificarea. Încearcă din nou.</string>
     <string name="went_wrong">Ceva nu a mers bine. Încearcă din nou.</string>
     <string name="upload_date">Data încărcării</string>
+    <string name="lyrics_options_desc">Text, sincronizare, surse și traduceri</string>
+    <string name="lyrics_sources_desc">Tunr afișează cele mai bine sincronizate versuri pe care le găsește. Trage o sursă în sus pentru a o prefera sau dezactiveaz-o.</string>
+    <string name="lyrics_align">Aliniere</string>
+    <string name="align_left">Stânga</string>
+    <string name="align_right">Dreapta</string>
+    <string name="line_spacing">Spațiere între rânduri</string>
+    <string name="spacing_tight">Îngustă</string>
+    <string name="spacing_wide">Largă</string>
+    <string name="movement">Mișcare</string>
+    <string name="move_glide">Alunecare</string>
+    <string name="move_spring">Arc</string>
+    <string name="move_fade">Estompare</string>
+    <string name="movement_speed">Viteza mișcării</string>
+    <string name="speed_slow">Lentă</string>
+    <string name="speed_fast">Rapidă</string>
+    <string name="translate_all">Tradu toate versurile</string>
+    <string name="translate_all_desc">Versurile fără traducere sunt trimise la Better Lyrics sau Google pentru a obține una.</string>
+    <string name="phone_language">Limba telefonului</string>
+    <string name="share_lyrics">Distribuie versurile</string>
+    <string name="pick_lines">Alege până la %1$s rânduri</string>
+    <string name="share_picture">Distribuie ca imagine</string>
 </resources>

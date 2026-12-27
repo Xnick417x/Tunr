@@ -70,6 +70,8 @@ class App : Application(), SingletonImageLoader.Factory {
 
         fun folder(name: String) = app.noBackupFilesDir.resolve(name)
 
+        fun store(name: String): android.content.SharedPreferences = app.getSharedPreferences(name, MODE_PRIVATE)
+
         // Languages YouTube Music has by region; the rest go by their two letters.
         private val REGIONAL = setOf("zh-CN", "zh-TW", "zh-HK", "en-GB", "en-IN", "es-US", "fr-CA", "pt-PT")
     }

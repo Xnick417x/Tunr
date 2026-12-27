@@ -94,4 +94,25 @@
     <string name="not_changed">لم يقبل YouTube Music التغيير. حاول مرة أخرى.</string>
     <string name="went_wrong">حدث خطأ ما. حاول مرة أخرى.</string>
     <string name="upload_date">تاريخ الرفع</string>
+    <string name="lyrics_options_desc">النص والتوقيت والمصادر والترجمات</string>
+    <string name="lyrics_sources_desc">يعرض Tunr أفضل كلمات متزامنة يجدها. اسحب مصدرًا إلى الأعلى لتفضيله، أو أوقفه.</string>
+    <string name="lyrics_align">المحاذاة</string>
+    <string name="align_left">يسار</string>
+    <string name="align_right">يمين</string>
+    <string name="line_spacing">تباعد الأسطر</string>
+    <string name="spacing_tight">ضيق</string>
+    <string name="spacing_wide">واسع</string>
+    <string name="movement">الحركة</string>
+    <string name="move_glide">انزلاق</string>
+    <string name="move_spring">نابض</string>
+    <string name="move_fade">تلاشٍ</string>
+    <string name="movement_speed">سرعة الحركة</string>
+    <string name="speed_slow">بطيئة</string>
+    <string name="speed_fast">سريعة</string>
+    <string name="translate_all">ترجمة كل الكلمات</string>
+    <string name="translate_all_desc">الكلمات التي تأتي بلا ترجمة تُرسل إلى Better Lyrics أو Google لترجمتها.</string>
+    <string name="phone_language">لغة الهاتف</string>
+    <string name="share_lyrics">مشاركة الكلمات</string>
+    <string name="pick_lines">اختر حتى %1$s أسطر</string>
+    <string name="share_picture">مشاركة كصورة</string>
 </resources>

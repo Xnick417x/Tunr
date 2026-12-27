@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music ने बदलाव स्वीकार नहीं किया। फिर से कोशिश करें।</string>
     <string name="went_wrong">कुछ गड़बड़ हो गई। फिर से कोशिश करें।</string>
     <string name="upload_date">अपलोड की तारीख</string>
+    <string name="lyrics_options_desc">टेक्स्ट, समय, स्रोत और अनुवाद</string>
+    <string name="lyrics_sources_desc">Tunr को मिले सबसे अच्छे समय वाले बोल दिखाता है। किसी स्रोत को प्राथमिकता देने के लिए उसे ऊपर खींचें, या उसे बंद करें।</string>
+    <string name="lyrics_align">संरेखण</string>
+    <string name="align_left">बाएँ</string>
+    <string name="align_right">दाएँ</string>
+    <string name="line_spacing">पंक्तियों की दूरी</string>
+    <string name="spacing_tight">कम</string>
+    <string name="spacing_wide">ज़्यादा</string>
+    <string name="movement">गति का ढंग</string>
+    <string name="move_glide">सरकना</string>
+    <string name="move_spring">स्प्रिंग</string>
+    <string name="move_fade">फ़ेड</string>
+    <string name="movement_speed">गति की रफ़्तार</string>
+    <string name="speed_slow">धीमी</string>
+    <string name="speed_fast">तेज़</string>
+    <string name="translate_all">सभी बोलों का अनुवाद करें</string>
+    <string name="translate_all_desc">जिन बोलों के साथ अनुवाद नहीं आता, वे अनुवाद के लिए Better Lyrics या Google को भेजे जाते हैं।</string>
+    <string name="phone_language">फ़ोन की भाषा</string>
+    <string name="share_lyrics">बोल शेयर करें</string>
+    <string name="pick_lines">ज़्यादा से ज़्यादा %1$s पंक्तियाँ चुनें</string>
+    <string name="share_picture">तस्वीर के रूप में शेयर करें</string>
 </resources>

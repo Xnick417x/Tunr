@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music לא קיבל את השינוי. אפשר לנסות שוב.</string>
     <string name="went_wrong">משהו השתבש. אפשר לנסות שוב.</string>
     <string name="upload_date">תאריך העלאה</string>
+    <string name="lyrics_options_desc">טקסט, תזמון, מקורות ותרגומים</string>
+    <string name="lyrics_sources_desc">Tunr מציג את המילים המתוזמנות ביותר שהוא מוצא. גררו מקור למעלה כדי להעדיף אותו, או כבו אותו.</string>
+    <string name="lyrics_align">יישור</string>
+    <string name="align_left">שמאל</string>
+    <string name="align_right">ימין</string>
+    <string name="line_spacing">מרווח בין שורות</string>
+    <string name="spacing_tight">צפוף</string>
+    <string name="spacing_wide">רחב</string>
+    <string name="movement">תנועה</string>
+    <string name="move_glide">החלקה</string>
+    <string name="move_spring">קפיץ</string>
+    <string name="move_fade">עמעום</string>
+    <string name="movement_speed">מהירות התנועה</string>
+    <string name="speed_slow">איטית</string>
+    <string name="speed_fast">מהירה</string>
+    <string name="translate_all">תרגום כל המילים</string>
+    <string name="translate_all_desc">מילים שמגיעות בלי תרגום נשלחות אל Better Lyrics או Google כדי לקבל תרגום.</string>
+    <string name="phone_language">שפת הטלפון</string>
+    <string name="share_lyrics">שיתוף מילים</string>
+    <string name="pick_lines">בחרו עד %1$s שורות</string>
+    <string name="share_picture">שיתוף כתמונה</string>
 </resources>

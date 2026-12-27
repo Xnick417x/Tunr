@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music tidak menerima perubahan ini. Coba lagi.</string>
     <string name="went_wrong">Terjadi masalah. Coba lagi.</string>
     <string name="upload_date">Tanggal upload</string>
+    <string name="lyrics_options_desc">Teks, waktu, sumber, dan terjemahan</string>
+    <string name="lyrics_sources_desc">Tunr menampilkan lirik dengan waktu terbaik yang ditemukannya. Seret sumber ke atas untuk mengutamakannya, atau matikan.</string>
+    <string name="lyrics_align">Perataan</string>
+    <string name="align_left">Kiri</string>
+    <string name="align_right">Kanan</string>
+    <string name="line_spacing">Jarak baris</string>
+    <string name="spacing_tight">Rapat</string>
+    <string name="spacing_wide">Lebar</string>
+    <string name="movement">Gerakan</string>
+    <string name="move_glide">Meluncur</string>
+    <string name="move_spring">Pegas</string>
+    <string name="move_fade">Memudar</string>
+    <string name="movement_speed">Kecepatan gerakan</string>
+    <string name="speed_slow">Lambat</string>
+    <string name="speed_fast">Cepat</string>
+    <string name="translate_all">Terjemahkan semua lirik</string>
+    <string name="translate_all_desc">Lirik tanpa terjemahan dikirim ke Better Lyrics atau Google untuk diterjemahkan.</string>
+    <string name="phone_language">Bahasa ponsel</string>
+    <string name="share_lyrics">Bagikan lirik</string>
+    <string name="pick_lines">Pilih hingga %1$s baris</string>
+    <string name="share_picture">Bagikan sebagai gambar</string>
 </resources>

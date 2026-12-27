@@ -43,6 +43,7 @@ sealed interface Page {
     data object Downloaded : Page
     data object Settings : Page
     data object Equalizer : Page
+    data object Lyrics : Page
     data object Themes : Page
     data object Credits : Page
     data object SignIn : Page

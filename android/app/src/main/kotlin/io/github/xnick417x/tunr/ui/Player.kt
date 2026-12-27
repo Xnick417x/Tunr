@@ -952,7 +952,7 @@ private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> 
     IconButton(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), size = wide, color = if (Prefs.eqOn) accent else Ink.dim) { Sheets.show { EqualizerSheet() } }
     val asleep = Playback.sleepAt > 0 || Playback.sleepAtEnd
     IconButton(Glyph.Timer, stringResource(R.string.player_sleep_timer), size = wide, color = if (asleep) accent else Ink.dim) { Sheets.show { SleepSheet() } }
-    if (now == Panel.Lyrics) IconButton(Glyph.EllipsisVertical, stringResource(R.string.player_lyrics_source), size = wide, color = Ink.dim, enabled = Lyric.sources.isNotEmpty()) { Sheets.show { LyricsMenu() } }
+    if (now == Panel.Lyrics) IconButton(Glyph.EllipsisVertical, stringResource(R.string.player_lyrics_source), size = wide, color = Ink.dim, enabled = !Lyric.loading || Lyric.sources.isNotEmpty()) { Sheets.show { LyricsMenu() } }
 }
 
 @Composable

@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music ไม่ยอมรับการเปลี่ยนแปลง ลองอีกครั้ง</string>
     <string name="went_wrong">เกิดข้อผิดพลาด ลองอีกครั้ง</string>
     <string name="upload_date">วันที่อัปโหลด</string>
+    <string name="lyrics_options_desc">ข้อความ จังหวะเวลา แหล่งที่มา และคำแปล</string>
+    <string name="lyrics_sources_desc">Tunr แสดงเนื้อเพลงที่จังหวะเวลาดีที่สุดเท่าที่หาได้ ลากแหล่งที่มาขึ้นเพื่อใช้ก่อน หรือปิดแหล่งนั้น</string>
+    <string name="lyrics_align">การจัดวาง</string>
+    <string name="align_left">ซ้าย</string>
+    <string name="align_right">ขวา</string>
+    <string name="line_spacing">ระยะห่างบรรทัด</string>
+    <string name="spacing_tight">แคบ</string>
+    <string name="spacing_wide">กว้าง</string>
+    <string name="movement">การเคลื่อนไหว</string>
+    <string name="move_glide">เลื่อน</string>
+    <string name="move_spring">สปริง</string>
+    <string name="move_fade">เฟด</string>
+    <string name="movement_speed">ความเร็วการเคลื่อนไหว</string>
+    <string name="speed_slow">ช้า</string>
+    <string name="speed_fast">เร็ว</string>
+    <string name="translate_all">แปลเนื้อเพลงทั้งหมด</string>
+    <string name="translate_all_desc">เนื้อเพลงที่ไม่มีคำแปลจะถูกส่งไปยัง Better Lyrics หรือ Google เพื่อแปล</string>
+    <string name="phone_language">ภาษาของโทรศัพท์</string>
+    <string name="share_lyrics">แชร์เนื้อเพลง</string>
+    <string name="pick_lines">เลือกได้สูงสุด %1$s บรรทัด</string>
+    <string name="share_picture">แชร์เป็นรูปภาพ</string>
 </resources>

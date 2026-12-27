@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music не принял изменение. Повторите попытку.</string>
     <string name="went_wrong">Что-то пошло не так. Повторите попытку.</string>
     <string name="upload_date">Дата загрузки</string>
+    <string name="lyrics_options_desc">Текст, синхронизация, источники и переводы</string>
+    <string name="lyrics_sources_desc">Tunr показывает лучший синхронизированный текст, который находит. Перетащите источник вверх, чтобы предпочесть его, или отключите.</string>
+    <string name="lyrics_align">Выравнивание</string>
+    <string name="align_left">Слева</string>
+    <string name="align_right">Справа</string>
+    <string name="line_spacing">Интервал между строками</string>
+    <string name="spacing_tight">Узкий</string>
+    <string name="spacing_wide">Широкий</string>
+    <string name="movement">Движение</string>
+    <string name="move_glide">Скольжение</string>
+    <string name="move_spring">Пружина</string>
+    <string name="move_fade">Затухание</string>
+    <string name="movement_speed">Скорость движения</string>
+    <string name="speed_slow">Медленно</string>
+    <string name="speed_fast">Быстро</string>
+    <string name="translate_all">Переводить все тексты</string>
+    <string name="translate_all_desc">Тексты без перевода отправляются в Better Lyrics или Google, чтобы его получить.</string>
+    <string name="phone_language">Язык телефона</string>
+    <string name="share_lyrics">Поделиться текстом</string>
+    <string name="pick_lines">Выберите до %1$s строк</string>
+    <string name="share_picture">Поделиться картинкой</string>
 </resources>

@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music heeft de wijziging niet overgenomen. Probeer het opnieuw.</string>
     <string name="went_wrong">Er is iets misgegaan. Probeer het opnieuw.</string>
     <string name="upload_date">Uploaddatum</string>
+    <string name="lyrics_options_desc">Tekst, timing, bronnen en vertalingen</string>
+    <string name="lyrics_sources_desc">Tunr toont de best getimede songtekst die het vindt. Sleep een bron omhoog om er voorrang aan te geven, of zet hem uit.</string>
+    <string name="lyrics_align">Uitlijning</string>
+    <string name="align_left">Links</string>
+    <string name="align_right">Rechts</string>
+    <string name="line_spacing">Regelafstand</string>
+    <string name="spacing_tight">Smal</string>
+    <string name="spacing_wide">Ruim</string>
+    <string name="movement">Beweging</string>
+    <string name="move_glide">Glijden</string>
+    <string name="move_spring">Veren</string>
+    <string name="move_fade">Vervagen</string>
+    <string name="movement_speed">Snelheid van beweging</string>
+    <string name="speed_slow">Langzaam</string>
+    <string name="speed_fast">Snel</string>
+    <string name="translate_all">Alle songteksten vertalen</string>
+    <string name="translate_all_desc">Songteksten zonder vertaling worden naar Better Lyrics of Google gestuurd om er een te krijgen.</string>
+    <string name="phone_language">Taal van de telefoon</string>
+    <string name="share_lyrics">Songtekst delen</string>
+    <string name="pick_lines">Kies maximaal %1$s regels</string>
+    <string name="share_picture">Delen als afbeelding</string>
 </resources>

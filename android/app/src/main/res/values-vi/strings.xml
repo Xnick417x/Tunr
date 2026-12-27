@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music không nhận thay đổi này. Hãy thử lại.</string>
     <string name="went_wrong">Đã xảy ra lỗi. Hãy thử lại.</string>
     <string name="upload_date">Ngày tải lên</string>
+    <string name="lyrics_options_desc">Chữ, thời gian, nguồn và bản dịch</string>
+    <string name="lyrics_sources_desc">Tunr hiển thị lời bài hát khớp thời gian tốt nhất tìm được. Kéo một nguồn lên để ưu tiên, hoặc tắt nguồn đó.</string>
+    <string name="lyrics_align">Căn chỉnh</string>
+    <string name="align_left">Trái</string>
+    <string name="align_right">Phải</string>
+    <string name="line_spacing">Khoảng cách dòng</string>
+    <string name="spacing_tight">Hẹp</string>
+    <string name="spacing_wide">Rộng</string>
+    <string name="movement">Chuyển động</string>
+    <string name="move_glide">Lướt</string>
+    <string name="move_spring">Lò xo</string>
+    <string name="move_fade">Mờ dần</string>
+    <string name="movement_speed">Tốc độ chuyển động</string>
+    <string name="speed_slow">Chậm</string>
+    <string name="speed_fast">Nhanh</string>
+    <string name="translate_all">Dịch mọi lời bài hát</string>
+    <string name="translate_all_desc">Lời bài hát không kèm bản dịch được gửi đến Better Lyrics hoặc Google để dịch.</string>
+    <string name="phone_language">Ngôn ngữ của điện thoại</string>
+    <string name="share_lyrics">Chia sẻ lời bài hát</string>
+    <string name="pick_lines">Chọn tối đa %1$s dòng</string>
+    <string name="share_picture">Chia sẻ dưới dạng ảnh</string>
 </resources>

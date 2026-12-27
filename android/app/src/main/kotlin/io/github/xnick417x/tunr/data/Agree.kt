@@ -106,3 +106,34 @@ fun List<Lyrics>.best(songMs: Long = 0): Int {
     val first = if (this[top].sync != "Line") top else good.firstOrNull { this[it].sync == "Word" && abs(this[it].behind(this[top]) ?: Int.MAX_VALUE) <= 500 } ?: top
     return good.firstOrNull { this[it].duet && this[it].timing >= this[first].timing } ?: first
 }
+
+val LYRIC_SOURCES = listOf("Better Lyrics", "Unison", "BiniLyrics", "QQ Music", "KuGou", "LRCLib", "NetEase Cloud Music", "YouTube Music")
+
+// Which of them lyrics come from. LRCLib also has those timed from the original.
+fun Lyrics.source() = LYRIC_SOURCES.find { provider.startsWith(it) } ?: "LRCLib".takeIf { provider == "Timed from the original" }
+
+fun List<Lyrics>.without(off: Set<String>) = if (off.isEmpty()) this else filter { it.source() !in off }
+
+// By the listener's own order: the first source to trust that has a time for each line, with its finest.
+fun List<Lyrics>.preferred(order: List<String>, songMs: Long = 0): Int {
+    if (order == LYRIC_SOURCES) return best(songMs)
+    val good = trusted(songMs).ifEmpty { indices.toList() }.sortedWith(compareBy({ i -> order.indexOf(this[i].source()).let { if (it < 0) order.size else it } }, { -this[it].timing }))
+    return good.firstOrNull { this[it].synced } ?: good.firstOrNull() ?: 0
+}
+
+private fun base(code: String) = code.substringBefore('-').lowercase()
+
+// What lyrics are translated into, if at all: another language when they're already in the first.
+fun translateInto(from: String?, to: String, back: String, skip: Set<String>): String? {
+    val of = from?.let(::base)
+    if (of != null && of in skip.map(::base)) return null
+    return if (of != base(to)) to else back.takeIf { it.isNotEmpty() && base(it) != of }
+}
+
+// The words in Latin letters, in place of a line's own and lit up over the same time.
+fun LyricLine.romanized(roman: String): LyricLine {
+    val sung = parts.filterNot { it.bg || it.text.isBlank() }
+    if (sung.isEmpty()) return copy(text = roman, parts = emptyList())
+    val from = sung.first().start
+    return copy(text = roman, parts = LyricLine(from, sung.maxOf { it.start + it.dur } - from, roman).paced())
+}

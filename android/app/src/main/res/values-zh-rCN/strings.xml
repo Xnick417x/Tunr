@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music 未接受此更改。请重试。</string>
     <string name="went_wrong">出了点问题。请重试。</string>
     <string name="upload_date">上传日期</string>
+    <string name="lyrics_options_desc">文字、时间、来源和翻译</string>
+    <string name="lyrics_sources_desc">Tunr 会显示找到的时间最准的歌词。把来源向上拖动可优先使用，也可以将其关闭。</string>
+    <string name="lyrics_align">对齐方式</string>
+    <string name="align_left">左</string>
+    <string name="align_right">右</string>
+    <string name="line_spacing">行距</string>
+    <string name="spacing_tight">紧凑</string>
+    <string name="spacing_wide">宽松</string>
+    <string name="movement">移动方式</string>
+    <string name="move_glide">滑动</string>
+    <string name="move_spring">弹性</string>
+    <string name="move_fade">淡入淡出</string>
+    <string name="movement_speed">移动速度</string>
+    <string name="speed_slow">慢</string>
+    <string name="speed_fast">快</string>
+    <string name="translate_all">翻译所有歌词</string>
+    <string name="translate_all_desc">没有翻译的歌词会发送到 Better Lyrics 或 Google 进行翻译。</string>
+    <string name="phone_language">手机语言</string>
+    <string name="share_lyrics">分享歌词</string>
+    <string name="pick_lines">最多选择 %1$s 行</string>
+    <string name="share_picture">以图片分享</string>
 </resources>

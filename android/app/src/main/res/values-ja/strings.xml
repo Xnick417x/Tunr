@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music で変更が反映されませんでした。もう一度お試しください。</string>
     <string name="went_wrong">問題が発生しました。もう一度お試しください。</string>
     <string name="upload_date">アップロード日</string>
+    <string name="lyrics_options_desc">文字、タイミング、提供元、翻訳</string>
+    <string name="lyrics_sources_desc">Tunrは見つかった中で最もタイミングの合う歌詞を表示します。優先したい提供元は上にドラッグし、使わないものはオフにします。</string>
+    <string name="lyrics_align">配置</string>
+    <string name="align_left">左</string>
+    <string name="align_right">右</string>
+    <string name="line_spacing">行間</string>
+    <string name="spacing_tight">狭い</string>
+    <string name="spacing_wide">広い</string>
+    <string name="movement">動き</string>
+    <string name="move_glide">スライド</string>
+    <string name="move_spring">スプリング</string>
+    <string name="move_fade">フェード</string>
+    <string name="movement_speed">動きの速さ</string>
+    <string name="speed_slow">遅い</string>
+    <string name="speed_fast">速い</string>
+    <string name="translate_all">すべての歌詞を翻訳</string>
+    <string name="translate_all_desc">翻訳が付いていない歌詞は、翻訳のためにBetter LyricsまたはGoogleに送信されます。</string>
+    <string name="phone_language">スマートフォンの言語</string>
+    <string name="share_lyrics">歌詞を共有</string>
+    <string name="pick_lines">%1$s行まで選択</string>
+    <string name="share_picture">画像として共有</string>
 </resources>

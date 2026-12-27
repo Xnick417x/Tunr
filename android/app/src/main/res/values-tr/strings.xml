@@ -94,4 +94,25 @@
     <string name="not_changed">YouTube Music değişikliği kabul etmedi. Tekrar deneyin.</string>
     <string name="went_wrong">Bir şeyler ters gitti. Tekrar deneyin.</string>
     <string name="upload_date">Yüklenme tarihi</string>
+    <string name="lyrics_options_desc">Metin, zamanlama, kaynaklar ve çeviriler</string>
+    <string name="lyrics_sources_desc">Tunr bulduğu en iyi zamanlanmış sözleri gösterir. Tercih etmek için bir kaynağı yukarı sürükleyin veya kapatın.</string>
+    <string name="lyrics_align">Hizalama</string>
+    <string name="align_left">Sol</string>
+    <string name="align_right">Sağ</string>
+    <string name="line_spacing">Satır aralığı</string>
+    <string name="spacing_tight">Dar</string>
+    <string name="spacing_wide">Geniş</string>
+    <string name="movement">Hareket</string>
+    <string name="move_glide">Kayma</string>
+    <string name="move_spring">Yay</string>
+    <string name="move_fade">Solma</string>
+    <string name="movement_speed">Hareket hızı</string>
+    <string name="speed_slow">Yavaş</string>
+    <string name="speed_fast">Hızlı</string>
+    <string name="translate_all">Tüm sözleri çevir</string>
+    <string name="translate_all_desc">Çevirisi olmayan sözler, çevrilmek üzere Better Lyrics veya Google\'a gönderilir.</string>
+    <string name="phone_language">Telefonun dili</string>
+    <string name="share_lyrics">Sözleri paylaş</string>
+    <string name="pick_lines">En fazla %1$s satır seçin</string>
+    <string name="share_picture">Resim olarak paylaş</string>
 </resources>

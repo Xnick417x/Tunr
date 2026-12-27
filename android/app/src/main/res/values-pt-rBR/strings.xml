@@ -94,4 +94,25 @@
     <string name="not_changed">O YouTube Music não aceitou a alteração. Tente de novo.</string>
     <string name="went_wrong">Algo deu errado. Tente de novo.</string>
     <string name="upload_date">Data de envio</string>
+    <string name="lyrics_options_desc">Texto, sincronia, fontes e traduções</string>
+    <string name="lyrics_sources_desc">O Tunr mostra a letra mais bem sincronizada que encontra. Arraste uma fonte para cima para dar preferência a ela ou desative-a.</string>
+    <string name="lyrics_align">Alinhamento</string>
+    <string name="align_left">Esquerda</string>
+    <string name="align_right">Direita</string>
+    <string name="line_spacing">Espaço entre linhas</string>
+    <string name="spacing_tight">Estreito</string>
+    <string name="spacing_wide">Amplo</string>
+    <string name="movement">Movimento</string>
+    <string name="move_glide">Deslizar</string>
+    <string name="move_spring">Mola</string>
+    <string name="move_fade">Esmaecer</string>
+    <string name="movement_speed">Velocidade do movimento</string>
+    <string name="speed_slow">Lenta</string>
+    <string name="speed_fast">Rápida</string>
+    <string name="translate_all">Traduzir todas as letras</string>
+    <string name="translate_all_desc">Letras sem tradução são enviadas ao Better Lyrics ou ao Google para obter uma.</string>
+    <string name="phone_language">Idioma do celular</string>
+    <string name="share_lyrics">Compartilhar letra</string>
+    <string name="pick_lines">Escolha até %1$s linhas</string>
+    <string name="share_picture">Compartilhar como imagem</string>
 </resources>

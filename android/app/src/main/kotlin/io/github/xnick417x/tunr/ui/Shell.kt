@@ -345,6 +345,7 @@ private fun Show(p: Page) = when (p) {
     Page.Downloaded -> DownloadsScreen()
     Page.Settings -> SettingsScreen()
     Page.Equalizer -> EqualizerScreen()
+    Page.Lyrics -> LyricsScreen()
     Page.Themes -> ThemesScreen()
     Page.Credits -> CreditsScreen()
     Page.SignIn -> SignInScreen()

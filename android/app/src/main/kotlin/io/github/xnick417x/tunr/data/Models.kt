@@ -235,6 +235,8 @@ data class Lyrics(
     val credit: String? = null,
     // Of another release: only the times of its words are of use.
     val rhythm: Boolean = false,
+    // Found by hand, or from a file on the phone.
+    val own: Boolean = false,
 ) {
     val synced get() = sync != "None"
     val timing get() = listOf("None", "Line", "Word").indexOf(sync)
