@@ -30,6 +30,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlin.math.roundToInt
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -380,10 +388,10 @@ private fun Bands(high: Dp) {
     }
     val gains = Prefs.gains
     val same = { p: String -> p.split(',').map { it.toFloat() } == gains.toList() }
-    val row = ((high - 116.dp) / 10).coerceIn(24.dp, 36.dp)
+    val row = ((high - 132.dp) / 10).coerceIn(24.dp, 36.dp)
     Column {
         Chips(PRESETS.map { (n, p) -> stringResource(n) to same(p) }, Modifier.padding(top = 4.dp)) { set(PRESETS[it].second) }
-        Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { i, v -> set(Prefs.gains.copyOf().also { it[i] = v }.joinToString(",")) }
         repeat(10) { i ->
             val name = if (BANDS[i] >= 1000) "${(BANDS[i] / 1000).toInt()} kHz" else "${BANDS[i].toInt()} Hz"
             Row(Modifier.height(row).padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -396,17 +404,37 @@ private fun Bands(high: Dp) {
 }
 
 @Composable
-private fun Curve(gains: FloatArray, modifier: Modifier) {
+private fun Curve(gains: FloatArray, modifier: Modifier, onBand: (Int, Float) -> Unit) {
+    var held by remember { mutableIntStateOf(-1) }
+    val haptic = LocalHapticFeedback.current
+    // The dot nearest to the finger goes up and down with it, wherever on the curve it began.
+    val drag = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            down.consume()
+            val i = (down.position.x / size.width * 9).roundToInt().coerceIn(0, 9)
+            val from = Prefs.gains[i]
+            held = i
+            var had = from
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            drag(down.id) { c ->
+                c.consume()
+                val to = ((from - (c.position.y - down.position.y) / size.height * 28) * 2).roundToInt() / 2f
+                if (to.coerceIn(-12f, 12f) != had) onBand(i, to.coerceIn(-12f, 12f).also { had = it })
+            }
+            held = -1
+        }
+    }
     val accent = if (Prefs.eqOn) LocalAccent.current else Ink.faint
     val points = remember(Prefs.eq) {
         val coefs = EqMath.design(gains, 48_000.0)
         FloatArray(97) { EqMath.curve(coefs, 31.25 * Math.pow(2.0, it / 96.0 * 9), 48_000.0).toFloat() }
     }
-    Canvas(modifier.fillMaxWidth().height(64.dp)) {
+    Canvas(modifier.fillMaxWidth().height(84.dp).then(drag)) {
         val y = { db: Float -> size.height / 2 - db / 14f * size.height / 2 }
         drawLine(Ink.veil(0.12f), Offset(0f, y(0f)), Offset(size.width, y(0f)), 1.dp.toPx())
         val path = Path().apply { points.forEachIndexed { i, db -> (size.width * i / 96).let { x -> if (i == 0) moveTo(x, y(db)) else lineTo(x, y(db)) } } }
         drawPath(path, accent, style = Stroke(2.5.dp.toPx()))
-        BANDS.forEachIndexed { i, f -> drawCircle(accent, 3.5.dp.toPx(), Offset(size.width * (log2(f / 31.25f) / 9f), y(gains[i]))) }
+        BANDS.forEachIndexed { i, f -> drawCircle(accent, (if (i == held) 8.dp else 5.dp).toPx(), Offset(size.width * (log2(f / 31.25f) / 9f), y(gains[i]))) }
     }
 }
