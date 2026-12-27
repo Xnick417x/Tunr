@@ -100,7 +100,7 @@ Most of these were first made for [Better Lyrics](https://github.com/better-lyri
 | [Froatia](https://themes.aerimusic.app/theme/froatia) | Abdbyte | [Everforest](https://themes.aerimusic.app/theme/everforest) | nmatic00 |
 | [Duet](https://themes.aerimusic.app/theme/duet) | Eyver Gomez | [Ember](https://themes.aerimusic.app/theme/ember) | Eyver Gomez |
 
-Hold a theme in the app to open the original. Some details differ on a phone, and fonts that can't be shared are replaced by similar open ones. Theme names belong to their owners and only say what a look is modeled on.
+Tap a theme from Aeri's site to download it, which counts for its maker there. New ones show up in the list by themselves. Hold a theme in the app to open the original. Some details differ on a phone, and fonts that can't be shared are replaced by similar open ones. Theme names belong to their owners and only say what a look is modeled on.
 
 ## Screenshots
 
@@ -167,7 +167,7 @@ Tunr wouldn't exist without **[Aeri](https://github.com/grapedjuice/ytm-rs)** by
 Thanks also to:
 
 - [Better Lyrics](https://github.com/better-lyrics) for lyrics, for Kawarp, which the moving background is based on, and to the creators of its themes
-- [Unison](https://unison.betterlyrics.org) and [LRCLIB](https://lrclib.net) for more lyrics, and NetEase Cloud Music where they have none, and [SponsorBlock](https://sponsor.ajay.app) for the parts to skip
+- [Unison](https://unison.betterlyrics.org) and [LRCLIB](https://lrclib.net) for more lyrics, NetEase Cloud Music where they have no word times, and [SponsorBlock](https://sponsor.ajay.app) for the parts to skip
 - [EJS](https://github.com/yt-dlp/ejs) from yt-dlp, running in [QuickJS](https://github.com/DelSkayn/rquickjs), for signed-in playback
 - [Media3](https://github.com/androidx/media), [Jetpack Compose](https://developer.android.com/compose), [Coil](https://github.com/coil-kt/coil) and [OkHttp](https://github.com/square/okhttp)
 - [Catppuccin](https://github.com/catppuccin/catppuccin) for the palette of the same name
