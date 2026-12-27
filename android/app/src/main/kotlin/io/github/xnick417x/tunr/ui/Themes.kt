@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -40,7 +42,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
@@ -228,7 +232,17 @@ private fun ThemeCard(t: Theme, here: Boolean) {
     Column(Modifier.squeeze(touch).clip(shape).then(tap)) {
         ThemePreview(t, Modifier.fillMaxWidth().aspectRatio(0.94f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) LocalAccent.current else Ink.line, shape))
         Row(Modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            T(t.name, Modifier.weight(1f, fill = false), size = 14.sp, weight = FontWeight.SemiBold, lines = 2, height = 17.sp)
+            // As wide as its longest line, so the icon stays by the words of a name in two lines.
+            var wide by remember(t.name) { mutableStateOf(Int.MAX_VALUE) }
+            val hug = Modifier.layout { it, room ->
+                val text = it.measure(room)
+                val w = minOf(text.width, wide)
+                layout(w, text.height) { text.placeRelative(0, 0) }
+            }
+            BasicText(
+                t.name, Modifier.weight(1f, fill = false).then(hug), TextStyle(color = Ink.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 17.sp, fontFamily = Fonts.text),
+                onTextLayout = { l -> wide = (0 until l.lineCount).maxOf { kotlin.math.ceil(l.getLineRight(it) - l.getLineLeft(it)).toInt() } }, overflow = TextOverflow.Ellipsis, maxLines = 2,
+            )
             val load = stringResource(R.string.settings_download)
             if (t.id in ThemeSite.busy) Spinner(Modifier.padding(start = 7.dp).size(13.dp))
             else if (get) Icon(Glyph.Download, Modifier.padding(start = 6.dp).semantics { contentDescription = load }, 15.dp, Ink.dim)
