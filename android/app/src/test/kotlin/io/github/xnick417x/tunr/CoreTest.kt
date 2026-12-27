@@ -520,6 +520,34 @@ class CoreTest {
     }
 
     @Test
+    fun `a video's own lyrics stay, and only those of the album are moved`() {
+        val dice = java.util.Random(9)
+        fun sound(n: Int) = FloatArray(n) { if (dice.nextInt(20) == 0) dice.nextFloat() * 3 else dice.nextFloat() * 0.3f }
+        val album = sound(12_000)
+        val twin = Twin.of(album, sound(1_100) + album)!!
+        val words = listOf("river", "mountain", "summer", "window", "silver", "thunder", "garden", "morning", "shadow", "candle", "harbour", "winter")
+        fun lyrics(by: String, later: Int) = Lyrics(by, "Line", lines = words.mapIndexed { i, w -> LyricLine(9_000 * i + 5_003 + later, 2_000, "$w falling over ${words[(i + 5) % 12]}") })
+        fun moved(vararg later: Pair<String, Int>) = later.map { (by, at) -> lyrics(by, at) }.let { all -> twin.fit(all).zip(all) { a, b -> a.lines[6].start - b.lines[6].start } }
+        // Nobody sings before the video's music begins, so all of these are the album's, also what LRCLib has for its length.
+        assertEquals(listOf(11_000, 11_000, 11_000), moved("QQ Music" to 0, "BiniLyrics" to 600, "LRCLib" to -400))
+        assertEquals(listOf(11_000, 0), moved("Better Lyrics" to 0, "LRCLib" to 10_800))
+        // One is made for the video, one goes with it, and one is far too late.
+        assertEquals(listOf(11_000, 0, 0, 0), moved("KuGou" to 9_000, "LRCLib" to 19_800, "Better Lyrics" to 18_600, "YouTube Music" to 29_800))
+    }
+
+    @Test
+    fun `lyrics follow a slower video of a song with an even beat`() {
+        val dice = java.util.Random(5)
+        // A sound's start is seen for about 60 ms.
+        fun wide(a: FloatArray) = FloatArray(a.size) { i -> (maxOf(0, i - 5)..i).sumOf { a[it].toDouble() }.toFloat() }
+        val own = FloatArray(19_000) { if (dice.nextInt(40) == 0) dice.nextFloat() * 1.4f else 0f }
+        val album = wide(FloatArray(own.size) { own[it] + if (it % 47 == 0) 2f else 0f })
+        val video = FloatArray(1_147) { dice.nextFloat() } + FloatArray(19_100) { album.getOrElse((it * 0.9948).toInt()) { 0f } }
+        val twin = Twin.of(album, video)!!
+        for (ms in listOf(5_000, 60_000, 120_000, 180_000)) assertEquals(11_470 + ms * 0.0052, twin.later(ms).toDouble(), 80.0)
+    }
+
+    @Test
     fun `lyrics of the album follow a video with scenes in it`() {
         val dice = java.util.Random(7)
         fun sound(n: Int) = FloatArray(n) { if (dice.nextInt(20) == 0) dice.nextFloat() * 3 else dice.nextFloat() * 0.3f }

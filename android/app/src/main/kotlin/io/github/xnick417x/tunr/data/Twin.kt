@@ -26,12 +26,46 @@ class Twin private constructor(private val album: FloatArray, private val video:
 
     override fun toString() = by.toList().fold(mutableListOf<Int>()) { l, b -> l.also { if (it.isEmpty() || abs(it.last() - b) > 3) it += b } }.joinToString { "%+.2f s".format(it / 100f) }
 
+    // Where a video starts much later, the lyrics themselves tell which have the album's times: nobody sings before the music
+    // begins, and those made for the video are later by just that much. Only what's left goes by how it sounds.
+    fun fit(all: List<Lyrics>): List<Lyrics> {
+        fun off(l: Lyrics) = l.lines.getOrNull(l.lines.size / 2)?.let { later(it.start) } ?: 0
+        val far = all.indices.filter { all[it].synced && abs(off(all[it])) >= 3_000 }
+        val steady = by.max() - by.min() <= 150
+        val album = far.filterTo(mutableSetOf()) { i -> steady && (all[i].lines.firstOrNull { it.text.isNotBlank() && !it.instrumental }?.start ?: Int.MAX_VALUE) < later(0) - 1_000 }
+        val video = mutableSetOf<Int>()
+        val pairs = far.flatMap { i -> far.filter { it != i && it !in album && abs((all[it].shiftFrom(all[i]) ?: return@filter false) - off(all[i])) <= 1_000 }.map { i to it } }
+        fun near(l: Lyrics, those: Set<Int>) = those.any { abs(l.shiftFrom(all[it]) ?: 9_999) <= 1_500 }
+        // One that goes with what others say is the video's isn't the album's, even if yet another is later still.
+        val good = pairs.filter { (i, j) -> pairs.none { (h, k) -> h != i && k != j && near(all[i], setOf(k)) } }
+        for ((i, j) in good) {
+            album += i
+            video += j
+        }
+        val torn = album intersect video
+        album -= torn
+        val known = album + video
+        return all.mapIndexed { i, l ->
+            when {
+                i !in far -> fit(l)
+                i in album -> moved(l)
+                i in video || near(l, video) -> l
+                near(l, album) -> moved(l)
+                // It has the same words at times of its own, so there is nothing to move it by.
+                known.any { l.shiftFrom(all[it]) != null } -> l
+                else -> fit(l)
+            }
+        }
+    }
+
+    private fun moved(l: Lyrics) = l.copy(lines = l.lines.map { x -> later(x.start).let { d -> x.copy(start = x.start + d, parts = x.parts.map { it.copy(start = it.start + d) }) } })
+
     // Lyrics with the album's times are moved part by part, and those made for the video stay.
     fun fit(l: Lyrics): Lyrics {
         if (!l.synced) return l
         val told = l.lines.filter { it.text.isNotBlank() && !it.instrumental }.flatMap { x -> listOf(x.start) + x.parts.filter { it.text.isNotBlank() }.map { it.start } }.distinct().filter { it < minOf(album.size, video.size) * 10 - 3_000 }
         if (told.size < 8 || fits(told, album) <= fits(told, video)) return l
-        return l.copy(lines = l.lines.map { x -> later(x.start).let { d -> x.copy(start = x.start + d, parts = x.parts.map { it.copy(start = it.start + d) }) } })
+        return moved(l)
     }
 
     companion object {
@@ -68,6 +102,17 @@ class Twin private constructor(private val album: FloatArray, private val video:
                 }
                 found
             }
+            // An even beat fits in many places, so each piece is also tried where the ones beside it fit.
+            fun beside(n: Int, other: Int) = places[other].toList().forEach { (by, _) ->
+                val fine = (by - 3..by + 3).maxBy { alike(album, video, n * STEP, it, WIDE) }
+                val much = alike(album, video, n * STEP, fine, WIDE)
+                if (much >= 0.5f && places[n].none { abs(it.first - fine) <= 3 }) {
+                    places[n] += fine to much
+                    if (places[n].size > 12) places[n].remove(places[n].minBy { it.second })
+                }
+            }
+            for (n in 1..places.lastIndex) beside(n, n - 1)
+            for (n in places.lastIndex - 1 downTo 0) beside(n, n + 1)
             // The best way through them that rarely jumps.
             val sums = places.map { FloatArray(it.size) }
             val back = places.map { IntArray(it.size) }

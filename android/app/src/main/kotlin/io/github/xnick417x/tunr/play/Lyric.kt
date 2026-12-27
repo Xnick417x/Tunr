@@ -220,9 +220,10 @@ object Lyric {
     private suspend fun beside(t: Track, twin: Twin?, by: Lyrics?, found: List<Lyrics>, ms: Long, what: String, began: Long) {
         Log.i("Tunr", "beside the album's $what, ${t.id}: ${twin ?: "none like it"} (after ${(System.nanoTime() - began) / 1_000_000} ms)")
         if (twin == null || twin.most < 150) return
-        val (mine, all) = withContext(Dispatchers.Default) { by?.let(twin::fit) to found.map(twin::fit) }
+        val (mine, all) = withContext(Dispatchers.Default) { by?.let { twin.fit(it) } to twin.fit(found) }
         own = mine
         show(all, ms)
+        Log.i("Tunr", "moved for ${t.id}: " + found.zip(all).filter { it.first.synced }.joinToString { (was, l) -> l.provider + " " + listOf(l.lines.size / 4, l.lines.size * 3 / 4).joinToString("/") { "${l.lines[it].start - was.lines[it].start}" } })
     }
 
     private suspend fun listen(t: Track) {
