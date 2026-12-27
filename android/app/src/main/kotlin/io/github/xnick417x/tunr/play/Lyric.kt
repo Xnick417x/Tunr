@@ -49,22 +49,41 @@ object Lyric {
         loading = t != null && !t.episode
         if (t == null || t.episode) return
         job = scope.launch {
-            try {
-                sources = fetch(t)
-                problem = null
-            } catch (e: EngineError) {
-                sources = Downloads.lyrics(t.id).orEmpty()
-                if (sources.isEmpty()) problem = e
-            }
             val ms = (t.duration ?: 0) * 1000L
+            var failed: EngineError? = null
+            try {
+                sources = first(t)
+            } catch (e: EngineError) {
+                failed = e
+            }
             picked = sources.best(ms)
+            val chosen = now
+            if (sources.isNotEmpty()) loading = false
+            if (sources.none { it.synced }) {
+                val all = sources.and(backup(t))
+                val at = if (now === chosen) all.best(ms) else all.indexOf(now)
+                sources = all
+                picked = at
+            }
+            if (sources.isEmpty()) problem = failed
             val good = sources.trusted(ms)
             Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" })
             loading = false
         }
     }
 
-    suspend fun fetch(t: Track): List<Lyrics> = Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t))
+    private suspend fun first(t: Track): List<Lyrics> = Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t))
+
+    private suspend fun backup(t: Track): List<Lyrics> = try {
+        Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t), "backup" to true)
+    } catch (e: EngineError) {
+        emptyList()
+    }
+
+    // Timed ones go first, the others last.
+    private fun List<Lyrics>.and(more: List<Lyrics>) = more.filter { it.synced } + this + more.filter { !it.synced }
+
+    suspend fun fetch(t: Track): List<Lyrics> = first(t).let { l -> if (l.any { it.synced }) l else l.and(backup(t)) }
 
     val list = ListSerializer(Lyrics.serializer())
 }

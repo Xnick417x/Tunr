@@ -454,11 +454,13 @@ impl Engine {
             video_id: &t.id, song: &t.title, artist: &artist, album: t.album.as_ref().map(|l| l.name.as_str()), duration: t.duration,
             bare_song: &bare_song, main_artist: &main_artist,
         };
-        let set = self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?;
-        let timed = |l: &lyrics::Lyrics| l.sync != lyrics::Sync::None && lyrics::usable(l);
-        let backup = if set.sources.iter().any(timed) { Vec::new() } else { self.backup(&q).await };
-        let (first, last): (Vec<_>, Vec<_>) = backup.iter().partition(|l| timed(l));
-        Ok(json!(first.into_iter().chain(&set.sources).chain(last).filter(|l| lyrics::usable(l)).map(|l| json!({
+        // The backup is asked for by itself, so what the others have shows without waiting for it.
+        let sources = if a["backup"] == true {
+            self.backup(&q).await
+        } else {
+            self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?.sources
+        };
+        Ok(json!(sources.iter().filter(|l| lyrics::usable(l)).map(|l| json!({
             "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
             "credit": l.unison.as_ref().map(|u| u.song_url()),
         })).collect::<Vec<_>>()))
@@ -533,7 +535,8 @@ mod tests {
         for song in std::env::var("TUNR_SONGS").expect("TUNR_SONGS").split(';') {
             let track = call("search_tracks", &json!({ "query": song })).unwrap()["tracks"][0].clone();
             let got = call("lyrics", &json!({ "track": track })).unwrap_or_default();
-            let kinds = got.as_array().into_iter().flatten().map(|l| format!("{} {}", l["provider"], l["sync"])).collect::<Vec<_>>();
+            let more = call("lyrics", &json!({ "track": track, "backup": true })).unwrap_or_default();
+            let kinds = got.as_array().into_iter().chain(more.as_array()).flatten().map(|l| format!("{} {}", l["provider"], l["sync"])).collect::<Vec<_>>();
             found += usize::from(!kinds.is_empty());
             println!("lyrics of {song}: {}", kinds.join(", "));
         }
