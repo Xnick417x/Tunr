@@ -31,6 +31,7 @@ import io.github.xnick417x.tunr.data.LyricLine
 import io.github.xnick417x.tunr.data.LyricPart
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.paced
+import io.github.xnick417x.tunr.data.withSingers
 import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.ui.Theme
 import androidx.compose.ui.graphics.luminance
@@ -248,6 +249,18 @@ class CoreTest {
         assertEquals(1, listOf(of("A", another, sync = "Word"), of("B", russian), of("C", russian)).best())
         // Another script says nothing about the words.
         assertEquals(0, listOf(of("A", listOf("君が好きだと叫びたい", "明日を変えてみよう", "凍りついてく時間を"), sync = "Word"), of("YouTube Music", song)).best())
+    }
+
+    @Test
+    fun `lyrics learn who sings from a source that says so`() {
+        val song = listOf("You ready, let's go get them", "Look for me, young one", "Cruising down the highway tonight", "All I need in this life is me", "Down to ride till the very end")
+        fun of(sync: String, vararg by: String?) = Lyrics("x", sync, lines = song.mapIndexed { i, s -> LyricLine(i * 5_000, 5_000, s, agent = by.getOrNull(i)) })
+        val told = of("Line", "v1", "v1", "v1", "v2", "v2")
+        assertEquals(listOf("v1", "v1", "v1", "v2", "v2"), of("Word").withSingers(listOf(told)).lines.map { it.agent })
+        val more = of("Word").let { l -> l.copy(lines = l.lines + LyricLine(25_000, 2_000, "Hey")) }
+        assertEquals("v2", more.withSingers(listOf(told)).lines.last().agent)
+        val other = Lyrics("y", "Line", lines = song.map { LyricLine(text = "Nothing like it at all", agent = "v1") } + LyricLine(text = "Really not", agent = "v2"))
+        assertEquals(of("Word"), of("Word").withSingers(listOf(other)))
     }
 
     @Test

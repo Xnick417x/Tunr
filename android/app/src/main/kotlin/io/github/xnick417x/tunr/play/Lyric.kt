@@ -11,6 +11,7 @@ import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.behind
 import io.github.xnick417x.tunr.data.best
 import io.github.xnick417x.tunr.data.borrows
+import io.github.xnick417x.tunr.data.withSingers
 import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
@@ -94,7 +95,7 @@ object Lyric {
             if (sources.isEmpty()) problem = failed
             val good = sources.trusted(ms)
             val by = found.find { it.provider == now?.provider && it.sync == now?.sync }?.early(found) ?: 0
-            val lent = (if (intro != 0) ", starts $intro ms later" else "") + (if (by != 0) ", moved by $by ms" else "") + now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty()
+            val lent = (if (intro != 0) ", starts $intro ms later" else "") + (if (by != 0) ", moved by $by ms" else "") + now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty() + (if (now?.duet == true) ", singers" else "")
             Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" } + lent)
             loading = false
         }
@@ -102,7 +103,7 @@ object Lyric {
 
     // Those timed by the line get the times of their words from the others.
     private suspend fun show(found: List<Lyrics>, pick: Int) {
-        val ready = withContext(Dispatchers.Default) { found.filter { !it.rhythm }.map { l -> runCatching { l.moved(l.early(found)).withWords(found) }.onFailure { Log.w("Tunr", "word times of ${l.provider} are no use", it) }.getOrDefault(l) } }
+        val ready = withContext(Dispatchers.Default) { found.filter { !it.rhythm }.map { l -> runCatching { l.moved(l.early(found)).withWords(found).withSingers(found) }.onFailure { Log.w("Tunr", "word times of ${l.provider} are no use", it) }.getOrDefault(l) } }
         sources = ready
         picked = pick
     }

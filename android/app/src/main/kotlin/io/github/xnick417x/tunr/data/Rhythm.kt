@@ -79,6 +79,28 @@ fun Lyrics.withWords(others: List<Lyrics>): Lyrics {
     })
 }
 
+// Who sings each line, from another source that says so, for lyrics that don't.
+fun Lyrics.withSingers(others: List<Lyrics>): Lyrics {
+    if (duet) return this
+    fun words(l: Lyrics) = l.lines.flatMapIndexed { n, line -> line.text.split(Regex("\\s+")).map(::plain).filter { it.isNotEmpty() }.map { n to it } }
+    val mine = words(this)
+    if (mine.size !in 1..3000) return this
+    for (o in others.filter { it.duet }) {
+        val from = words(o)
+        if (from.size !in 1..3000) continue
+        val to = match(mine.map { it.second }, from.map { it.second })
+        if (to.count { it >= 0 } < mine.size * 0.6f) continue
+        val said = mine.indices.filter { to[it] >= 0 }.groupBy({ mine[it].first }, { o.lines[from[to[it]].first].agent })
+        var last: String? = null
+        return copy(lines = lines.mapIndexed { n, line ->
+            // A line the other lacks is most likely sung by whoever sang before.
+            said[n]?.let { s -> last = s.groupingBy { it }.eachCount().maxBy { it.value }.key }
+            line.copy(agent = last)
+        })
+    }
+    return this
+}
+
 // Whether another's word times fit these lines, for the log.
 fun Lyrics.borrows(o: Lyrics): Boolean {
     val bare = copy(lines = lines.map { it.copy(parts = emptyList()) })
