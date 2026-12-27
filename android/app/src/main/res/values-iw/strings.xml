@@ -115,4 +115,15 @@
     <string name="share_lyrics">שיתוף מילים</string>
     <string name="pick_lines">בחרו עד %1$s שורות</string>
     <string name="share_picture">שיתוף כתמונה</string>
+    <string name="headphones">אוזניות</string>
+    <string name="headphones_desc">עקומות מוכנות של AutoEq שמאזנות את הצליל באוזניות.</string>
+    <string name="save_preset">שמירת הגדרה</string>
+    <string name="keep_output">להשתמש תמיד ב־%1$s</string>
+    <string name="move_up">העברה למעלה</string>
+    <string name="sources_mobile">שימוש בנתונים סלולריים</string>
+    <string name="sources_mobile_desc">הקבצים שלהם עשויים להיות גדולים פי כמה מאלה של YouTube Music.</string>
+    <string name="sources_downloads_desc">השירים מגיעים מהמקורות שלך כשהם קיימים שם. קבצים ללא אובדן איכות עשויים להיות גדולים פי עשרה ויותר.</string>
+    <string name="sources_not_saved">לא ניתן היה לשמור את המקורות שלך.</string>
+    <string name="slowed">מואט</string>
+    <string name="sped_up">מואץ</string>
 </resources>

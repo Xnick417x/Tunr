@@ -115,4 +115,15 @@
     <string name="share_lyrics">Udostępnij tekst</string>
     <string name="pick_lines">Wybierz do %1$s wierszy</string>
     <string name="share_picture">Udostępnij jako obraz</string>
+    <string name="headphones">Słuchawki</string>
+    <string name="headphones_desc">Gotowe krzywe AutoEq, dzięki którym słuchawki brzmią równo.</string>
+    <string name="save_preset">Zapisz ustawienie</string>
+    <string name="keep_output">Zawsze używaj na: %1$s</string>
+    <string name="move_up">Przenieś wyżej</string>
+    <string name="sources_mobile">Używaj przez dane komórkowe</string>
+    <string name="sources_mobile_desc">Ich pliki mogą być wielokrotnie większe niż te z YouTube Music.</string>
+    <string name="sources_downloads_desc">Utwory pochodzą z twoich źródeł, jeśli je mają. Pliki bezstratne mogą być dziesięć razy większe lub jeszcze większe.</string>
+    <string name="sources_not_saved">Nie udało się zapisać źródeł.</string>
+    <string name="slowed">Zwolniony</string>
+    <string name="sped_up">Przyspieszony</string>
 </resources>

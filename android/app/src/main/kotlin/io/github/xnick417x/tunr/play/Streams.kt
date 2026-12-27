@@ -22,30 +22,34 @@ import androidx.media3.datasource.cache.SimpleCache
 import io.github.xnick417x.tunr.Fixes
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Stream
+import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.net.ConnectException
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.float
+import okhttp3.ConnectionSpec
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import java.io.File
-import java.io.IOException
-import java.io.InputStream
-import java.net.Inet4Address
-import java.net.ConnectException
-import java.net.Inet6Address
-import java.net.NoRouteToHostException
-import java.net.SocketTimeoutException
-import java.net.InetAddress
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 class Refused(val status: Int) : IOException("The stream was refused ($status)")
 
@@ -89,6 +93,9 @@ object Streams {
         return Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
     }
 
+    // How long a song waits for the listener's sources (ms).
+    private const val HEAD_START = 3_000L
+
     // The last stream each song got, for its loudness and for telling who refused it.
     val known = ConcurrentHashMap<String, Stream>()
 
@@ -98,8 +105,27 @@ object Streams {
         kept = context.cacheDir.resolve("streams").apply { mkdirs() }
     }
 
-    suspend fun open(id: String): Stream {
+    suspend fun open(id: String, track: Track? = null): Stream {
         Downloads.stream(id)?.let { return it.also { s -> known[id] = s } }
+        val mine = track?.let { runCatching { json.decodeFromString(Stream.serializer(), kept.resolve("$id.mine.json").readText()) }.getOrNull() }
+        if (mine != null && Sources.trusted(mine) && whole(id, mine)) return mine.also { known[id] = it }
+        val look = track?.let { Sources.look(it) } ?: return youtube(id)
+        // YouTube Music is asked meanwhile, to fall back on and for how loud the song is.
+        return supervisorScope {
+            val other = async { youtube(id) }
+            val theirs = withTimeoutOrNull(HEAD_START) { runCatching { look.await() }.getOrNull() }
+                ?: if (runCatching { other.await() }.isSuccess) null else runCatching { look.await() }.getOrNull()
+            if (theirs == null) return@supervisorScope other.await()
+            val loud = withTimeoutOrNull(HEAD_START) { runCatching { other.await().loudness }.getOrNull() }
+            other.cancel()
+            theirs.copy(loudness = loud).also { s ->
+                known[id] = s
+                runCatching { kept.resolve("$id.mine.json").writeText(json.encodeToString(Stream.serializer(), s)) }
+            }
+        }
+    }
+
+    private suspend fun youtube(id: String): Stream {
         val old = runCatching { json.decodeFromString(Stream.serializer(), kept.resolve("$id.json").readText()) }.getOrNull()
         if (old != null && whole(id, old)) return old.also { known[id] = it }
         val s = try {
@@ -115,11 +141,12 @@ object Streams {
 
     fun forget(id: String) {
         kept.resolve("$id.json").delete()
+        kept.resolve("$id.mine.json").delete()
     }
 
     fun clear(except: String?) {
         cache.keys.filter { except == null || !it.startsWith("$except/") }.forEach { cache.removeResource(it) }
-        kept.listFiles()?.filter { it.name != "$except.json" }?.forEach { it.delete() }
+        kept.listFiles()?.filter { it.name != "$except.json" && it.name != "$except.mine.json" }?.forEach { it.delete() }
     }
 
     private fun whole(id: String, s: Stream): Boolean {
@@ -173,7 +200,9 @@ object Streams {
         }
     }
 
-    private fun key(id: String, s: Stream, path: String) = "$id/${s.itag}$path"
+    private fun key(id: String, s: Stream, path: String) = "$id/${s.mine ?: s.itag}$path"
+
+    fun reader(s: Stream): DataSource = if (s.source == Sources.MINE) SourceData(s) else Fetch(s)
 
     fun source(id: String, s: Stream): DataSource.Factory {
         // A live stream's parts are soon gone, so none are kept.
@@ -184,7 +213,7 @@ object Streams {
             // A piece can only be read once it's whole, and the lyrics wait for the song's opening.
             .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setFragmentSize(512 * 1024L))
             .setCacheKeyFactory(CacheKeyFactory { key(id, s, it.uri.path.orEmpty().ifEmpty { "/" }) })
-            .setUpstreamDataSourceFactory { Fetch(s) }
+            .setUpstreamDataSourceFactory { reader(s) }
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         return DataSource.Factory { SongData(s, saved, cached) }
     }
@@ -335,7 +364,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
     companion object {
         private const val CHUNK = 1L shl 20
 
-        val http: OkHttpClient = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
+        val http: OkHttpClient = OkHttpClient.Builder().connectionSpecs(listOf(ConnectionSpec.MODERN_TLS)).connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
         private val v4 = over<Inet4Address>()
         private val v6 = over<Inet6Address>().newBuilder().connectTimeout(4, TimeUnit.SECONDS).build()
         private val six = Regex("[?&/]ip[=/][0-9a-fA-F]*(:|%3A)", RegexOption.IGNORE_CASE)

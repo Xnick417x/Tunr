@@ -257,6 +257,11 @@ data class Stream(
     val segments: List<List<JsonPrimitive>> = emptyList(),
     @SerialName("wait_ms") val waitMs: Long = 0,
     val live: Boolean = false,
+    // Of a file from one of the listener's own sources.
+    val codec: String? = null,
+    val depth: Int? = null,
+    val rate: Int? = null,
+    val mine: String? = null,
 )
 
 @Serializable

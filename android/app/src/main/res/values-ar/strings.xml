@@ -115,4 +115,15 @@
     <string name="share_lyrics">مشاركة الكلمات</string>
     <string name="pick_lines">اختر حتى %1$s أسطر</string>
     <string name="share_picture">مشاركة كصورة</string>
+    <string name="headphones">سماعات الرأس</string>
+    <string name="headphones_desc">منحنيات جاهزة من AutoEq تجعل صوت السماعات متوازنًا.</string>
+    <string name="save_preset">حفظ الإعداد المسبق</string>
+    <string name="keep_output">استخدامه دائمًا على %1$s</string>
+    <string name="move_up">نقل لأعلى</string>
+    <string name="sources_mobile">الاستخدام عبر بيانات الجوال</string>
+    <string name="sources_mobile_desc">قد تكون ملفاتها أكبر بكثير من ملفات YouTube Music.</string>
+    <string name="sources_downloads_desc">تأتي الأغاني من مصادرك عندما تتوفر فيها. قد يبلغ حجم الملفات غير المضغوطة عشرة أضعاف أو أكثر.</string>
+    <string name="sources_not_saved">تعذّر حفظ مصادرك.</string>
+    <string name="slowed">مبطّأ</string>
+    <string name="sped_up">مسرّع</string>
 </resources>

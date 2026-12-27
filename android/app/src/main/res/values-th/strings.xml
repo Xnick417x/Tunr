@@ -115,4 +115,15 @@
     <string name="share_lyrics">แชร์เนื้อเพลง</string>
     <string name="pick_lines">เลือกได้สูงสุด %1$s บรรทัด</string>
     <string name="share_picture">แชร์เป็นรูปภาพ</string>
+    <string name="headphones">หูฟัง</string>
+    <string name="headphones_desc">เส้นโค้งสำเร็จรูปจาก AutoEq ที่ช่วยให้เสียงหูฟังสมดุล</string>
+    <string name="save_preset">บันทึกค่าที่ตั้งไว้</string>
+    <string name="keep_output">ใช้กับ %1$s เสมอ</string>
+    <string name="move_up">เลื่อนขึ้น</string>
+    <string name="sources_mobile">ใช้กับอินเทอร์เน็ตมือถือ</string>
+    <string name="sources_mobile_desc">ไฟล์อาจใหญ่กว่าของ YouTube Music หลายเท่า</string>
+    <string name="sources_downloads_desc">เพลงจะมาจากแหล่งของคุณเมื่อมีเพลงนั้น ไฟล์แบบไม่สูญเสียคุณภาพอาจใหญ่กว่าสิบเท่าขึ้นไป</string>
+    <string name="sources_not_saved">บันทึกแหล่งของคุณไม่ได้</string>
+    <string name="slowed">ช้าลง</string>
+    <string name="sped_up">เร็วขึ้น</string>
 </resources>

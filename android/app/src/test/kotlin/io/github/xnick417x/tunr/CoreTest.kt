@@ -37,10 +37,18 @@ import io.github.xnick417x.tunr.ui.Theme
 import androidx.compose.ui.graphics.luminance
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
+import io.github.xnick417x.tunr.play.Curves
+import io.github.xnick417x.tunr.play.Reverb
 import io.github.xnick417x.tunr.play.SoundProcessor
+import io.github.xnick417x.tunr.play.Stereo
+import io.github.xnick417x.tunr.play.crossfade
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.min
+import io.github.xnick417x.tunr.data.Eq
+import io.github.xnick417x.tunr.data.Kept
+import io.github.xnick417x.tunr.data.SongSound
+import io.github.xnick417x.tunr.data.Tempo
 import io.github.xnick417x.tunr.data.LYRIC_SOURCES
 import io.github.xnick417x.tunr.data.preferred
 import io.github.xnick417x.tunr.data.romanized
@@ -123,6 +131,99 @@ class CoreTest {
         take()
         assertTrue(sound.isEnded)
         return out.toDoubleArray()
+    }
+
+    // Both sides of what comes out, for a sound that differs on each.
+    private fun sides(reverb: Reverb.Want, stereo: Stereo.Want, long: Int, of: (Int) -> Pair<Double, Double>): Pair<DoubleArray, DoubleArray> {
+        val sound = SoundProcessor()
+        sound.set(0f, null, 0, reverb, stereo)
+        sound.configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
+        sound.flush(AudioProcessor.StreamMetadata.DEFAULT)
+        val (l, r) = ArrayList<Double>() to ArrayList<Double>()
+        for (from in 0 until long step 960) {
+            val given = ByteBuffer.allocateDirect(960 * 4).order(ByteOrder.nativeOrder())
+            for (n in from until from + 960) of(n).let { (a, b) -> given.putShort((a * 32767).toInt().toShort()); given.putShort((b * 32767).toInt().toShort()) }
+            given.flip()
+            sound.queueInput(given)
+            sound.output.let { o -> while (o.hasRemaining()) { l += o.short / 32768.0; r += o.short / 32768.0 } }
+        }
+        return l.toDoubleArray() to r.toDoubleArray()
+    }
+
+    @Test
+    fun `a headphone's curve becomes the bands, and is found by its name`() {
+        val hd650 = listOf(7.0, 2.6, -1.2, -2.2, 0.5, -1.0, 0.7, -1.2, 5.1, -3.6)
+        val hz = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+        val got = Curves.gains("Preamp: -7.4 dB\n" + hz.indices.joinToString("\n") { "Filter ${it + 1}: ON PK Fc ${hz[it]} Hz Gain ${hd650[it]} dB Q 1.41" })!!
+        assertTrue(got[0] > 6.5 && got[8] > 4 && got[3] < -1.5)
+        // What the equalizer then does is what the headphones need.
+        val made = EqMath.design(got.toFloatArray(), 48_000.0)
+        got.forEachIndexed { i, db -> assertEquals(db.toDouble(), EqMath.curve(made, BANDS[i].toDouble(), 48_000.0), 0.3) }
+        assertNull(Curves.gains("404: Not Found"))
+        val all = Curves.list("# Index\n- [Sony WH-1000XM4](./oratory1990/over-ear/Sony%20WH-1000XM4) by oratory1990\n- [Sennheiser HD 650](./x/Sennheiser%20HD%20650) by crinacle on 711")
+        assertEquals("Sony WH-1000XM4", Curves.find(all, "wh1000 xm4").single().name)
+        assertEquals("crinacle on 711", Curves.find(all, "hd650").single().by)
+    }
+
+    @Test
+    fun `a song keeps its sound, headphones their equalizer, and the others go on as before`() {
+        val (flat, loud, own) = Triple(Eq(), Eq(true, "6,0,0,0,0,0,0,0,0,0"), Eq(true, "0,0,0,0,0,0,0,0,0,6"))
+        val slow = Tempo(speed = 0.85f, reverb = 55, room = "hall")
+        var k = Kept()
+        val before = k.live("a", null)
+        k = k.change("a", null, own to slow)
+        k = k.remember(SongSound("a", "A", "X", own, slow), null, before)
+        assertEquals(own to slow, k.live("a", null))
+        assertEquals(flat to Tempo(), k.live("b", null))
+        // The headphones' own goes before the usual one, and behind the song's.
+        k = k.keep("buds", true, loud)
+        assertEquals(loud to Tempo(), k.live("b", "buds"))
+        assertEquals(flat to Tempo(), k.live("b", "speaker"))
+        assertEquals(own to slow, k.live("a", "buds"))
+        // A change goes to the one that is in, and nowhere else.
+        k = k.change("b", "buds", own to Tempo(speed = 1.2f))
+        assertEquals(own to Tempo(speed = 1.2f), k.live("b", "buds"))
+        assertEquals(flat to Tempo(speed = 1.2f), k.live("b", "speaker"))
+        assertEquals(own to slow, k.live("a", "speaker"))
+        assertEquals(k, json.decodeFromString<Kept>(json.encodeToString(k)))
+        k = k.forget("a").keep("buds", false, own)
+        assertEquals(flat to Tempo(speed = 1.2f), k.live("a", "buds"))
+    }
+
+    @Test
+    fun `a crossfade begins and ends whole, and stays as loud in between`() {
+        assertEquals(1f, crossfade(0f).first, 1e-3f)
+        assertEquals(1f, crossfade(1f).second, 1e-3f)
+        for (n in 0..10) crossfade(n / 10f).let { (a, b) -> assertEquals(1f, a * a + b * b, 1e-3f) }
+    }
+
+    @Test
+    fun `mono, balance and crossfeed do to each side what they say`() {
+        val left = { n: Int -> tone(300.0, 0.3, n) to 0.0 }
+        val none = sides(Reverb.Want(), Stereo.Want(), 48_000, left)
+        assertEquals(0.0, none.second.maxOf { kotlin.math.abs(it) }, 0.0)
+        val mono = sides(Reverb.Want(), Stereo.Want(mono = true), 48_000, left)
+        assertTrue(mono.first.contentEquals(mono.second))
+        assertEquals(power(none.first) - 6, power(mono.first), 0.1)
+        val over = sides(Reverb.Want(), Stereo.Want(balance = 100), 48_000) { n -> tone(300.0, 0.3, n).let { it to it } }
+        assertTrue(over.first.all { kotlin.math.abs(it) < 1e-3 })
+        assertEquals(power(none.first) + 3, power(over.second), 0.1)
+        // The other ear hears the lows, and hardly any of the highs.
+        fun other(kind: String, hz: Double) = sides(Reverb.Want(), Stereo.Want(crossfeed = kind), 48_000) { n -> tone(hz, 0.3, n) to 0.0 }.let { (a, b) -> power(b) - power(a) }
+        assertTrue(other("strong", 100.0) > other("light", 100.0) + 3)
+        assertTrue(other("medium", 100.0) > other("medium", 8_000.0) + 10)
+    }
+
+    @Test
+    fun `reverb rings on after a sound, longer in a bigger room, and never clips`() {
+        val click = { n: Int -> (if (n < 4_800) tone(800.0, 0.5, n) else 0.0).let { it to it } }
+        fun tail(w: Reverb.Want) = sides(w, Stereo.Want(), 96_000, click).first.let { a -> a.drop(4_800 + 24_000).take(24_000).sumOf { it * it } }
+        assertEquals(0.0, tail(Reverb.Want(0, "hall")), 0.0)
+        assertTrue(tail(Reverb.Want(50, "room")) > 0)
+        assertTrue(tail(Reverb.Want(50, "hall")) > 4 * tail(Reverb.Want(50, "room")))
+        assertTrue(tail(Reverb.Want(50, "big_hall")) > 2 * tail(Reverb.Want(50, "hall")))
+        val loud = sides(Reverb.Want(100, "big_hall"), Stereo.Want(), 144_000) { n -> tone(220.0, 0.95, n).let { it to it } }
+        assertTrue(loud.first.maxOf { kotlin.math.abs(it) } < 0.99)
     }
 
     private fun band(i: Int) = FloatArray(10) { if (it == i) 12f else 0f }

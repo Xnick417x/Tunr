@@ -33,6 +33,8 @@ def android(key, text):
         text = text.replace("{ $%s }" % name, f"%{n}$s")
     if re.search(r"\{", text):
         return None
+    if "source" in key:
+        text = text.replace("Aeri", "Tunr")
     return html.escape(text, quote=False).replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')
 
 

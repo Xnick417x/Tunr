@@ -14,14 +14,15 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.Host
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Sources
 import io.github.xnick417x.tunr.play.Streams
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toOkioPath
-import java.util.Locale
 
 class App : Application(), SingletonImageLoader.Factory {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -34,6 +35,7 @@ class App : Application(), SingletonImageLoader.Factory {
         Local.init(this)
         Downloads.init(this)
         Streams.init(this)
+        Sources.init()
         val host = object : Host {
             override fun turnstile() = LyricsCheck.token()
             override fun seal(secret: ByteArray) = Safe.seal(secret)
@@ -67,6 +69,8 @@ class App : Application(), SingletonImageLoader.Factory {
         private lateinit var app: App
 
         fun text(id: Int): String = app.getString(id)
+
+        fun <T : Any> system(kind: Class<T>): T = app.getSystemService(kind)
 
         fun folder(name: String) = app.noBackupFilesDir.resolve(name)
 

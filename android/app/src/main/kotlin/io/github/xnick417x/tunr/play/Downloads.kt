@@ -30,15 +30,16 @@ import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
+import io.github.xnick417x.tunr.sources.SourceFail
 import io.github.xnick417x.tunr.ui.Toasts
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import okhttp3.Request
-import java.io.File
-import java.io.IOException
 
 @Serializable
 data class Saved(val track: Track, val stream: Stream? = null, val at: Long = 0, val bytes: Long = 0)
@@ -159,11 +160,14 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val dir = Downloads.folder(id)
         var s: Stream? = null
         for (attempt in 0..2) {
-            val found = Streams.resolve(id, true, true)
+            val found = (if (attempt == 0) runCatching { Sources.download(d.track) }.getOrNull() else null) ?: Streams.resolve(id, true, true)
             try {
                 sound(d, found, dir)
                 s = found
                 break
+            } catch (e: SourceFail) {
+                Sources.failed(id, found, e)
+                dir.resolve("audio.part").delete()
             } catch (e: Refused) {
                 Engine.call("stream_refused", "id" to id, "source" to found.source)
                 if (attempt == 2) throw e
@@ -216,7 +220,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val file = dir.resolve(name)
             if (s.segments.isNotEmpty() && file.exists()) return@forEachIndexed
             val part = dir.resolve("$name.part")
-            val from = Fetch(s)
+            val from = Streams.reader(s)
             try {
                 val total = from.open(DataSpec(Uri.parse("tunr://${d.track.id}/$name"))).coerceAtLeast(1)
                 var got = 0L

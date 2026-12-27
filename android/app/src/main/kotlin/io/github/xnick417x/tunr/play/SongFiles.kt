@@ -128,6 +128,9 @@ class SongFiles : DocumentsProvider() {
                 s.stream!!.segments.isNotEmpty() -> Kind("aac", "audio/aac", size)
                 ogg(files(s)[0]) -> Kind("opus", MimeTypeMap.getSingleton().getMimeTypeFromExtension("opus") ?: "audio/ogg", size)
                 webm(files(s)[0]) -> Kind("webm", "audio/webm", size)
+                s.stream.codec == "FLAC" -> Kind("flac", "audio/flac", size)
+                s.stream.codec == "MP3" -> Kind("mp3", "audio/mpeg", size)
+                s.stream.codec == "WAV" -> Kind("wav", "audio/x-wav", size)
                 else -> Kind("m4a", "audio/mp4", size)
             }
         }

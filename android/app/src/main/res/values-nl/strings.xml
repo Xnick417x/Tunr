@@ -115,4 +115,15 @@
     <string name="share_lyrics">Songtekst delen</string>
     <string name="pick_lines">Kies maximaal %1$s regels</string>
     <string name="share_picture">Delen als afbeelding</string>
+    <string name="headphones">Koptelefoons</string>
+    <string name="headphones_desc">Kant-en-klare curves van AutoEq die koptelefoons evenwichtig laten klinken.</string>
+    <string name="save_preset">Voorinstelling opslaan</string>
+    <string name="keep_output">Altijd gebruiken op %1$s</string>
+    <string name="move_up">Omhoog</string>
+    <string name="sources_mobile">Gebruiken via mobiele data</string>
+    <string name="sources_mobile_desc">De bestanden kunnen vele malen groter zijn dan die van YouTube Music.</string>
+    <string name="sources_downloads_desc">Nummers komen van je bronnen als die ze hebben. Lossless bestanden kunnen tien keer zo groot zijn of nog groter.</string>
+    <string name="sources_not_saved">Je bronnen konden niet worden opgeslagen.</string>
+    <string name="slowed">Vertraagd</string>
+    <string name="sped_up">Versneld</string>
 </resources>

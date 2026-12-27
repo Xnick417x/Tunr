@@ -115,4 +115,15 @@
     <string name="share_lyrics">歌詞を共有</string>
     <string name="pick_lines">%1$s行まで選択</string>
     <string name="share_picture">画像として共有</string>
+    <string name="headphones">ヘッドホン</string>
+    <string name="headphones_desc">ヘッドホンの音をバランスよくする AutoEq の設定です。</string>
+    <string name="save_preset">プリセットを保存</string>
+    <string name="keep_output">%1$s で常に使う</string>
+    <string name="move_up">上へ移動</string>
+    <string name="sources_mobile">モバイルデータで使う</string>
+    <string name="sources_mobile_desc">ファイルは YouTube Music の何倍も大きいことがあります。</string>
+    <string name="sources_downloads_desc">ソースに曲があればそこから保存します。ロスレスのファイルは 10 倍以上のサイズになることがあります。</string>
+    <string name="sources_not_saved">ソースを保存できませんでした。</string>
+    <string name="slowed">スロー</string>
+    <string name="sped_up">スピードアップ</string>
 </resources>

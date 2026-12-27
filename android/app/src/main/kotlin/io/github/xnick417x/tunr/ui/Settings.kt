@@ -7,6 +7,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,39 +21,37 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import kotlin.math.roundToInt
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,8 +59,8 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import io.github.xnick417x.tunr.BuildConfig
 import io.github.xnick417x.tunr.Crash
-import io.github.xnick417x.tunr.Updates
 import io.github.xnick417x.tunr.R
+import io.github.xnick417x.tunr.Updates
 import io.github.xnick417x.tunr.data.Account
 import io.github.xnick417x.tunr.data.Channel
 import io.github.xnick417x.tunr.data.Local
@@ -69,12 +70,18 @@ import io.github.xnick417x.tunr.data.sized
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.play.BANDS
+import io.github.xnick417x.tunr.play.CROSSFEEDS
+import io.github.xnick417x.tunr.play.Curves
 import io.github.xnick417x.tunr.play.EqMath
+import io.github.xnick417x.tunr.play.Headphones
 import io.github.xnick417x.tunr.play.Listen
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Preset
 import io.github.xnick417x.tunr.play.Streams
 import kotlin.math.log2
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 object Session {
@@ -175,6 +182,29 @@ fun SettingsScreen() {
             }
             Action(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), stringResource(R.string.settings_equalizer_desc)) { Nav.open(Page.Equalizer) }
             Action(Glyph.Gauge, stringResource(R.string.settings_playback_speed), stringResource(R.string.speed_desc)) { Sheets.show { SpeedSheet() } }
+            val lengths = listOf(0, 3, 6, 9, 12)
+            Choice(stringResource(R.string.settings_crossfade_songs), lengths.map { if (it == 0) stringResource(R.string.ui_off) else stringResource(R.string.ui_duration_seconds, "$it") }, lengths.indexOf(Prefs.crossfade), stringResource(R.string.settings_crossfade_songs_desc)) { Prefs.crossfade = lengths[it] }
+            Choice(stringResource(R.string.settings_headphone_crossfeed), listOf(R.string.ui_off, R.string.ui_crossfeed_light, R.string.ui_crossfeed_medium, R.string.ui_crossfeed_strong).map { stringResource(it) }, CROSSFEEDS.indexOf(Prefs.crossfeed), stringResource(R.string.settings_headphone_crossfeed_desc)) {
+                Prefs.crossfeed = CROSSFEEDS[it]
+                Playback.applySound()
+            }
+            Toggle(stringResource(R.string.settings_mono_audio), stringResource(R.string.settings_mono_audio_desc), Prefs.mono) {
+                Prefs.mono = it
+                Playback.applySound()
+            }
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 11.dp)) {
+                Row {
+                    T(stringResource(R.string.settings_balance), Modifier.weight(1f), size = 15.sp, weight = FontWeight.Medium)
+                    T("%+d%%".format(Prefs.balance).replace("+0%", "0%"), size = 13.sp, color = Ink.dim)
+                }
+                T(stringResource(R.string.settings_balance_desc), Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 5, height = 16.5.sp)
+                Slider(Prefs.balance.toFloat(), -100f..100f, stringResource(R.string.settings_balance), step = 5f) {
+                    Prefs.balance = it.roundToInt()
+                    Playback.applySound()
+                }
+            }
+            Action(Glyph.Music, stringResource(R.string.settings_sources), stringResource(R.string.settings_sources_empty)) { Sheets.show { SourcesSheet() } }
+            if (Playback.sounds.songs.isNotEmpty()) Action(Glyph.Music, stringResource(R.string.settings_remembered_songs)) { Sheets.show { RememberedSongs() } }
             Toggle(stringResource(R.string.skip_silence), stringResource(R.string.skip_silence_desc), Prefs.skipSilence) {
                 Prefs.skipSilence = it
                 Playback.applySound()
@@ -290,7 +320,7 @@ fun Action(glyph: String?, title: String, about: String? = null, onTap: () -> Un
 @Composable
 fun Choice(title: String, names: List<String>, now: Int, about: String? = null, onPick: (Int) -> Unit) = Column(Modifier.padding(vertical = 11.dp)) {
     T(title, Modifier.padding(horizontal = 16.dp), size = 15.sp, weight = FontWeight.Medium)
-    if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 3, height = 16.5.sp)
+    if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 5, height = 16.5.sp)
     Chips(names.mapIndexed { i, n -> n to (i == now) }, Modifier.padding(top = 9.dp), onPick)
 }
 
@@ -350,15 +380,15 @@ fun EqualizerScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = room) {
         item { TopLine(stringResource(R.string.settings_equalizer)) }
         item { EqualizerSwitch(stringResource(R.string.settings_equalizer_desc)) }
-        item { Bands(high - 150.dp) }
+        item { Bands(high - 196.dp) { Sheets.close() } }
     }
 }
 
 // The same over the player, so the song stays in view.
 @Composable
-fun EqualizerSheet() = Sheet {
+fun EqualizerSheet(): Unit = Sheet {
     EqualizerSwitch(null)
-    Bands(sheetRoom() - 64.dp)
+    Bands(sheetRoom() - 110.dp) { Sheets.show { EqualizerSheet() } }
 }
 
 @Composable
@@ -378,11 +408,12 @@ private fun EqualizerSwitch(about: String?) = Column {
         Switch(Prefs.eqOn)
     }
     if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp), size = 12.5.sp, color = Ink.dim, lines = 3, height = 16.5.sp)
+    Playback.output?.let { (key, name) -> Flip(stringResource(R.string.keep_output, name), Playback.sounds.output(key) != null, Modifier.padding(horizontal = 16.dp)) { Playback.keepHere(it) } }
 }
 
 // All of it is seen at once: the bands share what "high" leaves them.
 @Composable
-private fun Bands(high: Dp) {
+private fun Bands(high: Dp, back: () -> Unit) {
     fun set(gains: String) {
         Prefs.eqOn = true
         Prefs.eq = gains
@@ -392,7 +423,20 @@ private fun Bands(high: Dp) {
     val same = { p: String -> p.split(',').map { it.toFloat() } == gains.toList() }
     val row = ((high - 132.dp) / 10).coerceIn(24.dp, 36.dp)
     Column {
-        Chips(PRESETS.map { (n, p) -> stringResource(n) to same(p) }, Modifier.padding(top = 4.dp)) { set(PRESETS[it].second) }
+        // The listener's own come first, and what can be done with the bands as they are now stands before them.
+        val own = Curves.saved
+        val mine = own.find { it.gains == gains.toList() }
+        val custom = mine == null && PRESETS.none { same(it.second) }
+        val first = listOfNotNull(stringResource(R.string.headphones), if (mine != null) stringResource(R.string.ui_remove) else if (custom) stringResource(R.string.save_preset) else null)
+        Chips(first.map { it to false } + own.map { it.name to (it == mine) } + PRESETS.map { (n, p) -> stringResource(n) to (mine == null && same(p)) }, Modifier.padding(top = 4.dp)) { i ->
+            val n = i - first.size
+            when {
+                i == 0 -> Sheets.show { HeadphonesSheet(::set, back) }
+                n < 0 -> if (mine != null) Curves.drop(mine) else Sheets.show { SavePreset(gains.toList(), back) }
+                n < own.size -> set(own[n].gains.joinToString(","))
+                else -> set(PRESETS[n - own.size].second)
+            }
+        }
         Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { i, v -> set(Prefs.gains.copyOf().also { it[i] = v }.joinToString(",")) }
         repeat(10) { i ->
             val name = if (BANDS[i] >= 1000) "${(BANDS[i] / 1000).toInt()} kHz" else "${BANDS[i].toInt()} Hz"
@@ -400,6 +444,65 @@ private fun Bands(high: Dp) {
                 T(name, Modifier.size(56.dp, 18.dp), size = 13.sp, color = Ink.dim)
                 Slider(gains[i], -12f..12f, name, Modifier.weight(1f), step = 0.5f, color = LocalAccent.current) { v -> set(gains.copyOf().also { it[i] = v }.joinToString(",")) }
                 T("%+.1f".format(gains[i]), Modifier.size(40.dp, 18.dp), size = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RememberedSongs() = Sheet(stringResource(R.string.settings_remembered_songs), scroll = false) {
+    LazyColumn(Modifier.heightIn(max = sheetRoom())) {
+        items(Playback.sounds.songs.reversed()) { s ->
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    T(s.title, weight = FontWeight.Medium)
+                    T(s.artist, size = 12.5.sp, color = Ink.dim)
+                }
+                Pill(stringResource(R.string.settings_remembered_forget), small = true) { Playback.forget(s.id) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavePreset(gains: List<Float>, back: () -> Unit) = Sheet(stringResource(R.string.save_preset)) {
+    var name by remember { mutableStateOf("") }
+    fun save() {
+        if (name.isBlank()) return
+        Curves.keep(Preset(name.trim(), gains))
+        back()
+    }
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Field(name, stringResource(R.string.dialog_name), focus = true, onDone = ::save) { name = it } }
+    Pill(stringResource(R.string.settings_save), Modifier.padding(16.dp).fillMaxWidth(), bright = true, onTap = ::save)
+}
+
+// The one picked is kept as a preset with its name.
+@Composable
+private fun HeadphonesSheet(set: (String) -> Unit, back: () -> Unit) = Sheet(stringResource(R.string.headphones), scroll = false) {
+    var asked by remember { mutableStateOf("") }
+    var all by remember { mutableStateOf<List<Headphones>?>(emptyList()) }
+    var tried by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tried) { all = Curves.all() }
+    val scope = rememberCoroutineScope()
+    val offline = stringResource(R.string.nav_offline)
+    T(stringResource(R.string.headphones_desc), Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp), size = 12.5.sp, color = Ink.dim, lines = 3, height = 16.5.sp)
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Field(asked, stringResource(R.string.settings_search), Glyph.Search) { asked = it } }
+    val list = all
+    if (list == null) Problem(EngineError("offline", offline)) {
+        all = emptyList()
+        tried++
+    } else if (list.isEmpty()) Waiting(Modifier.height(120.dp)) else {
+        val found = remember(asked, list) { if (asked.isBlank()) emptyList() else Curves.find(list, asked) }
+        LazyColumn(Modifier.height(sheetRoom() * 0.6f)) {
+            items(found) { h ->
+                MenuRow(Glyph.Headphones, h.name, detail = h.by) {
+                    scope.launch {
+                        val gains = Curves.of(h) ?: return@launch Toasts.show(EngineError("offline", offline))
+                        Curves.keep(Preset(h.name, gains))
+                        set(gains.joinToString(","))
+                        back()
+                    }
+                }
             }
         }
     }

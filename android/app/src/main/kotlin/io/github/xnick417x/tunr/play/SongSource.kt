@@ -44,7 +44,7 @@ class SongSource(private var item: MediaItem, private val scope: CoroutineScope)
         val handler: Handler = Util.createHandlerForCurrentLooper()
         failed = null
         job = scope.launch {
-            val found = runCatching { Streams.open(item.mediaId) }
+            val found = runCatching { Streams.open(item.mediaId, (item.localConfiguration?.tag as? Entry)?.track) }
             handler.post {
                 if (job == null) return@post
                 found.fold({ s ->

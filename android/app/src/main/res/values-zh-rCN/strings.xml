@@ -115,4 +115,15 @@
     <string name="share_lyrics">分享歌词</string>
     <string name="pick_lines">最多选择 %1$s 行</string>
     <string name="share_picture">以图片分享</string>
+    <string name="headphones">耳机</string>
+    <string name="headphones_desc">AutoEq 的现成曲线，让耳机的声音更均衡。</string>
+    <string name="save_preset">保存预设</string>
+    <string name="keep_output">始终用于 %1$s</string>
+    <string name="move_up">上移</string>
+    <string name="sources_mobile">使用移动数据时启用</string>
+    <string name="sources_mobile_desc">其文件可能比 YouTube Music 的大很多倍。</string>
+    <string name="sources_downloads_desc">来源中有的歌曲会从来源下载。无损文件可能有十倍大甚至更大。</string>
+    <string name="sources_not_saved">无法保存你的来源。</string>
+    <string name="slowed">慢速</string>
+    <string name="sped_up">加速</string>
 </resources>

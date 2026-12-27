@@ -88,6 +88,7 @@ import io.github.xnick417x.tunr.data.Card
 import io.github.xnick417x.tunr.data.Collection
 import io.github.xnick417x.tunr.data.Credit
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.clock
@@ -95,6 +96,8 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.ROOMS
+import io.github.xnick417x.tunr.play.Sources
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.Unwanted
 import java.time.LocalDate
@@ -269,10 +272,8 @@ private fun SongInfo(t: Track) = Sheet(stringResource(R.string.ui_song_info)) {
     day.value?.let { Fact(stringResource(R.string.upload_date), LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))) }
     likes?.let { n -> stringResource(R.string.player_likes, count(n)).split(" · ").let { Fact(it.first(), it.last()) } }
     Streams.known[t.id]?.let { s ->
-        val kind = if (s.opus) "Opus" else "AAC"
-        val rate = s.bitrate?.let { stringResource(R.string.ui_audio_kbps, "${it / 1000}") } ?: if (s.itag == 234) stringResource(R.string.ui_audio_kbps, "128") else null
-        val from = if (s.source == "saved") stringResource(R.string.ui_downloaded) else null
-        Fact(stringResource(R.string.ui_audio_quality), listOfNotNull(kind, rate, from).joinToString(" • "))
+        val from = if (s.source == "saved") stringResource(R.string.ui_downloaded) else Sources.name(s)?.let { stringResource(R.string.ui_audio_origin_source, it) }
+        Fact(stringResource(R.string.ui_audio_quality), listOfNotNull(soundOf(s), from).joinToString(" • "))
     }
     credits.value?.forEach { c -> Fact(c.role, c.names.joinToString(", ")) }
     if (credits.loading) Waiting(Modifier.height(60.dp))
@@ -514,9 +515,30 @@ fun SleepSheet() = Sheet(stringResource(R.string.player_sleep_timer)) {
     MenuRow(Glyph.Music, stringResource(R.string.player_sleep_song_end)) { pick(-1) }
 }
 
+private data class Way(val speed: Float, val pitch: Float, val bass: Int, val reverb: Int, val room: String)
+
+// Such as "Opus 139 kbps".
+@Composable
+fun soundOf(s: Stream): String {
+    val rate = s.bitrate?.let { it / 1000 } ?: if (s.itag == 234) 128 else null
+    // "FLAC 24/96" says more than how many bits a second it takes.
+    if (s.depth != null) return "${s.codec} ${s.depth}/${((s.rate ?: 44_100) / 1000f).toString().removeSuffix(".0")}"
+    return listOfNotNull(s.codec ?: if (s.opus) "Opus" else "AAC", rate?.let { stringResource(R.string.ui_audio_kbps, "$it") }).joinToString(" ")
+}
+
 @Composable
 fun SpeedSheet() = Sheet(stringResource(R.string.settings_speed)) {
     Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+        // Slowed takes the pitch down with it, and sped up leaves it, as on Aeri.
+        val ways = listOf(Way(0.85f, -2.8f, 30, 55, "hall"), Way(1.15f, 0f, 15, 10, "room"))
+        val now = Way(Prefs.speed, Prefs.pitch, Prefs.bass, Prefs.reverb, Prefs.room)
+        Segments(listOf(R.string.slowed, R.string.sped_up).map { stringResource(it) }, ways.indexOf(now), Modifier.padding(bottom = 12.dp)) {
+            val way = if (ways[it] == now) Way(1f, 0f, 0, 0, "room") else ways[it]
+            Prefs.bass = way.bass
+            Prefs.reverb = way.reverb
+            Prefs.room = way.room
+            Playback.setSpeed(way.speed, way.pitch)
+        }
         Row {
             T(stringResource(R.string.settings_speed), Modifier.weight(1f), color = Ink.dim)
             T("%.2f×".format(Prefs.speed), weight = FontWeight.SemiBold)
@@ -536,9 +558,23 @@ fun SpeedSheet() = Sheet(stringResource(R.string.settings_speed)) {
             T("+${Prefs.bass}%", weight = FontWeight.SemiBold)
         }
         Slider(Prefs.bass.toFloat(), 0f..100f, stringResource(R.string.settings_eq_bass_boost), step = 5f) { bass(it.roundToInt()) }
+        fun reverb(percent: Int, room: String = Prefs.room) {
+            Prefs.reverb = percent
+            Prefs.room = room
+            Playback.applySound()
+        }
+        Row(Modifier.padding(top = 10.dp)) {
+            T(stringResource(R.string.settings_reverb), Modifier.weight(1f), color = Ink.dim)
+            T("${Prefs.reverb}%", weight = FontWeight.SemiBold)
+        }
+        Slider(Prefs.reverb.toFloat(), 0f..100f, stringResource(R.string.settings_reverb), step = 5f) { reverb(it.roundToInt()) }
+        Segments(listOf(R.string.settings_reverb_room, R.string.settings_reverb_hall, R.string.settings_reverb_big_hall).map { stringResource(it) }, ROOMS.indexOf(Prefs.room), Modifier.padding(top = 4.dp)) { reverb(if (Prefs.reverb == 0) 30 else Prefs.reverb, ROOMS[it]) }
+        Playback.track?.let { t -> Flip(stringResource(R.string.player_remember_song), Playback.sounds.song(t.id) != null, Modifier.padding(top = 8.dp)) { Playback.remember(it) } }
         Pill(stringResource(R.string.ui_back_normal), Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally), small = true) {
             bass(0)
+            reverb(0, "room")
             Playback.setSpeed(1f, 0f)
+            Playback.settle()
         }
     }
 }

@@ -115,4 +115,15 @@
     <string name="share_lyrics">Bagikan lirik</string>
     <string name="pick_lines">Pilih hingga %1$s baris</string>
     <string name="share_picture">Bagikan sebagai gambar</string>
+    <string name="headphones">Headphone</string>
+    <string name="headphones_desc">Kurva siap pakai dari AutoEq agar suara headphone seimbang.</string>
+    <string name="save_preset">Simpan preset</string>
+    <string name="keep_output">Selalu gunakan di %1$s</string>
+    <string name="move_up">Pindahkan ke atas</string>
+    <string name="sources_mobile">Gunakan dengan data seluler</string>
+    <string name="sources_mobile_desc">Filenya bisa berkali-kali lebih besar daripada milik YouTube Music.</string>
+    <string name="sources_downloads_desc">Lagu diambil dari sumber Anda jika tersedia. File lossless bisa sepuluh kali lebih besar atau lebih.</string>
+    <string name="sources_not_saved">Tidak dapat menyimpan sumber Anda.</string>
+    <string name="slowed">Diperlambat</string>
+    <string name="sped_up">Dipercepat</string>
 </resources>

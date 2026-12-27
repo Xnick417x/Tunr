@@ -115,4 +115,15 @@
     <string name="share_lyrics">बोल शेयर करें</string>
     <string name="pick_lines">ज़्यादा से ज़्यादा %1$s पंक्तियाँ चुनें</string>
     <string name="share_picture">तस्वीर के रूप में शेयर करें</string>
+    <string name="headphones">हेडफ़ोन</string>
+    <string name="headphones_desc">AutoEq के तैयार कर्व, जिनसे हेडफ़ोन की आवाज़ संतुलित होती है।</string>
+    <string name="save_preset">प्रीसेट सेव करें</string>
+    <string name="keep_output">%1$s पर हमेशा इस्तेमाल करें</string>
+    <string name="move_up">ऊपर ले जाएं</string>
+    <string name="sources_mobile">मोबाइल डेटा पर इस्तेमाल करें</string>
+    <string name="sources_mobile_desc">इनकी फ़ाइलें YouTube Music की फ़ाइलों से कई गुना बड़ी हो सकती हैं।</string>
+    <string name="sources_downloads_desc">गाने आपके स्रोतों से आते हैं, जब वे वहां मौजूद हों। लॉसलेस फ़ाइलें दस गुना या उससे भी बड़ी हो सकती हैं।</string>
+    <string name="sources_not_saved">आपके स्रोत सेव नहीं हो सके।</string>
+    <string name="slowed">धीमा</string>
+    <string name="sped_up">तेज़</string>
 </resources>

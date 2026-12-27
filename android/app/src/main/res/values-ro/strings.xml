@@ -115,4 +115,15 @@
     <string name="share_lyrics">Distribuie versurile</string>
     <string name="pick_lines">Alege până la %1$s rânduri</string>
     <string name="share_picture">Distribuie ca imagine</string>
+    <string name="headphones">Căști</string>
+    <string name="headphones_desc">Curbe AutoEq gata făcute, pentru un sunet echilibrat în căști.</string>
+    <string name="save_preset">Salvează presetarea</string>
+    <string name="keep_output">Folosește mereu pe %1$s</string>
+    <string name="move_up">Mută în sus</string>
+    <string name="sources_mobile">Folosește pe date mobile</string>
+    <string name="sources_mobile_desc">Fișierele lor pot fi de multe ori mai mari decât cele de pe YouTube Music.</string>
+    <string name="sources_downloads_desc">Melodiile vin din sursele tale când le au. Fișierele fără pierderi pot fi de zece ori mai mari sau chiar mai mult.</string>
+    <string name="sources_not_saved">Sursele tale nu au putut fi salvate.</string>
+    <string name="slowed">Încetinită</string>
+    <string name="sped_up">Accelerată</string>
 </resources>

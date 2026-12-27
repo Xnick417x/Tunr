@@ -115,4 +115,15 @@
     <string name="share_lyrics">가사 공유</string>
     <string name="pick_lines">최대 %1$s줄 선택</string>
     <string name="share_picture">사진으로 공유</string>
+    <string name="headphones">헤드폰</string>
+    <string name="headphones_desc">헤드폰 소리를 고르게 만드는 AutoEq의 준비된 곡선입니다.</string>
+    <string name="save_preset">프리셋 저장</string>
+    <string name="keep_output">%1$s에서 항상 사용</string>
+    <string name="move_up">위로 이동</string>
+    <string name="sources_mobile">모바일 데이터에서 사용</string>
+    <string name="sources_mobile_desc">파일이 YouTube Music보다 몇 배나 클 수 있습니다.</string>
+    <string name="sources_downloads_desc">소스에 노래가 있으면 거기에서 가져옵니다. 무손실 파일은 크기가 열 배 이상일 수 있습니다.</string>
+    <string name="sources_not_saved">소스를 저장하지 못했습니다.</string>
+    <string name="slowed">느리게</string>
+    <string name="sped_up">빠르게</string>
 </resources>

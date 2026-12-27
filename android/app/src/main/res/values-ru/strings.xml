@@ -115,4 +115,15 @@
     <string name="share_lyrics">Поделиться текстом</string>
     <string name="pick_lines">Выберите до %1$s строк</string>
     <string name="share_picture">Поделиться картинкой</string>
+    <string name="headphones">Наушники</string>
+    <string name="headphones_desc">Готовые кривые AutoEq, с которыми наушники звучат ровно.</string>
+    <string name="save_preset">Сохранить пресет</string>
+    <string name="keep_output">Всегда использовать на %1$s</string>
+    <string name="move_up">Переместить выше</string>
+    <string name="sources_mobile">Использовать через мобильную сеть</string>
+    <string name="sources_mobile_desc">Их файлы могут быть во много раз больше, чем в YouTube Music.</string>
+    <string name="sources_downloads_desc">Треки берутся из ваших источников, если они там есть. Файлы без потерь могут быть в десять раз больше и даже крупнее.</string>
+    <string name="sources_not_saved">Не удалось сохранить источники.</string>
+    <string name="slowed">Замедленно</string>
+    <string name="sped_up">Ускоренно</string>
 </resources>

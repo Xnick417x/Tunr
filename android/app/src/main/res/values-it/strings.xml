@@ -115,4 +115,15 @@
     <string name="share_lyrics">Condividi testo</string>
     <string name="pick_lines">Scegli fino a %1$s righe</string>
     <string name="share_picture">Condividi come immagine</string>
+    <string name="headphones">Cuffie</string>
+    <string name="headphones_desc">Curve AutoEq già pronte per un suono equilibrato in cuffia.</string>
+    <string name="save_preset">Salva preset</string>
+    <string name="keep_output">Usa sempre su %1$s</string>
+    <string name="move_up">Sposta su</string>
+    <string name="sources_mobile">Usa con i dati mobili</string>
+    <string name="sources_mobile_desc">I file possono essere molto più grandi di quelli di YouTube Music.</string>
+    <string name="sources_downloads_desc">I brani arrivano dalle tue fonti quando li hanno. I file lossless possono pesare dieci volte tanto o più.</string>
+    <string name="sources_not_saved">Impossibile salvare le tue fonti.</string>
+    <string name="slowed">Rallentato</string>
+    <string name="sped_up">Accelerato</string>
 </resources>

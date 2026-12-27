@@ -197,11 +197,11 @@ class Limiter(rate: Int, private val channels: Int) {
     }
 }
 
-// Loudness, equalizer and bass on everything played, gliding so changes don't click.
+// Loudness, equalizer, bass, reverb and the two sides on everything played, gliding so changes don't click.
 class SoundProcessor : BaseAudioProcessor() {
-    private class Want(val gain: Float, val eq: FloatArray?, val bass: Int)
+    private class Want(val gain: Float, val eq: FloatArray?, val bass: Int, val reverb: Reverb.Want, val stereo: Stereo.Want)
 
-    @Volatile private var want = Want(1f, null, 0)
+    @Volatile private var want = Want(1f, null, 0, Reverb.Want(), Stereo.Want())
     private var made: Want? = null
     private var coefs: List<EqMath.Coefs> = emptyList()
     private var goal = 1.0
@@ -210,10 +210,12 @@ class SoundProcessor : BaseAudioProcessor() {
     private var frame = DoubleArray(0)
     private var bass: Bass? = null
     private var limiter: Limiter? = null
+    private var reverb: Reverb? = null
+    private var stereo: Stereo? = null
     private var step = 0.001
 
-    fun set(gainDb: Float, eq: FloatArray?, bass: Int = 0) {
-        want = Want(10f.pow(gainDb / 20), eq?.takeIf { g -> g.any { it != 0f } }, bass.coerceIn(0, 100))
+    fun set(gainDb: Float, eq: FloatArray?, bass: Int = 0, reverb: Reverb.Want = Reverb.Want(), stereo: Stereo.Want = Stereo.Want()) {
+        want = Want(10f.pow(gainDb / 20), eq?.takeIf { g -> g.any { it != 0f } }, bass.coerceIn(0, 100), reverb, stereo)
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -226,6 +228,8 @@ class SoundProcessor : BaseAudioProcessor() {
         frame = DoubleArray(inputAudioFormat.channelCount)
         bass = Bass(inputAudioFormat.sampleRate.toDouble(), inputAudioFormat.channelCount, want.bass)
         limiter = Limiter(inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
+        reverb = Reverb(inputAudioFormat.sampleRate.toDouble()).also { it.set(want.reverb, true) }
+        stereo = Stereo(inputAudioFormat.sampleRate.toDouble()).also { it.set(want.stereo, true) }
         step = 1.0 / (0.05 * inputAudioFormat.sampleRate)
         made = null
         prepare()
@@ -239,6 +243,8 @@ class SoundProcessor : BaseAudioProcessor() {
         coefs = w.eq?.let { EqMath.design(it, rate) }.orEmpty()
         goal = w.gain.toDouble()
         bass?.set(w.bass)
+        reverb?.set(w.reverb)
+        stereo?.set(w.stereo)
         made = w
     }
 
@@ -253,7 +259,11 @@ class SoundProcessor : BaseAudioProcessor() {
             for (c in 0 until channels) frame[c] = filter(inputBuffer.short / 32768.0, state[c]) * level
             val low = bass?.takeIf { it.on }
             low?.process(frame)
-            limiter?.process(frame, coefs.isNotEmpty() || low != null || level > 1)
+            val room = reverb?.takeIf { it.on }
+            room?.process(frame)
+            val sides = stereo?.takeIf { it.on }
+            sides?.process(frame)
+            limiter?.process(frame, coefs.isNotEmpty() || low != null || room != null || sides?.boosts == true || level > 1)
             for (x in frame) out.putShort(whole(x))
         }
         out.flip()

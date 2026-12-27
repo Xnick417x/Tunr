@@ -136,7 +136,7 @@ private fun SettlesSources() {
 
 // Side by side in one row, whatever the language: longer words get more of it, and all get smaller if they must.
 @Composable
-private fun Segments(names: List<String>, now: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) = Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+fun Segments(names: List<String>, now: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) = Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
     names.forEachIndexed { i, name ->
         val on = i == now
         Box(
@@ -223,6 +223,15 @@ private fun Flip(title: Int, on: Boolean, about: Int? = null, onChange: (Boolean
         T(stringResource(title), size = 15.sp, weight = FontWeight.Medium)
         if (about != null) T(stringResource(about), Modifier.padding(top = 2.dp), size = 12.sp, color = Ink.dim, lines = 4, height = 15.sp)
     }
+    Switch(on)
+}
+
+@Composable
+fun Flip(title: String, on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) = Row(
+    modifier.fillMaxWidth().heightIn(min = 44.dp).toggleable(on, null, Press, role = Role.Switch, onValueChange = onChange),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    T(title, Modifier.weight(1f).padding(end = 14.dp), size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
     Switch(on)
 }
 

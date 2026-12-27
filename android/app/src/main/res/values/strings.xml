@@ -116,4 +116,15 @@
     <string name="share_lyrics">Share lyrics</string>
     <string name="pick_lines">Pick up to %1$s lines</string>
     <string name="share_picture">Share as a picture</string>
+    <string name="headphones">Headphones</string>
+    <string name="headphones_desc">Ready-made curves by AutoEq that make headphones sound even.</string>
+    <string name="save_preset">Save preset</string>
+    <string name="keep_output">Always use on %1$s</string>
+    <string name="move_up">Move up</string>
+    <string name="sources_mobile">Use on mobile data</string>
+    <string name="sources_mobile_desc">Their files can be many times larger than YouTube Music\'s.</string>
+    <string name="sources_downloads_desc">Songs come from your sources when they have them. Lossless files can be ten times the size or more.</string>
+    <string name="sources_not_saved">Couldn\'t save your sources.</string>
+    <string name="slowed">Slowed</string>
+    <string name="sped_up">Sped up</string>
 </resources>

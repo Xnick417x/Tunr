@@ -115,4 +115,15 @@
     <string name="share_lyrics">Chia sẻ lời bài hát</string>
     <string name="pick_lines">Chọn tối đa %1$s dòng</string>
     <string name="share_picture">Chia sẻ dưới dạng ảnh</string>
+    <string name="headphones">Tai nghe</string>
+    <string name="headphones_desc">Đường cong có sẵn của AutoEq giúp âm thanh tai nghe cân bằng.</string>
+    <string name="save_preset">Lưu cài đặt sẵn</string>
+    <string name="keep_output">Luôn dùng trên %1$s</string>
+    <string name="move_up">Chuyển lên</string>
+    <string name="sources_mobile">Dùng khi có dữ liệu di động</string>
+    <string name="sources_mobile_desc">Tệp của chúng có thể lớn hơn nhiều lần so với YouTube Music.</string>
+    <string name="sources_downloads_desc">Bài hát được lấy từ nguồn của bạn khi có. Tệp lossless có thể lớn gấp mười lần hoặc hơn.</string>
+    <string name="sources_not_saved">Không lưu được các nguồn của bạn.</string>
+    <string name="slowed">Làm chậm</string>
+    <string name="sped_up">Tăng tốc</string>
 </resources>

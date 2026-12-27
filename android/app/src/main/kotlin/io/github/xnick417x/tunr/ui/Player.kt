@@ -119,6 +119,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -137,6 +138,7 @@ import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Streams
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -396,7 +398,7 @@ private fun Tools(d: Drawer, now: Panel?, modifier: Modifier, onPick: (Panel) ->
     val scope = rememberCoroutineScope()
     val label = stringResource(R.string.player_tools)
     // Colored while one of the tools it hides is on.
-    val on = Prefs.speed != 1f || Prefs.pitch != 0f || Prefs.eqOn || Playback.sleepAt > 0 || Playback.sleepAtEnd
+    val on = Prefs.speed != 1f || Prefs.pitch != 0f || Prefs.reverb > 0 || Prefs.eqOn || Playback.sleepAt > 0 || Playback.sleepAtEnd
     val accent = LocalAccent.current
     // Nor do they leave while lines are picked, as that would move the lines under the finger.
     LaunchedEffect(d.open, d.touched, Sheets.now == null, Picking.on) {
@@ -970,7 +972,8 @@ private fun Seek() {
     }) { held = it }
     Row(Modifier.fillMaxWidth()) {
         T(clock((at / 1000).toLong()), Modifier.weight(1f), size = 12.sp, color = Ink.dim)
-        T(clock(Playback.duration / 1000), size = 12.sp, color = Ink.dim)
+        Playback.track?.let { Streams.known[it.id] }?.let { T(soundOf(it), size = 11.5.sp, color = Ink.faint) }
+        T(clock(Playback.duration / 1000), Modifier.weight(1f), size = 12.sp, color = Ink.dim, align = TextAlign.End)
     }
 }
 
@@ -980,7 +983,7 @@ private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> 
     val wide = 48.dp
     // Tapped again or held, the lyrics' button brings up everything there is to set about them.
     Panel.entries.forEach { p -> IconButton(p.glyph, stringResource(p.label), size = wide, color = if (now == p) accent else Ink.dim, hold = if (p == Panel.Lyrics) ::openLyricsTools else null) { if (p == Panel.Lyrics && now == p) openLyricsTools() else onPick(p) } }
-    val changed = Prefs.speed != 1f || Prefs.pitch != 0f
+    val changed = Prefs.speed != 1f || Prefs.pitch != 0f || Prefs.reverb > 0
     IconButton(Glyph.Gauge, stringResource(R.string.settings_speed), size = wide, color = if (changed) accent else Ink.dim) { Sheets.show { SpeedSheet() } }
     IconButton(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), size = wide, color = if (Prefs.eqOn) accent else Ink.dim) { Sheets.show { EqualizerSheet() } }
     val asleep = Playback.sleepAt > 0 || Playback.sleepAtEnd

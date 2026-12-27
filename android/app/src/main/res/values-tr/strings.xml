@@ -115,4 +115,15 @@
     <string name="share_lyrics">Sözleri paylaş</string>
     <string name="pick_lines">En fazla %1$s satır seçin</string>
     <string name="share_picture">Resim olarak paylaş</string>
+    <string name="headphones">Kulaklıklar</string>
+    <string name="headphones_desc">Kulaklıkların dengeli ses vermesi için AutoEq\'in hazır eğrileri.</string>
+    <string name="save_preset">Ön ayarı kaydet</string>
+    <string name="keep_output">%1$s üzerinde her zaman kullan</string>
+    <string name="move_up">Yukarı taşı</string>
+    <string name="sources_mobile">Mobil veride kullan</string>
+    <string name="sources_mobile_desc">Dosyaları YouTube Music\'tekilerden kat kat büyük olabilir.</string>
+    <string name="sources_downloads_desc">Şarkılar, varsa kaynaklarınızdan gelir. Kayıpsız dosyalar on kat veya daha büyük olabilir.</string>
+    <string name="sources_not_saved">Kaynaklarınız kaydedilemedi.</string>
+    <string name="slowed">Yavaşlatılmış</string>
+    <string name="sped_up">Hızlandırılmış</string>
 </resources>
