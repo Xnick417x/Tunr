@@ -23,6 +23,7 @@ import io.github.xnick417x.tunr.play.SongFiles
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.opening
 import io.github.xnick417x.tunr.data.best
+import io.github.xnick417x.tunr.data.paced
 import io.github.xnick417x.tunr.ui.Theme
 import androidx.compose.ui.graphics.luminance
 import androidx.media3.common.C
@@ -166,6 +167,18 @@ class CoreTest {
             assertTrue("${t.id}: about", t.about.length > 10 && t.waiting in setOf("sung", "singer", "white"))
             assertTrue(t.id, t.font in FONTS && t.lyricFont in FONTS && t.cover in setOf("plain", "wide", "full", "record"))
         }
+    }
+
+    @Test
+    fun `a line without word timing is swept word by word`() {
+        val line = io.github.xnick417x.tunr.data.LyricLine(start = 1000, dur = 4000, text = "She's right back to being my soldier")
+        val parts = line.paced()
+        assertEquals(line.text, parts.joinToString("") { it.text })
+        assertEquals(7, parts.size)
+        assertTrue(parts.zipWithNext().all { (a, b) -> a.start < b.start } && parts.first().start == 1000 && parts.last().let { it.start + it.dur } <= 5000)
+        assertTrue(line.copy(dur = 60000).paced().last().start < 8000)
+        assertEquals(4, line.copy(text = "君が好き").paced().size)
+        assertTrue(line.copy(dur = 0).paced().isEmpty())
     }
 
     @Test
