@@ -28,8 +28,11 @@ on:
         type: boolean
         default: false
 
+# The jobs that build only read. The two that publish, `attach` and `nightly`, may write,
+# and run nothing of anyone else's but GitHub's own actions. Actions are pinned to a commit
+# throughout, since a tag can be moved to other code.
 permissions:
-  contents: write
+  contents: read
 
 env:
   # What goes into the downloads: the code, assets, build and packaging. Only changes
@@ -47,7 +50,7 @@ jobs:
       nightly: ${{ steps.v.outputs.nightly }}
       skip: ${{ steps.v.outputs.skip }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
 
@@ -61,7 +64,7 @@ jobs:
       # they'd have no Better Lyrics, so nothing is built, rather than falling back to the
       # other's. A fork builds without one.
       - name: Check the lyrics key is set
-        if: github.repository == 'grapedjuice/ytm-rs' && steps.v.outputs.skip != 'true'
+        if: github.repository == 'grapedjuice/aeri' && steps.v.outputs.skip != 'true'
         env:
           NIGHTLY: ${{ steps.v.outputs.nightly }}
           LYRICS_PROXY_KEY_DESKTOP_STABLE: ${{ secrets.LYRICS_PROXY_KEY_DESKTOP_STABLE }}
@@ -97,13 +100,14 @@ jobs:
       YTM_LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       YTM_LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.name }}
 
@@ -144,7 +148,7 @@ jobs:
           & "$env:SystemRoot\System32\tar.exe" -a -c -f "installer\Output\aeri-portable-$env:VERSION${{ matrix.suffix }}.zip" -C $out ytm-rs.exe portable.txt README.md LICENSE
           if ($LASTEXITCODE) { exit 1 }
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: windows-${{ matrix.name }}
           path: |
@@ -163,11 +167,13 @@ jobs:
       YTM_LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       YTM_LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Install libraries
         run: |
@@ -246,7 +252,7 @@ jobs:
             sh -c 'dnf install -yq /out/*.rpm && libs=$(ldd /usr/lib/ytm-rs/ytm-rs) && ! echo "$libs" | grep "not found"'
           cp rpm-out/aeri-*.x86_64.rpm out/
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: linux
           path: |
@@ -271,7 +277,7 @@ jobs:
       YTM_LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       YTM_LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       # Build against Arch's current libraries, rather than repackaging the
       # Ubuntu binary. makepkg produces a pacman-installable .pkg.tar.zst
@@ -289,7 +295,7 @@ jobs:
             -e LYRICS_PROXY_KEY \
             archlinux:latest bash linux/arch.sh "$VERSION"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: arch
           path: out/aeri-*-x86_64.pkg.tar.zst
@@ -313,13 +319,14 @@ jobs:
       YTM_LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       YTM_LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           targets: ${{ matrix.arch }}-apple-darwin
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.arch }}
 
@@ -359,7 +366,7 @@ jobs:
           cp README.md LICENSE "out/$dir/"
           ditto -c -k --norsrc --keepParent "out/$dir" "out/$dir.zip"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: macos-${{ matrix.arch }}
           path: |
@@ -374,13 +381,15 @@ jobs:
       needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success'
     needs: [prepare, windows, linux, arch, macos]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       # Only for the script below: the token isn't left in the checkout.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           path: files
           merge-multiple: true
@@ -412,12 +421,14 @@ jobs:
       needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success'
     needs: [prepare, windows, linux, arch, macos]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           path: files
           merge-multiple: true
