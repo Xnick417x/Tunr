@@ -361,7 +361,7 @@ private suspend fun recent(): TrackPage {
     android.util.Log.i("Tunr", "history opened: ${new.tracks.size} songs, " + if (new.continuation == null) "the end" else "more to come")
     val had = Loads.had<TrackPage>("history") ?: return new
     val ids = had.tracks.mapTo(HashSet()) { it.id }
-    // A list kept from an earlier version, or one read to its end, doesn't say how to go on.
+    // A list read to its end before doesn't say how to go on.
     return if (new.tracks.none { it.id in ids }) new else TrackPage((new.tracks + had.tracks).distinctBy { it.id }, continuation = had.continuation ?: new.continuation)
 }
 
