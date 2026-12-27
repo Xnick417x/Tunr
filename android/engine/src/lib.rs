@@ -26,6 +26,8 @@ mod heatmap;
 mod hls;
 #[path = "../../../src/innertube.rs"]
 mod innertube;
+#[path = "shim/japanese.rs"]
+mod japanese;
 #[path = "../../../src/jsc.rs"]
 mod jsc;
 #[path = "shim/lastfm.rs"]
@@ -50,6 +52,8 @@ mod sponsorblock;
 mod themes_site;
 #[path = "shim/turnstile.rs"]
 mod turnstile;
+#[path = "../../../src/translate.rs"]
+mod translate;
 #[path = "../../../src/tv.rs"]
 mod tv;
 #[path = "shim/update.rs"]
