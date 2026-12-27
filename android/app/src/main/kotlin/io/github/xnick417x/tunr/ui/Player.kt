@@ -658,15 +658,13 @@ private fun Shown(p: Panel, t: Track) = when (p) {
 
 @Composable
 private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-    // Readable on any cover behind them.
-    val back = Modifier.clip(CircleShape).background(Ink.bg.copy(alpha = 0.45f))
-    Box(back) { IconButton(Glyph.ChevronDown, stringResource(R.string.ui_close_now_playing), size = 40.dp, icon = 24.dp) { Nav.player = false } }
+    IconButton(Glyph.ChevronDown, stringResource(R.string.ui_close_now_playing), icon = 24.dp) { Nav.player = false }
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         val e = Playback.entry
         if (e != null && !t.episode && !Playback.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
         if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 2.dp), size = 11.5.sp, color = Ink.dim)
     }
-    Box(back) { IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options), size = 40.dp) { Sheets.show { TrackMenu(t, playing = true) } } }
+    IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { TrackMenu(t, playing = true) } }
 }
 
 @Composable
