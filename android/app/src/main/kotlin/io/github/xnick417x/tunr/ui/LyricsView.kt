@@ -96,7 +96,8 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
         if (l.synced) while (true) withFrameNanos { time = Playback.exo.currentPosition + lead - Lyric.shift }
     }
     val active by remember(l) { derivedStateOf { if (l.synced) l.lines.indexOfLast { it.start <= time } else -1 } }
-    val target by remember(l) { derivedStateOf { if (l.synced) l.lines.indexOfLast { it.start <= time + 400 } else -1 } }
+    // The list moves a little before a line is sung, but never past one that hasn't started.
+    val target by remember(l) { derivedStateOf { if (l.synced) l.lines.indices.indexOfLast { i -> maxOf(l.lines[i].start - 400, l.lines.getOrNull(i - 1)?.start ?: 0) <= time } else -1 } }
     var reading by remember { mutableStateOf(false) }
     LaunchedEffect(state) {
         state.interactionSource.interactions.collect { if (it is DragInteraction.Start) reading = true }
