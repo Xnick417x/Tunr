@@ -398,8 +398,9 @@ private fun Tools(d: Drawer, now: Panel?, modifier: Modifier, onPick: (Panel) ->
     // Colored while one of the tools it hides is on.
     val on = Prefs.speed != 1f || Prefs.pitch != 0f || Prefs.eqOn || Playback.sleepAt > 0 || Playback.sleepAtEnd
     val accent = LocalAccent.current
-    LaunchedEffect(d.open, d.touched, Sheets.now == null) {
-        if (!d.open || Sheets.now != null) return@LaunchedEffect
+    // Nor do they leave while lines are picked, as that would move the lines under the finger.
+    LaunchedEffect(d.open, d.touched, Sheets.now == null, Picking.on) {
+        if (!d.open || Sheets.now != null || Picking.on) return@LaunchedEffect
         delay(10_000)
         scope.launch { d.go(false) }
     }
