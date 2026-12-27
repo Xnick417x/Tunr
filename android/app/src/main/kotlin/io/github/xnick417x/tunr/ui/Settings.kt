@@ -363,6 +363,13 @@ private fun Bands() {
     val same = { p: String -> p.split(',').map { it.toFloat() } == gains.toList() }
     Chips(PRESETS.map { (n, p) -> stringResource(n) to same(p) }, Modifier.padding(bottom = 6.dp)) { set(PRESETS[it].second) }
     Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), Alignment.Center) {
+        Pill(stringResource(R.string.ui_back_normal), small = true) {
+            set(PRESETS[0].second)
+            Prefs.eqOn = false
+            Playback.applySound()
+        }
+    }
     repeat(10) { i ->
         val name = if (BANDS[i] >= 1000) "${(BANDS[i] / 1000).toInt()} kHz" else "${BANDS[i].toInt()} Hz"
         Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
