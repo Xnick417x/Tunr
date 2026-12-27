@@ -37,10 +37,10 @@ class Levels(rate: Int, seconds: Int) : Ear {
     companion object {
         private fun loud(a: FloatArray) = a.sorted().let { it[it.size * 9 / 10] }
 
-        // Where the music is over: it stays far below what it was. In seconds, of a part that goes to the song's end.
+        // Where the music is over, with its last notes: it stays far below what it was. In seconds, of a part that goes to the song's end.
         fun end(a: FloatArray): Float {
             if (a.isEmpty()) return 0f
-            val floor = maxOf(loud(a) - 20, -50f)
+            val floor = maxOf(loud(a) - 32, -55f)
             return (a.indexOfLast { it > floor } + 1) / 20f
         }
 

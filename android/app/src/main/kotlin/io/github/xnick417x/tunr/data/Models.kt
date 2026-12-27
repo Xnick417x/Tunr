@@ -211,6 +211,12 @@ data class LyricLine(
     val romanization: String? = null,
 )
 
+// When the last words are over (ms). Some sources let the last line go on to the end of the song.
+fun Lyrics.over(): Int? = lines.filter { !it.instrumental && it.text.isNotBlank() }.maxOfOrNull { l ->
+    val last = l.parts.filter { it.text.isNotBlank() }.maxByOrNull { it.start + it.dur }
+    if (last != null) last.start + last.dur.coerceAtMost(4_000) else l.start + l.dur.coerceIn(1_500, 6_000)
+}
+
 // Word timing guessed for a line that only has its own: longer words take longer.
 fun LyricLine.paced(): List<LyricPart> {
     val whole = Regex("\\s*\\S+\\s*").findAll(text).map { it.value }.toList()

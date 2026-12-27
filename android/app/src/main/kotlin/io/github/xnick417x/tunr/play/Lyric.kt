@@ -12,6 +12,7 @@ import io.github.xnick417x.tunr.data.Twin
 import io.github.xnick417x.tunr.data.behind
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.borrows
+import io.github.xnick417x.tunr.data.over
 import io.github.xnick417x.tunr.data.sung
 import io.github.xnick417x.tunr.data.withSingers
 import io.github.xnick417x.tunr.data.withWords
@@ -91,6 +92,9 @@ object Lyric {
 
     // How much later lyrics are shown than their source says.
     fun late(l: Lyrics) = shift + Prefs.lyricShift + if (l.sync == "Word") Prefs.wordShift else Prefs.lineShift
+
+    // When the last words of this song have been sung (ms), if its lyrics are timed.
+    fun over(song: String): Long? = now?.takeIf { song == id && it.synced }?.over()?.let { (it + shift).toLong() }
 
     // Lyrics found by hand or read from a file stay with the song they were picked for.
     fun use(l: Lyrics) {

@@ -171,7 +171,7 @@ object Playback {
         exo.addListener(Events)
         exo.repeatMode = Prefs.repeat
         exo.shuffleModeEnabled = Prefs.shuffle
-        fade = Crossfade(scope, { spareSound = SoundProcessor().also(::shape); player(spareSound, false) }, ::edges, ::swap)
+        fade = Crossfade(scope, { spareSound = SoundProcessor().also(::shape); player(spareSound, false) }, ::edges, { track?.let { Lyric.over(it.id) } }, ::swap)
         sounds = runCatching { json.decodeFromString<Kept>(keptFile.readText()) }.getOrElse { Kept(tone.first, tone.second) }
         restore()
         tune()
@@ -578,10 +578,10 @@ object Playback {
         val (a, b) = (queue.getOrNull(now)?.track ?: return@coroutineScope Edges()) to (queue.getOrNull(then)?.track ?: return@coroutineScope Edges())
         val end = async { Listen.ending(a.id)?.let { (it * 1000).toLong() } }
         val start = async { Listen.beginning(b.id)?.let { (it * 1000).toLong() } ?: 0 }
-        // Parts without music are left out here already, or the fade would jump when they are.
+        // An opening without music is left out but for its end, so the music begins in the middle of the fade.
         val left = async { if (Prefs.skipNonMusic && b.moves) withTimeoutOrNull(4_000) { runCatching { parts(b) }.getOrNull() }.orEmpty() else emptyList() }
         val last = skips.filter { it.size == 2 && it[1] * 1000 > duration - 3_000 }.minOfOrNull { (it[0] * 1000).toLong() }
-        Edges(listOfNotNull(end.await(), last).minOrNull(), maxOf(start.await(), opening(left.await())))
+        Edges(listOfNotNull(end.await(), last).minOrNull(), maxOf(start.await(), opening(left.await()) - Crossfade.LASTS / 2))
     }
 
     private suspend fun parts(t: Track) = Engine.ask<List<List<Double>>>("sponsor", "id" to t.id, "duration" to (t.duration ?: 0))
@@ -603,12 +603,16 @@ object Playback {
         swapping = true
         Events.onMediaItemTransition(next.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
         swapping = false
+        cameIn = true
         live = false
         playing = true
         return old
     }
 
     private var swapping = false
+
+    // This song came in by a crossfade, which left out what it should of its opening.
+    private var cameIn = false
 
     fun sleep(minutes: Int) {
         sleeper?.cancel()
@@ -720,7 +724,7 @@ object Playback {
         val may = !live && !t.episode && !sleepAtEnd && exo.repeatMode != Player.REPEAT_MODE_ONE
         // With a crossfade, an ending without music isn't jumped over, as the next song comes in there.
         val fades = may && Prefs.crossfade > 0 && exo.hasNextMediaItem()
-        skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 && !(fades && it[1] * 1000 > duration - 3_000) }?.let { exo.seekTo((it[1] * 1000).toLong()) }
+        skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 && !(cameIn && it[1] * 1000 <= opening(skips)) && !(fades && it[1] * 1000 > duration - 3_000) }?.let { exo.seekTo((it[1] * 1000).toLong()) }
         heardAt = s
         fade.look(exo, queue.takeIf { may })
         // It went on to the next song just now.
@@ -858,6 +862,7 @@ object Playback {
             current = entry?.key ?: 0
             if (!swapping) {
                 fade.cut()
+                cameIn = false
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) fade.passed()
             }
             started(entry?.track)
@@ -869,7 +874,10 @@ object Playback {
 
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
             position = if (live) 0 else new.positionMs
-            if (reason == Player.DISCONTINUITY_REASON_SEEK) fade.cut()
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                fade.cut()
+                cameIn = false
+            }
             if (reason == Player.DISCONTINUITY_REASON_SEEK && old.mediaItemIndex == new.mediaItemIndex) watchStart = new.positionMs / 1000.0
         }
 

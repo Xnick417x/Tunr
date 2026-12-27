@@ -41,6 +41,8 @@ import io.github.xnick417x.tunr.play.Curves
 import io.github.xnick417x.tunr.play.Reverb
 import io.github.xnick417x.tunr.play.SoundProcessor
 import io.github.xnick417x.tunr.play.Stereo
+import io.github.xnick417x.tunr.play.begins
+import io.github.xnick417x.tunr.data.over
 import io.github.xnick417x.tunr.play.crossfade
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -208,6 +210,8 @@ class CoreTest {
         }.starts()
         assertEquals(20f, Levels.end(of(20.0 to 0.3, 10.0 to 0.0005)), 0.1f)
         assertEquals(30f, Levels.end(of(30.0 to 0.3)), 0.1f)
+        // Soft last notes are still music.
+        assertEquals(26f, Levels.end(of(20.0 to 0.3, 6.0 to 0.02, 5.0 to 0.0005)), 0.1f)
         assertEquals(2.9f, Levels.start(of(3.0 to 0.0, 10.0 to 0.3)), 0.1f)
         assertEquals(0f, Levels.start(of(5.0 to 0.01, 10.0 to 0.3)), 0.01f)
     }
@@ -232,12 +236,27 @@ class CoreTest {
     }
 
     @Test
+    fun `a crossfade waits for the last words`() {
+        assertEquals(194_000L, begins(200_000, 6_000, null))
+        assertEquals(194_000L, begins(200_000, 6_000, 180_000))
+        assertEquals(196_500L, begins(200_000, 6_000, 196_500))
+        assertEquals(198_000L, begins(200_000, 6_000, 199_900))
+        assertEquals(199_000L, begins(200_000, 1_000, 210_000))
+        val line = LyricLine(start = 190_000, dur = 40_000, text = "the last one")
+        assertEquals(196_000, Lyrics("x", "Line", lines = listOf(line, LyricLine(start = 230_000, text = ""))).over())
+        val parts = listOf(LyricPart(190_000, 500, "the "), LyricPart(190_500, 900, "last"))
+        assertEquals(191_400, Lyrics("x", "Word", lines = listOf(line.copy(parts = parts))).over())
+        assertEquals(null, Lyrics("x", "Line").over())
+    }
+
+    @Test
     fun `a crossfade begins and ends whole, and stays as loud in between`() {
         assertEquals(1f, crossfade(0f).first, 1e-3f)
         assertEquals(1f, crossfade(1f).second, 1e-3f)
-        for (n in 0..10) crossfade(n / 10f).let { (a, b) -> assertTrue(a * a + b * b in 0.7f..1.01f) }
+        for (n in 0..10) crossfade(n / 10f).let { (a, b) -> assertEquals(1f, a * a + b * b, 1e-3f) }
         // The new song is far below the old one at first.
         assertTrue(crossfade(0.17f).second < 0.2f)
+        for (n in 0..10) assertEquals(crossfade(n / 10f).first, crossfade(1 - n / 10f).second, 1e-3f)
     }
 
     @Test
