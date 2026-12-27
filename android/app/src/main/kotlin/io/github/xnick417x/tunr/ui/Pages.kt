@@ -358,9 +358,11 @@ fun HistoryScreen() {
 // The newest songs, in front of the older ones that were loaded before.
 private suspend fun recent(): TrackPage {
     val new = Engine.ask<TrackPage>("history")
+    android.util.Log.i("Tunr", "history opened: ${new.tracks.size} songs, " + if (new.continuation == null) "the end" else "more to come")
     val had = Loads.had<TrackPage>("history") ?: return new
     val ids = had.tracks.mapTo(HashSet()) { it.id }
-    return if (new.tracks.none { it.id in ids }) new else TrackPage((new.tracks + had.tracks).distinctBy { it.id }, continuation = had.continuation)
+    // A list kept from an earlier version, or one read to its end, doesn't say how to go on.
+    return if (new.tracks.none { it.id in ids }) new else TrackPage((new.tracks + had.tracks).distinctBy { it.id }, continuation = had.continuation ?: new.continuation)
 }
 
 @Composable
