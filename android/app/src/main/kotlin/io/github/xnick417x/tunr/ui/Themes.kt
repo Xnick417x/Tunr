@@ -3,6 +3,7 @@ package io.github.xnick417x.tunr.ui
 import android.content.Context
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -232,7 +233,7 @@ private fun ThemeCard(t: Theme, here: Boolean) {
         if (!here || ThemeSite.newer(t)) {
             val label = stringResource(if (here) R.string.theme_update else R.string.settings_download)
             if (t.id in ThemeSite.busy) Spinner(Modifier.padding(start = 10.dp, bottom = 8.dp).size(22.dp))
-            else Pill(label, Modifier.padding(bottom = 6.dp), Glyph.Download, small = true) { ThemeSite.get(t, here) }
+            else Box(Modifier.padding(bottom = 4.dp)) { Plain(label, 13.sp, Glyph.Download) { ThemeSite.get(t, here) } }
         }
     }
 }

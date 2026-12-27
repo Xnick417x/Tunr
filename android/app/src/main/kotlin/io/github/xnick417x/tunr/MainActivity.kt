@@ -89,7 +89,11 @@ class MainActivity : ComponentActivity() {
 
     private fun opened(i: Intent) {
         if (BuildConfig.DEBUG && i.hasExtra("segments")) Streams.segmentsOnly = i.getBooleanExtra("segments", false)
-        if (BuildConfig.DEBUG) i.getStringExtra("theme")?.let { Prefs.theme = it }
+        // For the tests: puts a theme on, and "?" only tells which one is.
+        if (BuildConfig.APPLICATION_ID.endsWith(".debug")) i.getStringExtra("theme")?.let {
+            if (it != "?") Prefs.theme = it
+            android.util.Log.i("Tunr", "theme ${Prefs.theme}")
+        }
         if (BuildConfig.DEBUG && i.hasExtra("crash")) throw IllegalStateException("a crash asked for, from https://a.test/key=1")
         if (i.getBooleanExtra(PLAYER, false)) Nav.player = true
         when (i.action) {
