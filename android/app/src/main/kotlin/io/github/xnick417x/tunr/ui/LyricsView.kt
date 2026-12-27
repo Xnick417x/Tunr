@@ -318,6 +318,15 @@ private class Inks(val look: Theme, agent: String?, past: Boolean) {
     val moves = lift > 0 || look.rise > 0
 }
 
+// Sources also send parts without any letters.
+internal fun spans(parts: List<LyricPart>): List<Pair<Int, Int>> {
+    val starts = parts.indices.filter { i -> i == 0 || parts[i - 1].text.lastOrNull()?.isWhitespace() != false || parts[i].text.firstOrNull()?.isWhitespace() == true }
+    return parts.indices.map { i ->
+        val last = (starts.find { it > i } ?: parts.size) - 1
+        parts[starts.last { it <= i }].start to parts[last].let { it.start + it.dur }
+    }
+}
+
 // Dim words with a bright copy swept in over each as it's sung.
 @Composable
 private fun Sung(text: String, parts: List<LyricPart>, line: LyricLine, active: Boolean, style: TextStyle, inks: Inks, time: () -> Long) {
@@ -327,13 +336,7 @@ private fun Sung(text: String, parts: List<LyricPart>, line: LyricLine, active: 
         parts.map { p -> (at until at + p.text.length).also { at += p.text.length } }
     }
     // A word sung in several parts moves as one: when it starts and ends, for each part.
-    val spans = remember(parts) {
-        val starts = parts.indices.filter { i -> i == 0 || parts[i - 1].text.lastOrNull()?.isWhitespace() != false || parts[i].text.first().isWhitespace() }
-        parts.indices.map { i ->
-            val last = (starts.find { it > i } ?: parts.size) - 1
-            parts[starts.last { it <= i }].start to parts[last].let { it.start + it.dur }
-        }
-    }
+    val spans = remember(parts) { spans(parts) }
     val on = active || inks.stays
     val lit by animateFloatAsState(if (on) 1f else 0f, tween(if (on) 120 else 500), label = "lit")
     val whole = parts.isEmpty() || inks.look.fill == "line"

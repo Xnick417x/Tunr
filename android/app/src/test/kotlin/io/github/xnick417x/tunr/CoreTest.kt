@@ -49,6 +49,7 @@ import io.github.xnick417x.tunr.data.without
 import io.github.xnick417x.tunr.ui.decoded
 import org.junit.Assert.assertEquals
 import io.github.xnick417x.tunr.data.sung
+import io.github.xnick417x.tunr.ui.spans
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -671,5 +672,13 @@ class CoreTest {
         assertTrue("$near", near in 89_100..89_250)
         val held = List(20) { t += 8_333_333L; clock.at(t, 89_160L + random.nextInt(50), false, 1f) }
         assertEquals(1, held.distinct().size)
+    }
+
+    @Test
+    fun `a part of a word without letters is no trouble`() {
+        val parts = listOf(LyricPart(0, 100, "Hel"), LyricPart(100, 100, "lo "), LyricPart(200, 100, "you"), LyricPart(300, 50, ""), LyricPart(400, 100, "there"))
+        assertEquals(listOf(0 to 200, 0 to 200, 200 to 350, 200 to 350, 400 to 500), spans(parts))
+        assertEquals(listOf(0 to 10), spans(listOf(LyricPart(0, 10, ""))))
+        assertEquals(emptyList<Pair<Int, Int>>(), spans(emptyList()))
     }
 }
