@@ -47,9 +47,11 @@ import io.github.xnick417x.tunr.data.romanized
 import io.github.xnick417x.tunr.data.translateInto
 import io.github.xnick417x.tunr.data.without
 import io.github.xnick417x.tunr.ui.decoded
+import io.github.xnick417x.tunr.ui.leaves
+import io.github.xnick417x.tunr.ui.spans
+import io.github.xnick417x.tunr.ui.sprung
 import org.junit.Assert.assertEquals
 import io.github.xnick417x.tunr.data.sung
-import io.github.xnick417x.tunr.ui.spans
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -349,6 +351,31 @@ class CoreTest {
         assertEquals(0, emptyList<Lyrics>().preferred(listOf("LRCLib")))
         assertEquals(listOf("Better Lyrics", "QQ Music (Portato)", "YouTube Music"), found.without(setOf("LRCLib")).map { it.provider })
         assertEquals(found, found.without(emptySet()))
+    }
+
+    @Test
+    fun `lines are only left once they're over, unless the list glides`() {
+        val lines = listOf(LyricLine(1_000, 3_000, "a"), LyricLine(4_000, 1_000, "b"), LyricLine(9_000, 1_000, "c"), LyricLine(9_100, 1_000, "d"))
+        assertEquals(listOf(600, 3_600, 8_600, 9_000), lines.indices.map { leaves(lines, it, "glide") })
+        // Right after another it waits for it to end, and after a break it comes a little early.
+        assertEquals(listOf(800, 4_000, 8_800, 9_100), lines.indices.map { leaves(lines, it, "fade") })
+        assertEquals(listOf(850, 4_000, 8_850, 9_100), lines.indices.map { leaves(lines, it, "spring") })
+    }
+
+    @Test
+    fun `a part of a word without letters is no trouble`() {
+        val parts = listOf(LyricPart(0, 100, "Hel"), LyricPart(100, 100, "lo "), LyricPart(200, 100, "you"), LyricPart(300, 50, ""), LyricPart(400, 100, "there"))
+        assertEquals(listOf(0 to 200, 0 to 200, 200 to 350, 200 to 350, 400 to 500), spans(parts))
+        assertEquals(listOf(0 to 10), spans(listOf(LyricPart(0, 10, ""))))
+        assertEquals(emptyList<Pair<Int, Int>>(), spans(emptyList()))
+    }
+
+    @Test
+    fun `a sprung line goes a little past its place and comes to rest`() {
+        val way = (0..250).map { sprung(it / 100f, 11f) }
+        assertEquals(1f, way[0], 0.001f)
+        assertTrue(way.min() in -0.2f..-0.08f)
+        assertTrue(way.drop(120).all { kotlin.math.abs(it) < 0.01f })
     }
 
     @Test
@@ -672,13 +699,5 @@ class CoreTest {
         assertTrue("$near", near in 89_100..89_250)
         val held = List(20) { t += 8_333_333L; clock.at(t, 89_160L + random.nextInt(50), false, 1f) }
         assertEquals(1, held.distinct().size)
-    }
-
-    @Test
-    fun `a part of a word without letters is no trouble`() {
-        val parts = listOf(LyricPart(0, 100, "Hel"), LyricPart(100, 100, "lo "), LyricPart(200, 100, "you"), LyricPart(300, 50, ""), LyricPart(400, 100, "there"))
-        assertEquals(listOf(0 to 200, 0 to 200, 200 to 350, 200 to 350, 400 to 500), spans(parts))
-        assertEquals(listOf(0 to 10), spans(listOf(LyricPart(0, 10, ""))))
-        assertEquals(emptyList<Pair<Int, Int>>(), spans(emptyList()))
     }
 }

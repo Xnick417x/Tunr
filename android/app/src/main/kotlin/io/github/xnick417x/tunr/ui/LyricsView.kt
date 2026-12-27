@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -32,6 +31,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,13 +72,16 @@ import io.github.xnick417x.tunr.data.romanized
 import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Playback
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sqrt
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.scrollBy
 
 @Composable
@@ -113,7 +116,7 @@ fun lyricStyle(look: Theme, side: Side): TextStyle {
 
 // Lines picked to be copied or shared.
 object Picking {
-    const val MOST = 5
+    const val MOST = 10
     var on by mutableStateOf(false)
         private set
     val lines = mutableStateListOf<Int>()
@@ -134,6 +137,64 @@ object Picking {
     }
 }
 
+// The spring movement: the list is already where it goes, and each line follows by itself, a little after the one above it.
+private class Springs {
+    private class Move(val by: Float, val to: Int, val pace: Int) {
+        var start = 0L
+    }
+
+    private val moves = mutableStateListOf<Move>()
+    private var now by mutableLongStateOf(0L)
+
+    fun add(by: Float, to: Int, pace: Int) {
+        moves += Move(by, to, pace)
+    }
+
+    suspend fun run() {
+        while (true) {
+            snapshotFlow { moves.isNotEmpty() }.first { it }
+            while (moves.isNotEmpty()) withFrameNanos { t ->
+                now = t
+                moves.forEach { if (it.start == 0L) it.start = t }
+                moves.removeAll { t - it.start > 2_500_000_000L }
+            }
+        }
+    }
+
+    // How far a line still is from its place.
+    fun of(i: Int): Float {
+        if (moves.isEmpty()) return 0f
+        // Read before anything else: a line that never asks for the time is never drawn again.
+        val now = now
+        var sum = 0f
+        for (m in moves) {
+            val late = (i - m.to).coerceIn(0, 7) * STAGGER[m.pace]
+            val t = if (m.start == 0L) 0f else ((now - m.start) / 1e9f - late).coerceAtLeast(0f)
+            sum += m.by * sprung(t, SPEED[m.pace])
+        }
+        return sum
+    }
+
+    private companion object {
+        val STAGGER = floatArrayOf(0.06f, 0.04f, 0.025f)
+        val SPEED = floatArrayOf(7.5f, 11f, 16f)
+    }
+}
+
+// From 1 to 0, a little past it, and back.
+internal fun sprung(t: Float, speed: Float, damping: Float = 0.55f): Float {
+    val turn = speed * sqrt(1 - damping * damping)
+    return exp(-damping * speed * t) * (cos(turn * t) + damping * speed / turn * sin(turn * t))
+}
+
+// When the list goes on to a line. Gliding starts slowly, so it may leave early; the others wait until the line before is over.
+internal fun leaves(lines: List<LyricLine>, i: Int, move: String): Int {
+    val before = lines.getOrNull(i - 1)
+    val start = lines[i].start
+    if (move == "glide") return maxOf(start - 400, before?.start ?: 0)
+    return maxOf(start - if (move == "fade") 200 else 150, before?.let { minOf(it.start + it.dur, start) } ?: 0)
+}
+
 @Composable
 private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxSize()) {
     val state = rememberLazyListState()
@@ -151,7 +212,10 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     }
     val active by remember(l) { derivedStateOf { if (l.synced) l.lines.indexOfLast { it.start <= time } else -1 } }
     // The list moves a little before a line is sung, but never past one that hasn't started.
-    val target by remember(l) { derivedStateOf { if (l.synced) l.lines.indices.indexOfLast { i -> maxOf(l.lines[i].start - 400, l.lines.getOrNull(i - 1)?.start ?: 0) <= time } else -1 } }
+    val move = Prefs.lyricMove
+    val target by remember(l, move) { derivedStateOf { if (l.synced) l.lines.indices.indexOfLast { leaves(l.lines, it, move) <= time } else -1 } }
+    val springs = remember(l) { Springs() }
+    LaunchedEffect(springs) { springs.run() }
     var reading by remember { mutableStateOf(false) }
     LaunchedEffect(l, Prefs.translate, Prefs.translateAll, Lyric.into(l)) { Lyric.translate(l) }
     val extra = Lyric.translated?.takeIf { it.first == Lyric.words(l) }?.second
@@ -173,26 +237,30 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     var placed by remember { mutableStateOf(false) }
     val veil = remember { Animatable(1f) }
     LaunchedEffect(target, reading, height) {
-        if (veil.value < 1f) launch { veil.animateTo(1f, tween(200)) }
-        if (reading || !l.synced) return@LaunchedEffect
+        if (reading || !l.synced) {
+            veil.animateTo(1f, tween(120))
+            return@LaunchedEffect
+        }
         val i = target.coerceAtLeast(0)
         while (true) {
             val seen = state.layoutInfo.visibleItemsInfo.find { it.index == i }
             if (seen == null || !placed) {
                 state.scrollToItem(i)
                 placed = true
+                veil.animateTo(1f, tween(120))
                 return@LaunchedEffect
             }
             // A finger resting on the list stops the glide, so it's finished afterwards.
             try {
                 val pace = Prefs.lyricPace.coerceIn(0, 2)
-                when (Prefs.lyricMove) {
-                    "spring" -> state.animateScrollBy(seen.offset.toFloat(), spring(0.72f, listOf(45f, 110f, 260f)[pace]))
+                when (move) {
+                    "spring" -> state.scrollBy(seen.offset.toFloat()).let { if (abs(it) > 1f) springs.add(it, i, pace) }
                     "fade" -> {
-                        val long = listOf(260, 160, 90)[pace]
-                        veil.animateTo(0f, tween(long))
-                        state.scrollToItem(i)
-                        veil.animateTo(1f, tween(long * 2))
+                        if (seen.offset != 0) {
+                            veil.animateTo(0f, tween(listOf(170, 100, 60)[pace]))
+                            state.scrollToItem(i)
+                        }
+                        veil.animateTo(1f, tween(listOf(380, 230, 130)[pace]))
                     }
                     else -> state.animateScrollBy(seen.offset.toFloat(), tween(listOf(1100, 750, 420)[pace], easing = GLIDE))
                 }
@@ -237,7 +305,7 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     val rest = with(LocalDensity.current) { anchor.toDp() }
     LazyColumn(Modifier.fillMaxSize().then(fade), state, PaddingValues(top = if (l.synced) rest else 28.dp, bottom = if (l.synced) maxHeight - rest else 80.dp)) {
         itemsIndexed(l.lines) { i, line ->
-            Line(line, l, active == i, if (l.synced && !reading) i - active.coerceAtLeast(0) else 0, { time }, extra?.getOrNull(i), i in Picking.lines, hold = { if (line.text.isNotBlank() && !Picking.on) Picking.start(i) }) {
+            Line(line, l, if (move == "spring") Modifier.graphicsLayer { translationY = springs.of(i) } else Modifier, active == i, if (l.synced && !reading) i - active.coerceAtLeast(0) else 0, { time }, extra?.getOrNull(i), i in Picking.lines, hold = { if (line.text.isNotBlank() && !Picking.on) Picking.start(i) }) {
                 if (Picking.on) {
                     if (line.text.isNotBlank()) Picking.tap(i)
                 } else if (l.synced) {
@@ -259,7 +327,7 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
 }
 
 @Composable
-private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: () -> Long, translated: String?, picked: Boolean, hold: () -> Unit, onTap: () -> Unit) {
+private fun Line(line: LyricLine, l: Lyrics, modifier: Modifier, active: Boolean, away: Int, time: () -> Long, translated: String?, picked: Boolean, hold: () -> Unit, onTap: () -> Unit) {
     val look = Themes.now
     val steps = if (away < 0) look.past else look.upcoming
     // What the theme gives a line this far from the sung one.
@@ -270,7 +338,7 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
     val side = side((line.agent == "v2" || line.agent == "v3") && !look.oneSide)
     val inks = Inks(look, line.agent, away < 0)
     Column(
-        Modifier.fillMaxWidth().clip(CardShape).then(if (picked) Modifier.background(Ink.fillStrong) else Modifier).tap(role = null, hold = hold, onTap = onTap).padding(horizontal = 24.dp, vertical = (look.lyricGap * lyricRoom()).dp)
+        modifier.fillMaxWidth().clip(CardShape).then(if (picked) Modifier.background(Ink.fillStrong) else Modifier).tap(role = null, hold = hold, onTap = onTap).padding(horizontal = 24.dp, vertical = (look.lyricGap * lyricRoom()).dp)
             .then(if (soft > 0.dp) Modifier.blur(soft, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
             .graphicsLayer {
                 scaleX = scale
@@ -441,34 +509,4 @@ private fun Break(line: LyricLine, active: Boolean, time: () -> Long) = androidx
         val on = (done * 3 - i).coerceIn(0f, 1f)
         drawCircle(Ink.bright.copy(alpha = 0.3f + 0.7f * on), 5.dp.toPx() * (0.85f + 0.25f * on), androidx.compose.ui.geometry.Offset(8.dp.toPx() + i * 20.dp.toPx(), 0f))
     }
-}
-
-@Composable
-fun LyricsMenu() = Sheet(stringResource(R.string.settings_lyrics)) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val copied = stringResource(R.string.player_lyrics_copied)
-    val sync = mapOf("Word" to R.string.player_sync_word, "Line" to R.string.player_sync_line, "None" to R.string.player_sync_none)
-    Lyric.sources.forEachIndexed { i, l ->
-        MenuRow(if (i == Lyric.picked) Glyph.Check else null, l.provider, detail = stringResource(sync[l.sync] ?: R.string.player_sync_none)) { Lyric.pick(i) }
-    }
-    if (Lyric.now?.synced == true) Stepper(stringResource(R.string.player_timing), Lyric.shift) { Lyric.nudge(it - Lyric.shift) }
-    Lyric.now?.let { l ->
-        MenuRow(Glyph.Copy, stringResource(R.string.player_copy_lyrics)) {
-            Sheets.close()
-            val clip = context.getSystemService(android.content.ClipboardManager::class.java)
-            clip.setPrimaryClip(android.content.ClipData.newPlainText(null, l.lines.joinToString("\n") { it.text }))
-            Toasts.show(copied)
-        }
-        MenuRow(Glyph.Share2, stringResource(R.string.share_lyrics)) {
-            Sheets.close()
-            Picking.start()
-        }
-        l.credit?.let { url -> MenuRow(Glyph.Globe, stringResource(R.string.player_lyrics_from_unison)) { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } }
-    }
-    MenuRow(Glyph.Search, stringResource(R.string.player_search_lyrics)) { Sheets.show { FindLyrics() } }
-    if (Lyric.hand != null) MenuRow(Glyph.RotateCcw, stringResource(R.string.player_reset_lyrics)) {
-        Sheets.close()
-        Lyric.forget()
-    }
-    MenuRow(Glyph.Settings, stringResource(R.string.settings_title), detail = stringResource(R.string.settings_lyrics)) { Nav.open(Page.Lyrics) }
 }

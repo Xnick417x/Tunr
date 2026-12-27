@@ -971,15 +971,14 @@ private fun Seek() {
 @Composable
 private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     val accent = LocalAccent.current
-    // The lyrics have one more, which needs the room.
-    val wide = if (now == Panel.Lyrics) 44.dp else 48.dp
-    Panel.entries.forEach { p -> IconButton(p.glyph, stringResource(p.label), size = wide, color = if (now == p) accent else Ink.dim) { onPick(p) } }
+    val wide = 48.dp
+    // Tapped again or held, the lyrics' button brings up everything there is to set about them.
+    Panel.entries.forEach { p -> IconButton(p.glyph, stringResource(p.label), size = wide, color = if (now == p) accent else Ink.dim, hold = if (p == Panel.Lyrics) ::openLyricsTools else null) { if (p == Panel.Lyrics && now == p) openLyricsTools() else onPick(p) } }
     val changed = Prefs.speed != 1f || Prefs.pitch != 0f
     IconButton(Glyph.Gauge, stringResource(R.string.settings_speed), size = wide, color = if (changed) accent else Ink.dim) { Sheets.show { SpeedSheet() } }
     IconButton(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), size = wide, color = if (Prefs.eqOn) accent else Ink.dim) { Sheets.show { EqualizerSheet() } }
     val asleep = Playback.sleepAt > 0 || Playback.sleepAtEnd
     IconButton(Glyph.Timer, stringResource(R.string.player_sleep_timer), size = wide, color = if (asleep) accent else Ink.dim) { Sheets.show { SleepSheet() } }
-    if (now == Panel.Lyrics) IconButton(Glyph.EllipsisVertical, stringResource(R.string.player_lyrics_source), size = wide, color = Ink.dim, enabled = !Lyric.loading || Lyric.sources.isNotEmpty()) { Sheets.show { LyricsMenu() } }
 }
 
 @Composable

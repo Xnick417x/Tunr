@@ -41,6 +41,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
@@ -225,7 +228,10 @@ fun CrashSheet() = Sheet(stringResource(R.string.report_problem)) {
     T(text, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), size = 11.sp, color = Ink.dim, lines = 200, height = 15.sp)
 }
 
-fun LazyListScope.section(title: Int, content: @Composable () -> Unit) = item {
+fun LazyListScope.section(title: Int, content: @Composable () -> Unit) = item { Group(title, content) }
+
+@Composable
+fun Group(title: Int, content: @Composable () -> Unit) {
     Column(Modifier.padding(horizontal = 12.dp).padding(top = 18.dp)) {
         T(stringResource(title), Modifier.padding(start = 6.dp, bottom = 8.dp), size = 13.sp, weight = FontWeight.SemiBold, color = Ink.dim)
         Column(Modifier.fillMaxWidth().clip(PanelShape).background(Ink.fill)) { content() }
@@ -328,29 +334,45 @@ private val PRESETS = listOf(
 )
 
 @Composable
-fun EqualizerScreen() = LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
-    item { TopLine(stringResource(R.string.settings_equalizer)) }
-    item {
-        Column(Modifier.padding(horizontal = 12.dp).clip(PanelShape).background(Ink.fill)) { EqualizerSwitch(stringResource(R.string.settings_equalizer_desc)) }
+fun EqualizerScreen() {
+    val room = LocalRoom.current
+    val high = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } - room.calculateTopPadding() - room.calculateBottomPadding()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = room) {
+        item { TopLine(stringResource(R.string.settings_equalizer)) }
+        item { EqualizerSwitch(stringResource(R.string.settings_equalizer_desc)) }
+        item { Bands(high - 150.dp) }
     }
-    item { Column(Modifier.padding(top = 14.dp)) { Bands() } }
 }
 
 // The same over the player, so the song stays in view.
 @Composable
 fun EqualizerSheet() = Sheet {
     EqualizerSwitch(null)
-    Bands()
+    Bands(sheetRoom() - 64.dp)
 }
 
 @Composable
-private fun EqualizerSwitch(about: String?) = Toggle(stringResource(R.string.settings_equalizer), about, Prefs.eqOn) {
-    Prefs.eqOn = it
-    Playback.applySound()
+private fun EqualizerSwitch(about: String?) = Column {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 46.dp).toggleable(Prefs.eqOn, null, Press, role = Role.Switch) {
+            Prefs.eqOn = it
+            Playback.applySound()
+        }.padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        T(stringResource(R.string.settings_equalizer), Modifier.weight(1f), size = 15.sp, weight = FontWeight.Medium)
+        Pill(stringResource(R.string.ui_back_normal), Modifier.padding(horizontal = 12.dp), small = true) {
+            Prefs.eq = PRESETS[0].second
+            Playback.applySound()
+        }
+        Switch(Prefs.eqOn)
+    }
+    if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp), size = 12.5.sp, color = Ink.dim, lines = 3, height = 16.5.sp)
 }
 
+// All of it is seen at once: the bands share what "high" leaves them.
 @Composable
-private fun Bands() {
+private fun Bands(high: Dp) {
     fun set(gains: String) {
         Prefs.eqOn = true
         Prefs.eq = gains
@@ -358,20 +380,17 @@ private fun Bands() {
     }
     val gains = Prefs.gains
     val same = { p: String -> p.split(',').map { it.toFloat() } == gains.toList() }
-    Chips(PRESETS.map { (n, p) -> stringResource(n) to same(p) }, Modifier.padding(bottom = 6.dp)) { set(PRESETS[it].second) }
-    Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-    Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), Alignment.Center) {
-        Pill(stringResource(R.string.ui_back_normal), small = true) {
-            Prefs.eq = PRESETS[0].second
-            Playback.applySound()
-        }
-    }
-    repeat(10) { i ->
-        val name = if (BANDS[i] >= 1000) "${(BANDS[i] / 1000).toInt()} kHz" else "${BANDS[i].toInt()} Hz"
-        Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            T(name, Modifier.size(56.dp, 18.dp), size = 13.sp, color = Ink.dim)
-            Slider(gains[i], -12f..12f, name, Modifier.weight(1f), step = 0.5f, color = LocalAccent.current) { v -> set(gains.copyOf().also { it[i] = v }.joinToString(",")) }
-            T("%+.1f".format(gains[i]), Modifier.size(40.dp, 18.dp), size = 13.sp)
+    val row = ((high - 116.dp) / 10).coerceIn(24.dp, 36.dp)
+    Column {
+        Chips(PRESETS.map { (n, p) -> stringResource(n) to same(p) }, Modifier.padding(top = 4.dp)) { set(PRESETS[it].second) }
+        Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        repeat(10) { i ->
+            val name = if (BANDS[i] >= 1000) "${(BANDS[i] / 1000).toInt()} kHz" else "${BANDS[i].toInt()} Hz"
+            Row(Modifier.height(row).padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                T(name, Modifier.size(56.dp, 18.dp), size = 13.sp, color = Ink.dim)
+                Slider(gains[i], -12f..12f, name, Modifier.weight(1f), step = 0.5f, color = LocalAccent.current) { v -> set(gains.copyOf().also { it[i] = v }.joinToString(",")) }
+                T("%+.1f".format(gains[i]), Modifier.size(40.dp, 18.dp), size = 13.sp)
+            }
         }
     }
 }
@@ -383,7 +402,7 @@ private fun Curve(gains: FloatArray, modifier: Modifier) {
         val coefs = EqMath.design(gains, 48_000.0)
         FloatArray(97) { EqMath.curve(coefs, 31.25 * Math.pow(2.0, it / 96.0 * 9), 48_000.0).toFloat() }
     }
-    Canvas(modifier.fillMaxWidth().height(110.dp)) {
+    Canvas(modifier.fillMaxWidth().height(64.dp)) {
         val y = { db: Float -> size.height / 2 - db / 14f * size.height / 2 }
         drawLine(Ink.veil(0.12f), Offset(0f, y(0f)), Offset(size.width, y(0f)), 1.dp.toPx())
         val path = Path().apply { points.forEachIndexed { i, db -> (size.width * i / 96).let { x -> if (i == 0) moveTo(x, y(db)) else lineTo(x, y(db)) } } }

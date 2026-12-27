@@ -81,6 +81,29 @@ object Prefs {
     var downloadMobile by pref(true)
     var chartCountry by pref("ZZ")
 
+    fun lyricsBack() {
+        lyricShift = 0
+        wordShift = 0
+        lineShift = 0
+        lyricOrder = ""
+        lyricOff = ""
+        lyricSize = 1f
+        lyricWeight = 0
+        lyricAlign = ""
+        lyricRoom = 1
+        lyricMove = "glide"
+        lyricPace = 1
+        keepScreenOn = true
+        translate = true
+        translateAll = false
+        translateTo = ""
+        translateBack = ""
+        translateSkip = ""
+        romanize = true
+        romanOnly = false
+        keepScript = ""
+    }
+
     val gains get() = eq.split(',').map { it.toFloatOrNull() ?: 0f }.let { g -> FloatArray(10) { g.getOrElse(it) { 0f } } }
     val scripts get() = set(keepScript)
     val untranslated get() = set(translateSkip)

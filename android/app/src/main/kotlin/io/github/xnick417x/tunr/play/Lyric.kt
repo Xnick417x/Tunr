@@ -78,6 +78,12 @@ object Lyric {
         store.edit().apply { if (shift == 0) remove("shift $id") else putInt("shift $id", shift) }.apply()
     }
 
+    // Every lyrics setting as it was at first, and this song's timing. Lyrics picked by hand stay.
+    fun normal() {
+        nudge(-shift)
+        Prefs.lyricsBack()
+    }
+
     // How much later lyrics are shown than their source says.
     fun late(l: Lyrics) = shift + Prefs.lyricShift + if (l.sync == "Word") Prefs.wordShift else Prefs.lineShift
 
