@@ -575,7 +575,10 @@ fun SpeedSheet() = Sheet(stringResource(R.string.settings_playback_speed)) {
         Knob(stringResource(R.string.settings_eq_bass_boost), Prefs.bass.toFloat(), 0f..100f, "+${Prefs.bass}%", 5f) { bass(it.roundToInt()) }
         Knob(stringResource(R.string.settings_balance), Prefs.balance.toFloat(), -100f..100f, if (Prefs.balance == 0) "0%" else "%+d%%".format(Prefs.balance), 5f) { balance(it.roundToInt()) }
         Knob(stringResource(R.string.settings_reverb), Prefs.reverb.toFloat(), 0f..100f, "${Prefs.reverb}%", 5f) { reverb(it.roundToInt()) }
-        Segments(listOf(R.string.settings_reverb_room, R.string.settings_reverb_hall, R.string.settings_reverb_big_hall).map { stringResource(it) }, if (Prefs.reverb == 0) -1 else ROOMS.indexOf(Prefs.room), Modifier.padding(top = 2.dp)) { reverb(if (Prefs.reverb == 0) 30 else Prefs.reverb, ROOMS[it]) }
+        Segments(listOf(R.string.settings_reverb_room, R.string.settings_reverb_hall, R.string.settings_reverb_big_hall).map { stringResource(it) }, if (Prefs.reverb == 0) -1 else ROOMS.indexOf(Prefs.room), Modifier.padding(top = 2.dp)) {
+            // Tapped again, the room is off.
+            if (Prefs.reverb > 0 && ROOMS[it] == Prefs.room) reverb(0, "room") else reverb(if (Prefs.reverb == 0) 30 else Prefs.reverb, ROOMS[it])
+        }
         Pick(stringResource(R.string.settings_crossfade_songs), CROSSFADES.map { if (it == 0) stringResource(R.string.ui_off) else stringResource(R.string.ui_duration_seconds, "$it") }, CROSSFADES.indexOf(Prefs.crossfade)) { Prefs.crossfade = CROSSFADES[it] }
         Pick(stringResource(R.string.settings_headphone_crossfeed), listOf(R.string.ui_off, R.string.ui_crossfeed_light, R.string.ui_crossfeed_medium, R.string.ui_crossfeed_strong).map { stringResource(it) }, CROSSFEEDS.indexOf(Prefs.crossfeed)) {
             Prefs.crossfeed = CROSSFEEDS[it]

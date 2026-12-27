@@ -14,14 +14,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // How loud the song that goes and the one that comes are, "at" from 0 to 1 through a crossfade. The new one rises gently, or it seems to start at once.
-fun crossfade(at: Float): Pair<Float, Float> = at.coerceIn(0f, 1f).let { sin((1 - it) * PI / 2).toFloat() to sin(it * PI / 2).pow(2).toFloat() }
+fun crossfade(at: Float): Pair<Float, Float> = at.coerceIn(0f, 1f).let { sin((1 - it) * PI / 2).toFloat() to sin(it * PI / 2).pow(1.4).toFloat() }
+
+// Where the music of the song that goes is over, and that of the next one begins (ms).
+class Edges(val end: Long? = null, val start: Long = 0)
 
 // As Aeri does it: a second player has the queue and the next song ready, and the two trade places when it's due.
 // The old one then only plays its song to the end, getting quieter.
-class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPlayer, private val swap: (ExoPlayer) -> ExoPlayer) {
+class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPlayer, private val edges: suspend (Int, Int) -> Edges, private val swap: (ExoPlayer) -> ExoPlayer) {
     private var spare: ExoPlayer? = null
     private var ready: Any? = null
     private var job: Job? = null
+    private var listening: Job? = null
+    private var edge = Edges()
     private var cutting = false
 
     val fading get() = job?.isActive == true
@@ -32,12 +37,20 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
         val speed = main.playbackParameters.speed
         val long = main.duration
         val length = (Prefs.crossfade * 1000L).coerceAtMost((long / speed / 3).toLong())
-        val left = ((long - main.currentPosition) / speed).toLong()
+        // The music is often over some seconds before the file is, and nothing would be heard to overlap.
+        val end = edge.end?.takeIf { ready == queue to main.currentMediaItemIndex && it in main.currentPosition + 1_000..long } ?: long
+        val left = ((end - main.currentPosition) / speed).toLong()
         if (Prefs.crossfade == 0 || queue == null || long <= 0 || !main.hasNextMediaItem() || left < 1_000 || left > length + AHEAD) return drop()
         val key = queue to main.currentMediaItemIndex
         if (ready != key) {
             drop()
             ready = key
+            val (now, then) = main.currentMediaItemIndex to main.nextMediaItemIndex
+            listening = scope.launch {
+                edge = edges(now, then)
+                Log.i("Tunr", "crossfade: the music ends at ${edge.end} of $long ms, the next starts at ${edge.start} ms")
+                if (edge.start > 0) spare?.takeIf { ready == key }?.seekTo(edge.start)
+            }
             (spare ?: make().also { spare = it }).run {
                 volume = 0f
                 playWhenReady = false
@@ -53,6 +66,8 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
         if (left <= length && next.playbackState == Player.STATE_READY) {
             spare = null
             ready = null
+            listening?.cancel()
+            edge = Edges()
             cutting = false
             job = scope.launch { fade(next, minOf(length, left - 100)) }
         }
@@ -103,6 +118,8 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
             clearMediaItems()
         }
         ready = null
+        listening?.cancel()
+        edge = Edges()
         if (Prefs.crossfade == 0) {
             spare?.release()
             spare = null
@@ -110,7 +127,7 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
     }
 
     private companion object {
-        const val AHEAD = 12_000L
+        const val AHEAD = 45_000L
         const val STEP = 20L
     }
 }

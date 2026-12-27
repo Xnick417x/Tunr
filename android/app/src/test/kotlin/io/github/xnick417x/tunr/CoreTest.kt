@@ -47,6 +47,7 @@ import java.nio.ByteOrder
 import kotlin.math.min
 import io.github.xnick417x.tunr.data.Eq
 import io.github.xnick417x.tunr.data.Kept
+import io.github.xnick417x.tunr.data.Levels
 import io.github.xnick417x.tunr.data.SongSound
 import io.github.xnick417x.tunr.data.Tempo
 import io.github.xnick417x.tunr.data.LYRIC_SOURCES
@@ -200,6 +201,18 @@ class CoreTest {
     }
 
     @Test
+    fun `where the music ends and begins is found, and a quiet intro stays`() {
+        fun of(vararg parts: Pair<Double, Double>) = Levels(12_000, 40).also { l ->
+            var n = 0
+            for ((seconds, loud) in parts) repeat((seconds * 12_000).toInt()) { l.add((tone(300.0, loud, n++) * 32768).toFloat()) }
+        }.starts()
+        assertEquals(20f, Levels.end(of(20.0 to 0.3, 10.0 to 0.0005)), 0.1f)
+        assertEquals(30f, Levels.end(of(30.0 to 0.3)), 0.1f)
+        assertEquals(2.9f, Levels.start(of(3.0 to 0.0, 10.0 to 0.3)), 0.1f)
+        assertEquals(0f, Levels.start(of(5.0 to 0.01, 10.0 to 0.3)), 0.01f)
+    }
+
+    @Test
     fun `the three rooms sound clearly different`() {
         fun wet(kind: String): DoubleArray {
             val click = sides(Reverb.Want(50, kind), Stereo.Want(), 336_000) { n -> if (n == 100) 0.9 to 0.9 else 0.0 to 0.0 }.first
@@ -224,7 +237,7 @@ class CoreTest {
         assertEquals(1f, crossfade(1f).second, 1e-3f)
         for (n in 0..10) crossfade(n / 10f).let { (a, b) -> assertTrue(a * a + b * b in 0.7f..1.01f) }
         // The new song is far below the old one at first.
-        assertTrue(crossfade(0.17f).second < 0.08f)
+        assertTrue(crossfade(0.17f).second < 0.2f)
     }
 
     @Test

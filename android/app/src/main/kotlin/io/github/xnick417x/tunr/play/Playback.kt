@@ -55,6 +55,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -169,7 +171,7 @@ object Playback {
         exo.addListener(Events)
         exo.repeatMode = Prefs.repeat
         exo.shuffleModeEnabled = Prefs.shuffle
-        fade = Crossfade(scope, { spareSound = SoundProcessor().also(::shape); player(spareSound, false) }, ::swap)
+        fade = Crossfade(scope, { spareSound = SoundProcessor().also(::shape); player(spareSound, false) }, ::edges, ::swap)
         sounds = runCatching { json.decodeFromString<Kept>(keptFile.readText()) }.getOrElse { Kept(tone.first, tone.second) }
         restore()
         tune()
@@ -572,6 +574,18 @@ object Playback {
         s.set(gain, Prefs.gains.takeIf { Prefs.eqOn }, Prefs.bass, Reverb.Want(Prefs.reverb, Prefs.room), Stereo.Want(Prefs.crossfeed, Prefs.mono, Prefs.balance))
     }
 
+    private suspend fun edges(now: Int, then: Int): Edges = coroutineScope {
+        val (a, b) = (queue.getOrNull(now)?.track ?: return@coroutineScope Edges()) to (queue.getOrNull(then)?.track ?: return@coroutineScope Edges())
+        val end = async { Listen.ending(a.id)?.let { (it * 1000).toLong() } }
+        val start = async { Listen.beginning(b.id)?.let { (it * 1000).toLong() } ?: 0 }
+        // Parts without music are left out here already, or the fade would jump when they are.
+        val left = async { if (Prefs.skipNonMusic && b.moves) withTimeoutOrNull(4_000) { runCatching { parts(b) }.getOrNull() }.orEmpty() else emptyList() }
+        val last = skips.filter { it.size == 2 && it[1] * 1000 > duration - 3_000 }.minOfOrNull { (it[0] * 1000).toLong() }
+        Edges(listOfNotNull(end.await(), last).minOrNull(), maxOf(start.await(), opening(left.await())))
+    }
+
+    private suspend fun parts(t: Track) = Engine.ask<List<List<Double>>>("sponsor", "id" to t.id, "duration" to (t.duration ?: 0))
+
     // The queue goes on in "next", for the screens and for Android. Gives back the player that had it.
     private fun swap(next: ExoPlayer): ExoPlayer {
         val old = exo
@@ -766,7 +780,7 @@ object Playback {
         if (t.episode && exo.currentPosition < 1_000) Local.place(t.id).takeIf { it > 15_000 }?.let(::seek)
         Likes.look(t)
         if (Prefs.skipNonMusic && (t.video || t.musicVideo)) scope.launch {
-            val found = runCatching { Engine.ask<List<List<Double>>>("sponsor", "id" to t.id, "duration" to (t.duration ?: 0)) }.getOrDefault(emptyList())
+            val found = runCatching { parts(t) }.getOrDefault(emptyList())
             if (track?.id != t.id) return@launch
             skips = found
             exo.setMaxSeekToPreviousPositionMs(opening(found) + 3_000)

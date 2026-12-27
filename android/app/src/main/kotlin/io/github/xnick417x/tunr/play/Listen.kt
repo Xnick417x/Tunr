@@ -6,6 +6,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.util.Log
 import io.github.xnick417x.tunr.App
+import io.github.xnick417x.tunr.data.Ear
+import io.github.xnick417x.tunr.data.Levels
 import io.github.xnick417x.tunr.data.Onsets
 import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Track
@@ -93,6 +95,29 @@ object Listen {
         }
     }
 
+    // Where a song's music ends, and where its first sound is, in seconds. Null when it can't be told.
+    suspend fun ending(id: String): Float? = edge(id) { file, s ->
+        val long = (s.durationMs / 1000).toInt() + 1
+        val from = (long - TAIL).coerceAtLeast(0)
+        section(file(long) ?: return@edge null, from, long - from, ::Levels)?.takeIf { it.isNotEmpty() }?.let { from + Levels.end(it) }
+    }
+
+    suspend fun beginning(id: String): Float? = edge(id) { file, _ -> section(file(HEAD) ?: return@edge null, 0, HEAD, ::Levels)?.let(Levels::start) }
+
+    private suspend fun edge(id: String, look: suspend (suspend (Int) -> ByteArray?, Stream) -> Float?): Float? {
+        var tries = 0
+        while (Streams.known[id] == null) if (tries++ < 100) delay(100) else return null
+        val s = Streams.known[id]?.takeIf { !it.live && it.segments.isEmpty() && it.durationMs in 1..900_000 } ?: return null
+        return try {
+            look({ Streams.file(id, s, it) }, s)
+        } catch (e: java.io.IOException) {
+            null
+        }
+    }
+
+    private const val TAIL = 40
+    private const val HEAD = 15
+
     // A connection can fail for a moment, and a search can come back empty.
     private suspend fun <T> again(ask: suspend () -> T?): T? {
         repeat(3) { n ->
@@ -133,7 +158,7 @@ object Listen {
         FloatArray(got.sumOf { it.size }).also { out -> got.fold(0) { at, a -> at + a.size.also { a.copyInto(out, at) } } }
     }
 
-    private suspend fun section(file: ByteArray, from: Int, seconds: Int): FloatArray? = withContext(Dispatchers.Default) {
+    private suspend fun section(file: ByteArray, from: Int, seconds: Int, ear: (Int, Int) -> Ear = ::Onsets): FloatArray? = withContext(Dispatchers.Default) {
         val x = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -144,7 +169,7 @@ object Listen {
             val format = x.getTrackFormat(track)
             codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!).apply { configure(format, null, null, 0); start() }
             var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-            var onsets: Onsets? = null
+            var onsets: Ear? = null
             var rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var sum = 0f
             var held = 0
@@ -169,7 +194,7 @@ object Listen {
                 }
                 if (n < 0) continue
                 // A quarter of the samples is enough for a voice.
-                val into = onsets ?: Onsets(rate / 4, seconds).also { onsets = it }
+                val into = onsets ?: ear(rate / 4, seconds).also { onsets = it }
                 val sound = codec.getOutputBuffer(n)!!.position(info.offset).limit(info.offset + info.size).let { (it as java.nio.ByteBuffer).slice().order(java.nio.ByteOrder.nativeOrder()).asShortBuffer() }
                 val many = sound.remaining()
                 if (all.size < many) all = ShortArray(many)

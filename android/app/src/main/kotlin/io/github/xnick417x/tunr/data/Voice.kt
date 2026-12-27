@@ -8,7 +8,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // How strongly a sound starts at each hundredth of a second, summed over the bands a voice is in.
-class Onsets(private val rate: Int, seconds: Int) {
+class Onsets(private val rate: Int, seconds: Int) : Ear {
     private class Filter(rate: Int, at: Float, high: Boolean) {
         private val w = 2 * PI * at / rate
         private val alpha = sin(w) / sqrt(2.0)
@@ -31,9 +31,9 @@ class Onsets(private val rate: Int, seconds: Int) {
     private val bands = listOf(250f to 600f, 600f to 1200f, 1200f to 2400f, 2400f to 4800f).map { (lo, hi) -> arrayOf(Filter(rate, lo, true), Filter(rate, lo, true), Filter(rate, hi, false), Filter(rate, hi, false)) }
     private val power = Array(bands.size) { FloatArray(seconds * 100) }
     private var heard = 0
-    val full get() = heard >= power[0].size * hop
+    override val full get() = heard >= power[0].size * hop
 
-    fun add(sample: Float) {
+    override fun add(sample: Float) {
         if (full) return
         val slot = heard++ / hop
         for (n in bands.indices) {
@@ -43,7 +43,7 @@ class Onsets(private val rate: Int, seconds: Int) {
         }
     }
 
-    fun starts(): FloatArray {
+    override fun starts(): FloatArray {
         val size = heard / hop
         val out = FloatArray(size)
         for (p in power) {
