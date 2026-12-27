@@ -329,7 +329,13 @@ impl Engine {
             "saved_albums" => json!(ytm::saved_albums(api).await?),
             "saved_artists" => json!(ytm::subscribed_artists(api).await?),
             "saved_podcasts" => json!(ytm::saved_podcasts(api).await?),
-            "history" => json!(ytm::history(api).await?),
+            "history" => {
+                let p = match opt(a, "continuation") {
+                    Some(token) => ytm::history_more(api, token).await?,
+                    None => ytm::history(api).await?,
+                };
+                json!({ "tracks": p.tracks, "continuation": p.continuation })
+            }
             "unwanted" => {
                 ytm::set_unwanted(api, need(a, "key")?, on(a, "undo")).await?;
                 Value::Null

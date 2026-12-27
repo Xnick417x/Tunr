@@ -165,6 +165,9 @@ object Loads {
     @Suppress("UNCHECKED_CAST")
     fun <T> of(key: String, get: suspend () -> T): Load<T> = kept.getOrPut(key) { Load(get).also { it.refresh() } } as Load<T>
 
+    @Suppress("UNCHECKED_CAST")
+    fun <T> had(key: String): T? = kept[key]?.value as T?
+
     fun drop(prefix: String) {
         kept.keys.filter { it.startsWith(prefix) }.forEach { kept.remove(it) }
         round++

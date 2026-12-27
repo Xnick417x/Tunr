@@ -295,9 +295,12 @@ fun ReleasesScreen(p: Page.ReleaseList) = PagedCards(p.title, "releases/${p.sour
 fun ListenAgainScreen() = PagedCards(stringResource(R.string.nav_listen_again), "again", { Engine.ask("listen_again") }) { Engine.ask("listen_again", "continuation" to it) }
 
 @Composable
-private fun SongList(title: String, tracks: List<Track>, empty: String, trailing: @Composable () -> Unit = {}, head: (@Composable () -> Unit)? = null, menu: ((Track) -> Unit)? = null) {
+private fun SongList(title: String, tracks: List<Track>, empty: String, trailing: @Composable () -> Unit = {}, head: (@Composable () -> Unit)? = null, next: String? = null, more: () -> Unit = {}, menu: ((Track) -> Unit)? = null) {
     var find by rememberSaveable { mutableStateOf("") }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
+    val state = rememberPageList()
+    // Looking for a song would load years of them.
+    NearEnd(state, Triple(tracks.size, next, find)) { if (next != null && find.isBlank()) more() }
+    LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current) {
         item(key = "top") { TopLine(title, trailing = trailing) }
         head?.let { item(key = "head") { it() } }
         if (tracks.isEmpty()) {
@@ -315,6 +318,7 @@ private fun SongList(title: String, tracks: List<Track>, empty: String, trailing
         items(rows, key = { "${it.index}/${it.value.id}" }) { (i, t) ->
             TrackRow(t, Modifier.animateItem().padding(horizontal = 8.dp), time = true, menu = { menu?.invoke(t) ?: Sheets.show { TrackMenu(t) } }) { Playback.play(tracks, i, title) }
         }
+        if (next != null && find.isBlank()) item(key = "more") { Waiting(Modifier.height(70.dp)) }
     }
 }
 
@@ -329,9 +333,33 @@ fun HistoryScreen() {
             Sheets.show { Confirm(stringResource(R.string.clear_history_ask), stringResource(R.string.clear)) { Local.clearHistory() } }
         }
     }) { t -> Sheets.show { TrackMenu(t, forget = { Local.forgetPlayed(t) }) } }
-    val load = rememberLoad("history") { Engine.ask<List<Track>>("history") }
+    val load = rememberLoad("history") { recent() }
     LaunchedEffect(Unit) { load.refresh() }
-    Loaded(load) { SongList(title, it, stringResource(R.string.no_history)) }
+    var busy by remember(load) { mutableStateOf(false) }
+    Loaded(load) { page ->
+        SongList(title, page.tracks, stringResource(R.string.no_history), next = page.continuation, more = {
+            val next = page.continuation
+            if (next != null && !busy) {
+                busy = true
+                act {
+                    try {
+                        val p = Engine.ask<TrackPage>("history", "continuation" to next)
+                        load.value = TrackPage((load.value?.tracks.orEmpty() + p.tracks).distinctBy { it.id }, continuation = p.continuation)
+                    } finally {
+                        busy = false
+                    }
+                }
+            }
+        })
+    }
+}
+
+// The newest songs, in front of the older ones that were loaded before.
+private suspend fun recent(): TrackPage {
+    val new = Engine.ask<TrackPage>("history")
+    val had = Loads.had<TrackPage>("history") ?: return new
+    val ids = had.tracks.mapTo(HashSet()) { it.id }
+    return if (new.tracks.none { it.id in ids }) new else TrackPage((new.tracks + had.tracks).distinctBy { it.id }, continuation = had.continuation)
 }
 
 @Composable
