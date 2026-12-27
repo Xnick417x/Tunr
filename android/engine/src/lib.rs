@@ -68,6 +68,8 @@ mod api;
 #[warn(clippy::all)]
 mod bridge;
 #[warn(clippy::all)]
+mod names;
+#[warn(clippy::all)]
 mod streams;
 #[warn(clippy::all)]
 mod words;

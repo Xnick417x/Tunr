@@ -9,7 +9,7 @@ use crate::lyrics::{self, Lyrics, Sync};
 
 const SITE: &str = "https://music.163.com";
 // Sung otherwise, so their word times don't fit.
-const OTHERS: [&str; 16] = ["remix", "live", "instrumental", "karaoke", "cover", "slowed", "sped", "speed", "nightcore", "acoustic", "demo", "bootleg", "mashup", "piano", "tribute", "伴奏"];
+pub const OTHERS: [&str; 16] = ["remix", "live", "instrumental", "karaoke", "cover", "slowed", "sped", "speed", "nightcore", "acoustic", "demo", "bootleg", "mashup", "piano", "tribute", "伴奏"];
 
 // Letters and digits alone, without accents.
 fn plain(s: &str) -> String {
