@@ -41,7 +41,7 @@
     <string name="themes">Темы</string>
     <string name="theme_default">По умолчанию</string>
     <string name="theme_by">автор: %1$s</string>
-    <string name="themes_credit">Большинство этих тем взято из Aeri и с его сайта тем, а создали их люди, указанные под ними. Удерживайте тему, чтобы открыть оригинал.</string>
+    <string name="themes_credit">Темы с сайта тем Aeri созданы людьми, указанными под ними, и каждое скачивание засчитывается там автору. Удерживайте тему, чтобы открыть оригинал.</string>
     <string name="moving_background">Движущийся фон</string>
     <string name="moving_background_desc">Цвета обложки медленно плывут за плеером</string>
     <string name="stop_with_app">Останавливать при закрытии приложения</string>
@@ -85,4 +85,12 @@
     <string name="not_interested_done">Понятно. Такого будет меньше.</string>
     <string name="undo">Отменить</string>
     <string name="show_more">Показать ещё</string>
+    <string name="theme_original">Открыть оригинал</string>
+    <string name="themes_failed">Не удалось получить тему. Проверьте подключение и попробуйте ещё раз.</string>
+    <string name="sign_in_to_play">Войдите, чтобы включить этот трек</string>
+    <string name="live_no_download">Прямые трансляции нельзя скачать</string>
+    <string name="connection_checked">YouTube проверяет это подключение. Войдите в аккаунт или попробуйте другую сеть.</string>
+    <string name="song_refused">YouTube отклонил этот трек. Повторите попытку позже.</string>
+    <string name="not_changed">YouTube Music не принял изменение. Повторите попытку.</string>
+    <string name="went_wrong">Что-то пошло не так. Повторите попытку.</string>
 </resources>

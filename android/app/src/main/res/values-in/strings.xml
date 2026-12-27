@@ -41,7 +41,7 @@
     <string name="themes">Tema</string>
     <string name="theme_default">Default</string>
     <string name="theme_by">oleh %1$s</string>
-    <string name="themes_credit">Sebagian besar tema ini berasal dari Aeri dan situs temanya, dan dibuat oleh orang yang disebut di bawahnya. Tahan tema untuk membuka aslinya.</string>
+    <string name="themes_credit">Tema dari situs tema Aeri dibuat oleh orang yang namanya tertera di bawahnya, dan setiap unduhan dihitung untuk pembuatnya di sana. Tahan sebuah tema untuk membuka aslinya.</string>
     <string name="moving_background">Latar bergerak</string>
     <string name="moving_background_desc">Warna sampul bergerak perlahan di belakang pemutar</string>
     <string name="stop_with_app">Berhenti saat aplikasi ditutup</string>
@@ -85,4 +85,12 @@
     <string name="not_interested_done">Oke. Konten seperti ini akan lebih jarang muncul.</string>
     <string name="undo">Urungkan</string>
     <string name="show_more">Tampilkan lainnya</string>
+    <string name="theme_original">Buka yang asli</string>
+    <string name="themes_failed">Tidak dapat mengambil tema. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="sign_in_to_play">Login untuk memutar lagu ini</string>
+    <string name="live_no_download">Siaran langsung tidak dapat didownload</string>
+    <string name="connection_checked">YouTube sedang memeriksa koneksi ini. Login atau coba jaringan lain.</string>
+    <string name="song_refused">YouTube menolak lagu ini. Coba lagi nanti.</string>
+    <string name="not_changed">YouTube Music tidak menerima perubahan ini. Coba lagi.</string>
+    <string name="went_wrong">Terjadi masalah. Coba lagi.</string>
 </resources>

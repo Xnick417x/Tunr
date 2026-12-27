@@ -1,0 +1,108 @@
+package io.github.xnick417x.tunr.data
+
+import java.lang.Character.UnicodeScript
+import kotlin.math.abs
+
+private val unspaced = setOf(UnicodeScript.HAN, UnicodeScript.THAI, UnicodeScript.LAO, UnicodeScript.KHMER, UnicodeScript.MYANMAR)
+private val alphabets = setOf(UnicodeScript.LATIN, UnicodeScript.CYRILLIC, UnicodeScript.GREEK)
+
+// Japanese mixes three, which count as one.
+private fun scriptOf(c: Char) = UnicodeScript.of(c.code).let { if (it == UnicodeScript.HIRAGANA || it == UnicodeScript.KATAKANA) UnicodeScript.HAN else it }
+
+// Most sources find lyrics by a song's names, so one can have another song's or another version's.
+private class Heard(l: Lyrics) {
+    private val sung = l.lines.filter { !it.instrumental && it.text.isNotBlank() }
+    val script = sung.flatMap { l -> l.text.filter(Char::isLetter).map(::scriptOf) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+
+    // Short words are in every song, and some scripts don't put spaces between theirs.
+    private val joined = script in unspaced
+    private val least = if (script in alphabets) 4 else 2
+    val words = sung.flatMap { line ->
+        plain(line.text).split(' ').flatMap { w -> if (joined && w.length > 2) w.windowed(2) else listOf(w) }
+    }.filterTo(HashSet()) { it.length >= least }
+    val starts = sung.groupBy { plain(it.text) }.filterValues { it.size == 1 }.mapValues { it.value[0].start }
+    val last = sung.maxOfOrNull { it.start } ?: 0
+
+    private fun plain(s: String) = s.lowercase().map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("").replace("  ", " ").trim()
+}
+
+// Whether both have the same song's words. Null: it can't be told.
+private fun same(a: Heard, b: Heard): Boolean? {
+    val few = minOf(a.words.size, b.words.size)
+    if (few < 8 || a.script != b.script) return null
+    val part = a.words.count { it in b.words }.toFloat() / few
+    return if (part >= 0.6f) true else if (part <= 0.35f) false else null
+}
+
+// How much later the lines of one start than the same lines of the other, in milliseconds, where they're furthest apart.
+private fun later(a: Heard, b: Heard): Int? {
+    val off = a.starts.entries.sortedBy { it.value }.mapNotNull { (k, at) -> b.starts[k]?.let { at - it } }
+    fun mid(l: List<Int>) = l.sorted()[l.size / 2]
+    // By halves, as another version can start the same and drift off later.
+    return if (off.size < 4) null else listOf(off.take(off.size / 2), off.drop(off.size / 2)).map(::mid).maxByOrNull(::abs)
+}
+
+// How much later the others say these lines start, in the middle of what they and this one say. One alone isn't enough.
+fun Lyrics.early(others: List<Lyrics>): Int {
+    if (!synced) return 0
+    val me = Heard(this)
+    val said = others.filter { it.synced && !it.rhythm && it.provider != provider }.groupBy { it.provider }.values.mapNotNull { l ->
+        l.map(::Heard).filter { same(me, it) == true }.mapNotNull { o ->
+            me.starts.mapNotNull { (k, at) -> o.starts[k]?.let { it - at } }.sorted().takeIf { it.size >= 4 }?.let { it[it.size / 2] }
+        }.minByOrNull(::abs)
+    }.filter { abs(it) <= 1_000 }
+    if (said.size < 2) return 0
+    val all = (said + 0).sorted()
+    val mid = (all[(all.size - 1) / 2] + all[all.size / 2]) / 2
+    return if (abs(mid) < 400) 0 else mid
+}
+
+// How much later this one's lines start than another's, when it's the same all through.
+fun Lyrics.shiftFrom(o: Lyrics): Int? {
+    val (a, b) = Heard(this) to Heard(o)
+    if (same(a, b) != true) return null
+    val off = a.starts.entries.sortedBy { it.value }.mapNotNull { (k, at) -> b.starts[k]?.let { at - it } }
+    if (off.size < 4) return null
+    fun mid(l: List<Int>) = l.sorted()[l.size / 2]
+    val (x, y) = mid(off.take(off.size / 2)) to mid(off.drop(off.size / 2))
+    return mid(off).takeIf { abs(x - y) <= 700 }
+}
+
+// The one made for this length of the song, when it starts at another time than one found by name.
+fun List<Lyrics>.madeForIt(): Lyrics? = find { it.provider == "LRCLib" && it.synced }?.takeIf { mine -> any { it.byName && it.synced && abs(mine.shiftFrom(it) ?: 0) in 700..15_000 } }
+
+private val Lyrics.byName get() = provider != "LRCLib" && provider != "YouTube Music"
+
+// Those made for the usual version, moved by how much later this one starts.
+fun List<Lyrics>.fitted(mine: Lyrics, intro: Int) = map { l -> if (l.byName && l.synced && abs((mine.shiftFrom(l) ?: return@map l) - intro) <= 800) l.moved(intro) else l }
+
+fun Lyrics.moved(by: Int) = if (by == 0) this else copy(lines = lines.map { l -> l.copy(start = l.start + by, parts = l.parts.map { it.copy(start = it.start + by) }) })
+
+fun Lyrics.behind(other: Lyrics) = later(Heard(this), Heard(other))
+
+// Those the other sources don't speak against: with other words, or with the same ones at another time.
+fun List<Lyrics>.trusted(songMs: Long = 0): List<Int> {
+    val heard = map(::Heard)
+    return indices.filter { i ->
+        val me = heard[i]
+        // A source can have a song's lyrics twice, and still has one say.
+        val others = indices.filter { this[it].provider != this[i].provider }.groupBy { this[it].provider }
+        val by = others.mapValues { (_, l) -> l.map { same(me, heard[it]) }.let { s -> if (true in s) true else s.find { it == false } } }
+        val against = by.filterValues { it == false }.keys
+        if (against.size > by.values.count { it == true } && (against.size > 1 || "YouTube Music" in against)) return@filter false
+        if (!this[i].synced) return@filter true
+        if (songMs > 0 && me.last > songMs + 1_500) return@filter false
+        val off = others.values.mapNotNull { l -> l.filter { this[it].synced && same(me, heard[it]) == true }.mapNotNull { later(me, heard[it]) }.minByOrNull(::abs) }
+        val far = off.filter { abs(it) > 800 }.sorted()
+        !(far.size >= 2 && far.size > off.size - far.size && far.last() - far.first() <= 700)
+    }
+}
+
+// Which lyrics to show: the first to trust, or the first timed as well that also say who sings what.
+fun List<Lyrics>.best(songMs: Long = 0): Int {
+    val good = trusted(songMs).ifEmpty { indices.toList() }
+    val top = good.firstOrNull() ?: return 0
+    // Times for each word are worth more than the order, where the lines start together.
+    val first = if (this[top].sync != "Line") top else good.firstOrNull { this[it].sync == "Word" && abs(this[it].behind(this[top]) ?: Int.MAX_VALUE) <= 500 } ?: top
+    return good.firstOrNull { this[it].duet && this[it].timing >= this[first].timing } ?: first
+}

@@ -1,21 +1,36 @@
 package io.github.xnick417x.tunr.play
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.behind
 import io.github.xnick417x.tunr.data.best
+import io.github.xnick417x.tunr.data.borrows
+import io.github.xnick417x.tunr.data.withSingers
+import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import io.github.xnick417x.tunr.data.early
+import io.github.xnick417x.tunr.data.fitted
+import io.github.xnick417x.tunr.data.madeForIt
+import io.github.xnick417x.tunr.data.moved
+import io.github.xnick417x.tunr.data.trusted
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonPrimitive
 
 // The playing song's lyrics, from every source that has them, best first.
 object Lyric {
@@ -36,30 +51,120 @@ object Lyric {
 
     val now get() = sources.getOrNull(picked)
 
-    fun load(t: Track?, again: Boolean = false) {
-        if (t?.id == id && !again) return
-        id = t?.id
+    fun load(asked: Track?, again: Boolean = false) {
+        if (asked?.id == id && !again) return
+        id = asked?.id
         job?.cancel()
         sources = emptyList()
         picked = 0
         shift = 0
         problem = null
-        loading = t != null && !t.episode
-        if (t == null || t.episode) return
+        loading = asked != null && !asked.episode
+        if (asked == null || asked.episode) return
         job = scope.launch {
-            try {
-                sources = fetch(t)
-                problem = null
+            val t = measured(asked)
+            val ms = (t.duration ?: 0) * 1000L
+            var failed: EngineError? = null
+            var found = try {
+                first(t)
             } catch (e: EngineError) {
-                sources = Downloads.lyrics(t.id).orEmpty()
-                if (sources.isEmpty()) problem = e
+                failed = e
+                emptyList()
             }
-            picked = sources.best()
+            show(found, found.best(ms))
+            val auto = picked
+            if (sources.isNotEmpty()) loading = false
+            if (found.none { it.sync == "Word" }) {
+                found = found.and(backup(t))
+                // Without a connection, those saved with a download can be better than what was answered.
+                val saved = if (found.any { it.synced }) null else Downloads.lyrics(t.id)
+                if (saved != null && (found.isEmpty() || saved.any { it.synced })) found = saved
+                val mine = now?.takeIf { picked != auto }
+                val shown = found.filter { !it.rhythm }
+                show(found, shown.indexOfFirst { it.provider == mine?.provider && it.sync == mine.sync }.takeIf { it >= 0 } ?: shown.best(ms))
+            }
+            // A video often opens later than the album's version, which most lyrics are made for.
+            val made = found.madeForIt()
+            val intro = if (made == null) 0 else intro(t)
+            if (made != null && intro != 0) {
+                val hand = now?.takeIf { picked != auto && picked != sources.best(ms) }
+                found = found.fitted(made, intro)
+                val shown = found.filter { !it.rhythm }
+                show(found, shown.indexOfFirst { it.provider == hand?.provider && it.sync == hand.sync }.takeIf { it >= 0 } ?: shown.best(ms))
+            }
+            if (sources.isEmpty()) problem = failed
+            val good = sources.trusted(ms)
+            val by = found.find { it.provider == now?.provider && it.sync == now?.sync }?.early(found) ?: 0
+            val lent = (if (intro != 0) ", starts $intro ms later" else "") + (if (by != 0) ", moved by $by ms" else "") + now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty() + (if (now?.duet == true) ", singers" else "")
+            Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" } + lent)
             loading = false
         }
     }
 
-    suspend fun fetch(t: Track): List<Lyrics> = Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t))
+    // Those timed by the line get the times of their words from the others.
+    private suspend fun show(found: List<Lyrics>, pick: Int) {
+        val ready = withContext(Dispatchers.Default) { found.filter { !it.rhythm }.map { l -> runCatching { l.moved(l.early(found)).withWords(found).withSingers(found) }.onFailure { Log.w("Tunr", "word times of ${l.provider} are no use", it) }.getOrDefault(l) } }
+        sources = ready
+        picked = pick
+    }
+
+    // Songs from Home come without their length, and most sources can't be asked without it.
+    private suspend fun measured(t: Track): Track {
+        if ((t.duration ?: 0) > 0) return t
+        fun played() = if (Playback.track?.id == t.id && !Playback.live) (Playback.exo.duration / 1000).toInt().takeIf { it > 0 } else null
+        var long = played() ?: told(t)
+        var tries = 0
+        while (long == null && tries++ < 20 && !Playback.live && Playback.track?.id == t.id) {
+            delay(200)
+            long = played()
+        }
+        return if (long == null) t else t.copy(duration = long)
+    }
+
+    private suspend fun told(t: Track): Int? = try {
+        Engine.ask<Track?>("song", "id" to JsonPrimitive(t.id))?.duration?.takeIf { it > 0 }
+    } catch (e: EngineError) {
+        null
+    }
+
+    private suspend fun intro(t: Track): Int = try {
+        Engine.ask<Int?>("intro", "track" to json.encodeToJsonElement(Track.serializer(), t)) ?: 0
+    } catch (e: EngineError) {
+        0
+    }
+
+    private suspend fun first(t: Track): List<Lyrics> = Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t))
+
+    private suspend fun backup(t: Track): List<Lyrics> {
+        val found = try {
+            Engine.ask<List<Lyrics>>("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t), "backup" to true)
+        } catch (e: EngineError) {
+            emptyList()
+        }
+        return withContext(Dispatchers.IO) { if (found.any { it.sync == "Word" }) found.also { keep(t.id, it) } else kept(t.id) ?: found }
+    }
+
+    // Word times found once stay on the phone, so a song keeps them when their source is gone.
+    private const val MOST = 400
+    private val dir get() = App.folder("words")
+
+    private fun kept(id: String): List<Lyrics>? = runCatching { File(dir, "$id.json").takeIf { it.exists() }?.let { json.decodeFromString(list, it.readText()) } }.getOrNull()
+
+    private fun keep(id: String, found: List<Lyrics>) {
+        runCatching {
+            dir.mkdirs()
+            File(dir, "$id.json").writeText(json.encodeToString(list, found))
+            val all = dir.listFiles().orEmpty()
+            if (all.size > MOST) all.sortedBy { it.lastModified() }.take(all.size - MOST).forEach { it.delete() }
+        }.onFailure { Log.w("Tunr", "word times weren't kept: ${it.javaClass.simpleName}") }
+    }
+
+    // Those with a time for each word go first, then those for each line, as the sources come.
+    private fun List<Lyrics>.and(more: List<Lyrics>) = (this + more).sortedByDescending { it.timing }
+
+    suspend fun fetch(asked: Track): List<Lyrics> = fetched(if ((asked.duration ?: 0) > 0) asked else asked.copy(duration = told(asked)))
+
+    private suspend fun fetched(t: Track): List<Lyrics> = first(t).let { l -> if (l.any { it.sync == "Word" }) l else l.and(backup(t)) }
 
     val list = ListSerializer(Lyrics.serializer())
 }

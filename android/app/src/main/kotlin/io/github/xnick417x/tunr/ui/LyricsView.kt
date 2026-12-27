@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.LyricLine
 import io.github.xnick417x.tunr.data.LyricPart
-import io.github.xnick417x.tunr.data.paced
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.play.Lyric
@@ -91,13 +90,14 @@ private val GLIDE = CubicBezierEasing(0.86f, 0f, 0.2f, 1f)
 private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxSize()) {
     val state = rememberLazyListState()
     var time by remember { mutableLongStateOf(Playback.exo.currentPosition) }
-    // Word timing is shown a touch early, as on the desktop, so it feels on the beat.
-    val lead = if (l.sync == "Word") 150 else 115
+    // Words light up as they're sung: measured, they're a touch late without this. A line alone comes a bit earlier.
+    val lead = if (l.lines.any { it.parts.isNotEmpty() }) 80 else 115
     LaunchedEffect(l) {
         if (l.synced) while (true) withFrameNanos { time = Playback.exo.currentPosition + lead - Lyric.shift }
     }
     val active by remember(l) { derivedStateOf { if (l.synced) l.lines.indexOfLast { it.start <= time } else -1 } }
-    val target by remember(l) { derivedStateOf { if (l.synced) l.lines.indexOfLast { it.start <= time + 400 } else -1 } }
+    // The list moves a little before a line is sung, but never past one that hasn't started.
+    val target by remember(l) { derivedStateOf { if (l.synced) l.lines.indices.indexOfLast { i -> maxOf(l.lines[i].start - 400, l.lines.getOrNull(i - 1)?.start ?: 0) <= time } else -1 } }
     var reading by remember { mutableStateOf(false) }
     LaunchedEffect(state) {
         state.interactionSource.interactions.collect { if (it is DragInteraction.Start) reading = true }
@@ -190,7 +190,6 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
     val scale by animateFloatAsState(if (active || !l.synced) 1f else look.restScale, tween(if (look.restScale < 0.9f) 320 else 166), label = "scale")
     val light by animateFloatAsState(if (active || !l.synced) 1f else step?.get(0) ?: if (away == 0) 0.75f else 0.55f, tween(330), label = "light")
     val soft by animateDpAsState(step?.get(1)?.dp ?: if (abs(away) < 2) 0.dp else (abs(away) - 1).coerceAtMost(4).times(0.9f).dp, tween(330), label = "soft")
-    val gone by animateFloatAsState(if (look.exit && away < 0 && l.synced) 1f else 0f, tween(600), label = "gone")
     val right = (line.agent == "v2" || line.agent == "v3") && !look.oneSide
     val size = (28 * Prefs.lyricSize * look.lyricSize).sp
     val inks = Inks(look, line.agent, away < 0)
@@ -201,7 +200,6 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
                 scaleX = scale
                 scaleY = scale
                 alpha = light
-                translationX = gone * (if (right) look.exitBy else -look.exitBy).dp.toPx()
                 transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
             },
         horizontalAlignment = if (right) Alignment.End else Alignment.Start,
@@ -213,8 +211,7 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
         val style = TextStyle(fontFamily = Fonts.of(look.lyricFont), fontSize = size, lineHeight = size * look.lyricHeight, letterSpacing = look.lyricSpacing.em, fontWeight = FontWeight(look.lyricWeight), textAlign = if (right) TextAlign.End else TextAlign.Start)
         val main = remember(line) { line.parts.filterNot { it.bg } }
         val behind = remember(line) { line.parts.filter { it.bg } }
-        val paced = remember(line, l.synced) { if (l.synced && main.isEmpty()) line.paced() else emptyList() }
-        if (main.isEmpty()) Sung(line.text, paced, line, active || !l.synced, style, inks, time)
+        if (main.isEmpty()) Sung(line.text, emptyList(), line, active || !l.synced, style, inks, time)
         else Sung(main.joinToString("") { it.text }.trimEnd(), main, line, active, style, inks, time)
         if (behind.isNotEmpty()) {
             val small = style.copy(fontSize = size * 0.7f, lineHeight = size * 0.9f, fontWeight = FontWeight.SemiBold)

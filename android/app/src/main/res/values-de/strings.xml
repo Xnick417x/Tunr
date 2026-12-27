@@ -41,7 +41,7 @@
     <string name="themes">Designs</string>
     <string name="theme_default">Standard</string>
     <string name="theme_by">von %1$s</string>
-    <string name="themes_credit">Die meisten dieser Designs stammen aus Aeri und von seiner Design-Website und wurden von den darunter genannten Personen gemacht. Halte ein Design gedrückt, um das Original zu öffnen.</string>
+    <string name="themes_credit">Die Designs von Aeris Design-Website wurden von den darunter genannten Personen gemacht, und jeder Download zählt dort für sie. Halte ein Design gedrückt, um das Original zu öffnen.</string>
     <string name="moving_background">Bewegter Hintergrund</string>
     <string name="moving_background_desc">Die Farben des Covers ziehen langsam hinter dem Player vorbei</string>
     <string name="stop_with_app">Anhalten, wenn die App geschlossen wird</string>
@@ -85,4 +85,12 @@
     <string name="not_interested_done">Alles klar. Du siehst künftig weniger davon.</string>
     <string name="undo">Rückgängig</string>
     <string name="show_more">Mehr anzeigen</string>
+    <string name="theme_original">Original öffnen</string>
+    <string name="themes_failed">Das Design konnte nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal.</string>
+    <string name="sign_in_to_play">Melde dich an, um diesen Song abzuspielen</string>
+    <string name="live_no_download">Livestreams können nicht heruntergeladen werden</string>
+    <string name="connection_checked">YouTube prüft diese Verbindung. Melde dich an oder versuche es in einem anderen Netzwerk.</string>
+    <string name="song_refused">YouTube hat diesen Song abgelehnt. Versuche es später noch einmal.</string>
+    <string name="not_changed">YouTube Music hat die Änderung nicht übernommen. Versuche es noch einmal.</string>
+    <string name="went_wrong">Etwas ist schiefgelaufen. Versuche es noch einmal.</string>
 </resources>

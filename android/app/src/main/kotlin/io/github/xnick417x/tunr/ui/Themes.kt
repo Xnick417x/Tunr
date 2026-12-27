@@ -1,8 +1,9 @@
 package io.github.xnick417x.tunr.ui
 
-import android.content.res.AssetManager
+import android.content.Context
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -13,27 +14,37 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
@@ -49,6 +60,8 @@ data class Theme(
     val by: String = "",
     val about: String = "",
     val link: String? = null,
+    // Which version on Aeri's theme site this look was made from. 0 is one of Tunr's own.
+    val version: Int = 0,
     val bg: String = "#0c0a0e",
     val text: String = "#f2f0f5",
     val dim: String = "#b2acba",
@@ -111,9 +124,6 @@ data class Theme(
     val bounce: List<Float> = emptyList(),
     val rise: Float = 0f,
     val glow: Float = 0f,
-    // Sung lines leave to their side, this far.
-    val exit: Boolean = false,
-    val exitBy: Float = 80f,
 ) {
     val bgColor by lazy { color(bg) }
     val textColor by lazy { color(text) }
@@ -155,12 +165,23 @@ data class Theme(
 
 object Themes {
     val own = Theme(about = "Tunr's own look: blurred glass in the colors of the song that's playing.")
-    lateinit var all: List<Theme>
+    // Every look that comes with Tunr, also of themes that have to be downloaded.
+    var made by mutableStateOf(listOf(own))
         private set
-    val now get() = if (::all.isInitialized) all.find { it.id == Prefs.theme } ?: own else own
+    // Tunr's own and the downloaded ones.
+    val all by derivedStateOf { made.filter { it.version == 0 } + ThemeSite.here }
+    // The Themes page: Tunr's own first, then the others in the order they come with, then the site's newest.
+    val listed by derivedStateOf {
+        val best = (made + ThemeSite.offered + ThemeSite.here).associateBy { it.id }
+        val (ours, theirs) = made.partition { it.by.isEmpty() || it.by == "Tunr" }
+        (ours + theirs + ThemeSite.offered + ThemeSite.here).map { it.id }.distinct().mapNotNull { best[it] }
+    }
+    val now get() = all.find { it.id == Prefs.theme } ?: own
 
-    fun init(assets: AssetManager) {
-        if (!::all.isInitialized) all = listOf(own) + json.decodeFromString<List<Theme>>(assets.open("themes.json").bufferedReader().readText())
+    fun init(context: Context) {
+        if (made.size > 1) return
+        made = listOf(own) + json.decodeFromString<List<Theme>>(context.assets.open("themes.json").bufferedReader().readText())
+        ThemeSite.init(context.filesDir)
     }
 
     // The cover's color, dark enough to read on a light page.
@@ -180,7 +201,8 @@ object Themes {
 @Composable
 fun ThemesScreen() {
     val room = LocalRoom.current
-    val at = remember { Themes.all.indexOf(Themes.now) }
+    val at = remember { Themes.listed.indexOfFirst { it.id == Themes.now.id } }
+    LaunchedEffect(Unit) { ThemeSite.look() }
     LazyVerticalGrid(
         GridCells.Adaptive(140.dp),
         Modifier.fillMaxSize().padding(horizontal = 12.dp),
@@ -189,27 +211,62 @@ fun ThemesScreen() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { TopLine(stringResource(R.string.themes)) }
-        items(Themes.all, key = { it.id }) { ThemeCard(it) }
-        item(span = { GridItemSpan(maxLineSpan) }) { T(stringResource(R.string.themes_credit), Modifier.padding(6.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 17.sp) }
+        val wide: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+        item(span = wide) { TopLine(stringResource(R.string.themes)) }
+        items(Themes.listed, key = { it.id }) { ThemeCard(it, it.version == 0 || ThemeSite.has(it)) }
+        item(span = wide) { T(stringResource(R.string.themes_credit), Modifier.padding(6.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 17.sp) }
     }
 }
 
 @Composable
-private fun ThemeCard(t: Theme) {
-    val on = Themes.now.id == t.id
+private fun ThemeCard(t: Theme, here: Boolean) {
+    val on = here && Themes.now.id == t.id
     val shape = RoundedCornerShape(14.dp)
-    val context = LocalContext.current
     val by = if (t.by.isEmpty()) stringResource(R.string.theme_default) else stringResource(R.string.theme_by, t.by)
-    val open: (() -> Unit)? = t.link?.let { url -> { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } } }
+    val menu = { Sheets.show { ThemeMenu(t, here) } }
     val touch = rememberTouch()
-    Column(Modifier.squeeze(touch).clip(shape).semantics { selected = on }.tap(role = Role.RadioButton, hold = open, touch = touch) { Prefs.theme = t.id }) {
+    val get = !here || ThemeSite.newer(t)
+    val tap = Modifier.semantics { selected = on }.tap(role = Role.RadioButton, hold = menu.takeIf { t.link != null || t.version > 0 }, touch = touch) {
+        ThemeSite.pick(t)
+    }
+    Column(Modifier.squeeze(touch).clip(shape).then(tap)) {
         ThemePreview(t, Modifier.fillMaxWidth().aspectRatio(0.94f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) LocalAccent.current else Ink.line, shape))
         Row(Modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            T(t.name, Modifier.weight(1f, fill = false), size = 14.sp, weight = FontWeight.SemiBold, lines = 2, height = 17.sp)
-            if (on) Icon(Glyph.Check, Modifier.padding(start = 6.dp), 15.dp, LocalAccent.current)
+            // As wide as its longest line, so the icon stays by the words of a name in two lines.
+            var wide by remember(t.name) { mutableStateOf(Int.MAX_VALUE) }
+            val hug = Modifier.layout { it, room ->
+                val text = it.measure(room)
+                val w = minOf(text.width, wide)
+                layout(w, text.height) { text.placeRelative(0, 0) }
+            }
+            BasicText(
+                t.name, Modifier.weight(1f, fill = false).then(hug), TextStyle(color = Ink.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 17.sp, fontFamily = Fonts.text),
+                onTextLayout = { l -> wide = (0 until l.lineCount).maxOf { kotlin.math.ceil(l.getLineRight(it) - l.getLineLeft(it)).toInt() } }, overflow = TextOverflow.Ellipsis, maxLines = 2,
+            )
+            val load = stringResource(R.string.settings_download)
+            if (t.id in ThemeSite.busy) Spinner(Modifier.padding(start = 7.dp).size(13.dp))
+            else if (get) Icon(Glyph.Download, Modifier.padding(start = 6.dp).semantics { contentDescription = load }, 15.dp, Ink.dim)
+            else if (on) Icon(Glyph.Check, Modifier.padding(start = 6.dp), 15.dp, LocalAccent.current)
         }
         T(by, Modifier.padding(start = 4.dp, top = 2.dp), size = 12.sp, color = Ink.dim)
         if (t.about.isNotEmpty()) T(t.about, Modifier.padding(start = 4.dp, top = 3.dp, bottom = 6.dp), size = 12.sp, color = Ink.faint, lines = 3, height = 15.5.sp)
+    }
+}
+
+@Composable
+private fun ThemeMenu(t: Theme, here: Boolean) = Sheet(t.name) {
+    val context = LocalContext.current
+    if (!here) MenuRow(Glyph.Download, stringResource(R.string.settings_download)) {
+        Sheets.close()
+        ThemeSite.pick(t)
+    }
+    val url = t.link ?: ThemeSite.page(t.id)
+    MenuRow(Glyph.Globe, stringResource(R.string.theme_original)) {
+        Sheets.close()
+        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+    }
+    if (here && t.version > 0) MenuRow(Glyph.Trash2, stringResource(R.string.remove_download)) {
+        Sheets.close()
+        ThemeSite.remove(t)
     }
 }

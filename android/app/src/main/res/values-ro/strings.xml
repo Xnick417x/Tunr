@@ -41,7 +41,7 @@
     <string name="themes">Teme</string>
     <string name="theme_default">Implicită</string>
     <string name="theme_by">de %1$s</string>
-    <string name="themes_credit">Cele mai multe teme vin din Aeri și de pe site-ul său de teme și au fost create de persoanele menționate sub ele. Ține apăsat pe o temă pentru a deschide originalul.</string>
+    <string name="themes_credit">Temele de pe site-ul de teme Aeri au fost create de persoanele menționate sub ele, iar fiecare descărcare contează acolo pentru autor. Ține apăsat pe o temă pentru a deschide originalul.</string>
     <string name="moving_background">Fundal în mișcare</string>
     <string name="moving_background_desc">Culorile coperții se mișcă lent în spatele playerului</string>
     <string name="stop_with_app">Oprește la închiderea aplicației</string>
@@ -85,4 +85,12 @@
     <string name="not_interested_done">Am înțeles. Vei vedea mai puțin conținut de acest fel.</string>
     <string name="undo">Anulează</string>
     <string name="show_more">Afișează mai multe</string>
+    <string name="theme_original">Deschide originalul</string>
+    <string name="themes_failed">Tema nu a putut fi obținută. Verifică conexiunea și încearcă din nou.</string>
+    <string name="sign_in_to_play">Conectează-te pentru a reda această melodie</string>
+    <string name="live_no_download">Transmisiunile live nu pot fi descărcate</string>
+    <string name="connection_checked">YouTube verifică această conexiune. Conectează-te sau încearcă altă rețea.</string>
+    <string name="song_refused">YouTube a refuzat această melodie. Încearcă din nou mai târziu.</string>
+    <string name="not_changed">YouTube Music nu a acceptat modificarea. Încearcă din nou.</string>
+    <string name="went_wrong">Ceva nu a mers bine. Încearcă din nou.</string>
 </resources>

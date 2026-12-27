@@ -41,7 +41,7 @@
     <string name="themes">السمات</string>
     <string name="theme_default">الافتراضية</string>
     <string name="theme_by">من %1$s</string>
-    <string name="themes_credit">معظم هذه السمات من تطبيق Aeri وموقع سماته، وصمّمها الأشخاص المذكورون تحتها. اضغط مطولًا على سمة لفتح الأصل.</string>
+    <string name="themes_credit">السمات من موقع سمات Aeri صمّمها الأشخاص المذكورون تحتها، وكل تنزيل يُحتسب لصاحب السمة هناك. اضغط مطولًا على سمة لفتح الأصل.</string>
     <string name="moving_background">خلفية متحركة</string>
     <string name="moving_background_desc">تتحرك ألوان الغلاف ببطء خلف المشغّل</string>
     <string name="stop_with_app">الإيقاف عند إغلاق التطبيق</string>
@@ -85,4 +85,12 @@
     <string name="not_interested_done">تم. سيقلّ ظهور ما يشبه هذا.</string>
     <string name="undo">تراجع</string>
     <string name="show_more">عرض المزيد</string>
+    <string name="theme_original">فتح الأصل</string>
+    <string name="themes_failed">تعذّر الحصول على السمة. تحقّق من اتصالك وحاول مرة أخرى.</string>
+    <string name="sign_in_to_play">سجّل الدخول لتشغيل هذه الأغنية</string>
+    <string name="live_no_download">لا يمكن تنزيل البث المباشر</string>
+    <string name="connection_checked">يتحقق YouTube من هذا الاتصال. سجّل الدخول أو جرّب شبكة أخرى.</string>
+    <string name="song_refused">رفض YouTube هذه الأغنية. حاول مرة أخرى لاحقًا.</string>
+    <string name="not_changed">لم يقبل YouTube Music التغيير. حاول مرة أخرى.</string>
+    <string name="went_wrong">حدث خطأ ما. حاول مرة أخرى.</string>
 </resources>

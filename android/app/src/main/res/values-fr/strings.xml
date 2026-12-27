@@ -41,7 +41,7 @@
     <string name="themes">Thèmes</string>
     <string name="theme_default">Par défaut</string>
     <string name="theme_by">par %1$s</string>
-    <string name="themes_credit">La plupart de ces thèmes viennent d\'Aeri et de son site de thèmes, et ont été créés par les personnes citées dessous. Appuyez longuement sur un thème pour ouvrir l\'original.</string>
+    <string name="themes_credit">Les thèmes du site de thèmes d\'Aeri ont été créés par les personnes citées dessous, et chaque téléchargement y compte pour leur auteur. Appuyez longuement sur un thème pour ouvrir l\'original.</string>
     <string name="moving_background">Fond animé</string>
     <string name="moving_background_desc">Les couleurs de la pochette glissent lentement derrière le lecteur</string>
     <string name="stop_with_app">Arrêter quand l\'appli est fermée</string>
@@ -85,4 +85,12 @@
     <string name="not_interested_done">C\'est noté. Vous verrez moins de contenus de ce type.</string>
     <string name="undo">Annuler</string>
     <string name="show_more">Afficher plus</string>
+    <string name="theme_original">Ouvrir l\'original</string>
+    <string name="themes_failed">Impossible d\'obtenir le thème. Vérifiez votre connexion et réessayez.</string>
+    <string name="sign_in_to_play">Connectez-vous pour écouter ce titre</string>
+    <string name="live_no_download">Les directs ne peuvent pas être téléchargés</string>
+    <string name="connection_checked">YouTube vérifie cette connexion. Connectez-vous ou essayez un autre réseau.</string>
+    <string name="song_refused">YouTube a refusé ce titre. Réessayez plus tard.</string>
+    <string name="not_changed">YouTube Music n\'a pas pris en compte la modification. Réessayez.</string>
+    <string name="went_wrong">Une erreur s\'est produite. Réessayez.</string>
 </resources>

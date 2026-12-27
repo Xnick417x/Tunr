@@ -63,7 +63,7 @@ class Catalog(private val context: Context) {
         return when (id.substringBefore('/')) {
             "liked" -> if (Prefs.signedIn) list("playlist/LM") else Songs(context.getString(R.string.nav_liked_songs), Local.likes.toList())
             "downloads" -> Songs(context.getString(R.string.settings_downloads), Downloads.songs.map { it.track })
-            "history" -> Songs(context.getString(R.string.nav_history), if (Prefs.signedIn) Engine.ask("history") else Local.history.toList())
+            "history" -> Songs(context.getString(R.string.nav_history), if (Prefs.signedIn) Engine.ask<TrackPage>("history").tracks else Local.history.toList())
             "album", "playlist" -> Engine.ask<Collection>(id.substringBefore('/'), "id" to rest).let { Songs(it.title, it.tracks, it.continuation) }
             "artist" -> Engine.ask<ArtistPage>("artist", "id" to rest).let { Songs(it.name, it.top) }
             "search" -> Songs(rest, Engine.ask<TrackPage>("search_tracks", "query" to rest).tracks)

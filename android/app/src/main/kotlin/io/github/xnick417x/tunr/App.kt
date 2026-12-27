@@ -68,6 +68,8 @@ class App : Application(), SingletonImageLoader.Factory {
 
         fun text(id: Int): String = app.getString(id)
 
+        fun folder(name: String) = app.noBackupFilesDir.resolve(name)
+
         // Languages YouTube Music has by region; the rest go by their two letters.
         private val REGIONAL = setOf("zh-CN", "zh-TW", "zh-HK", "en-GB", "en-IN", "es-US", "fr-CA", "pt-PT")
     }

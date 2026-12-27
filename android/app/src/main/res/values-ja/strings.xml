@@ -41,7 +41,7 @@
     <string name="themes">テーマ</string>
     <string name="theme_default">デフォルト</string>
     <string name="theme_by">作者: %1$s</string>
-    <string name="themes_credit">これらのテーマの多くは Aeri とそのテーマサイトのもので、下に名前のある方々が作りました。テーマを長押しすると元のページが開きます。</string>
+    <string name="themes_credit">Aeri のテーマサイトのテーマは、下に名前のある方々が作りました。ダウンロードはサイトで作者の数に加わります。テーマを長押しすると元のページを開けます。</string>
     <string name="moving_background">動く背景</string>
     <string name="moving_background_desc">カバーの色がプレーヤーの後ろをゆっくり流れます</string>
     <string name="stop_with_app">アプリを閉じたら停止</string>
@@ -85,4 +85,12 @@
     <string name="not_interested_done">わかりました。このようなおすすめを減らします。</string>
     <string name="undo">元に戻す</string>
     <string name="show_more">もっと見る</string>
+    <string name="theme_original">元のページを開く</string>
+    <string name="themes_failed">テーマを取得できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="sign_in_to_play">この曲を再生するにはログインしてください</string>
+    <string name="live_no_download">ライブ配信はダウンロードできません</string>
+    <string name="connection_checked">YouTube がこの接続を確認しています。ログインするか、別のネットワークをお試しください。</string>
+    <string name="song_refused">YouTube がこの曲の再生を拒否しました。しばらくしてからもう一度お試しください。</string>
+    <string name="not_changed">YouTube Music で変更が反映されませんでした。もう一度お試しください。</string>
+    <string name="went_wrong">問題が発生しました。もう一度お試しください。</string>
 </resources>

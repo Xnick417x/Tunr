@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
@@ -10,13 +11,15 @@ use crate::model::Track;
 use crate::streams::Streams;
 use crate::ytm::{self, Duplicates, Filter, Scope, SongRating, Watchtime};
 use crate::ytmapi::Api;
-use crate::{lyrics, proxy, sponsorblock};
+use crate::{lyrics, proxy, sponsorblock, words};
 
 struct Engine {
     rt: tokio::runtime::Runtime,
     api: Api,
     streams: Streams,
     lyrics: lyrics::Client,
+    // What the backup had, by song, and whether only its word times are of use.
+    backup: Mutex<HashMap<String, Vec<(lyrics::Lyrics, bool)>>>,
     dir: PathBuf,
     // The play being reported, by song.
     watch: Mutex<Option<(String, std::sync::Arc<Watchtime>)>>,
@@ -33,7 +36,7 @@ pub fn start(args: &Value) -> anyhow::Result<Value> {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(3).enable_all().build()?;
         let engine = {
             let _in = rt.enter();
-            Engine { api: Api::new(&dir), streams: Streams::new(&dir), lyrics: lyrics::Client::new(proxy::http(), &dir), watch: Default::default(), dir, rt }
+            Engine { api: Api::new(&dir), streams: Streams::new(&dir), lyrics: lyrics::Client::new(proxy::http(), &dir), backup: Default::default(), watch: Default::default(), dir, rt }
         };
         let _ = ENGINE.set(engine);
     }
@@ -57,6 +60,14 @@ pub fn kind(e: &anyhow::Error) -> &'static str {
         "sign_in"
     } else if msg.contains("Live streams can't be downloaded") {
         "live"
+    } else if msg.contains("is checking this connection") {
+        "checking"
+    } else if msg.contains("refused this song's stream") {
+        "refused"
+    } else if ["didn't take", "rejected the change", "didn't confirm", "did not confirm", "didn't remove"].iter().any(|s| msg.contains(s)) {
+        "unchanged"
+    } else if e.downcast_ref::<crate::innertube::Refused>().is_some() {
+        "said"
     } else if e.chain().any(|c| c.downcast_ref::<reqwest::Error>().is_some_and(|r| r.is_connect() || r.is_timeout())) {
         "offline"
     } else {
@@ -260,6 +271,11 @@ impl Engine {
             "related" => json!(ytm::related(api, need(a, "id")?, auth).await?),
             "credits" => json!(ytm::credits(api, need(a, "id")?).await?.iter().map(|c| json!({ "role": c.role, "names": c.names })).collect::<Vec<_>>()),
             "lyrics" => self.lyrics(a).await?,
+            "intro" => {
+                let t: Track = serde_json::from_value(a["track"].clone())?;
+                let (song, artist) = ytm::lyrics_names(&t);
+                json!(words::intro(&proxy::http(), &song, &artist, t.duration.unwrap_or(0)).await?)
+            }
             "sponsor" => {
                 let long = a["duration"].as_f64().unwrap_or(0.0);
                 let found = sponsorblock::segments(&proxy::http(), need(a, "id")?).await?;
@@ -329,7 +345,13 @@ impl Engine {
             "saved_albums" => json!(ytm::saved_albums(api).await?),
             "saved_artists" => json!(ytm::subscribed_artists(api).await?),
             "saved_podcasts" => json!(ytm::saved_podcasts(api).await?),
-            "history" => json!(ytm::history(api).await?),
+            "history" => {
+                let p = match opt(a, "continuation") {
+                    Some(token) => ytm::history_more(api, token).await?,
+                    None => ytm::history(api).await?,
+                };
+                json!({ "tracks": p.tracks, "continuation": p.continuation })
+            }
             "unwanted" => {
                 ytm::set_unwanted(api, need(a, "key")?, on(a, "undo")).await?;
                 Value::Null
@@ -437,11 +459,62 @@ impl Engine {
             video_id: &t.id, song: &t.title, artist: &artist, album: t.album.as_ref().map(|l| l.name.as_str()), duration: t.duration,
             bare_song: &bare_song, main_artist: &main_artist,
         };
-        let set = self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?;
-        Ok(json!(set.sources.iter().filter(|l| lyrics::usable(l)).map(|l| json!({
-            "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
+        // The backup is asked for by itself, so what the others have shows without waiting for it.
+        let sources = if a["backup"] == true {
+            self.backup(&q).await
+        } else {
+            self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?.sources.into_iter().map(|l| (l, false)).collect()
+        };
+        Ok(json!(sources.iter().filter(|(l, _)| lyrics::usable(l)).map(|(l, rhythm)| json!({
+            "rhythm": rhythm, "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
             "credit": l.unison.as_ref().map(|u| u.song_url()),
         })).collect::<Vec<_>>()))
+    }
+
+    // Asked only when no other source has a time for each word, also with the names of an "Artist - Song" title.
+    async fn backup(&self, q: &lyrics::Query<'_>) -> Vec<(lyrics::Lyrics, bool)> {
+        if let Some(had) = self.backup.lock().unwrap().get(q.video_id) {
+            return had.clone();
+        }
+        let split = q.bare_song.split_once(" - ").map(|(artist, song)| (song.trim(), artist.trim()));
+        let mut had: Vec<(lyrics::Lyrics, bool)> = Vec::new();
+        let mut answered = true;
+        for (song, artist) in std::iter::once((q.bare_song, q.main_artist)).chain(split) {
+            let named = lyrics::Query { bare_song: song, main_artist: artist, ..*q };
+            let (lrclib, netease) = tokio::join!(
+                async { if song == q.bare_song { Ok(Vec::new()) } else { self.lyrics.fetch_lrclib(&named).await } },
+                self.lyrics.fetch_netease(&named),
+            );
+            for found in [lrclib, netease] {
+                match found {
+                    Ok(l) => had.extend(l.into_iter().map(|l| (l, false))),
+                    Err(e) => {
+                        answered = false;
+                        log::info!("backup lyrics: {e:#}");
+                    }
+                }
+            }
+            if had.iter().any(|(l, _)| l.sync == lyrics::Sync::Word) {
+                break;
+            }
+            // Another release can have what this one lacks. One of another length only lends its times.
+            match words::find(&proxy::http(), song, artist, q.duration.unwrap_or(0)).await {
+                Ok(Some((l, off))) => {
+                    had.push((l, off > 1_500));
+                    break;
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    answered = false;
+                    log::info!("word times: {e:#}");
+                }
+            }
+        }
+        // Without a length nobody is asked, so that says nothing about the song.
+        if answered && q.duration.is_some_and(|d| d > 0) {
+            self.backup.lock().unwrap().insert(q.video_id.to_owned(), had.clone());
+        }
+        had
     }
 
     async fn link(&self, url: &str) -> anyhow::Result<Value> {
@@ -479,7 +552,8 @@ mod tests {
         for song in std::env::var("TUNR_SONGS").expect("TUNR_SONGS").split(';') {
             let track = call("search_tracks", &json!({ "query": song })).unwrap()["tracks"][0].clone();
             let got = call("lyrics", &json!({ "track": track })).unwrap_or_default();
-            let kinds = got.as_array().into_iter().flatten().map(|l| format!("{} {}", l["provider"], l["sync"])).collect::<Vec<_>>();
+            let more = call("lyrics", &json!({ "track": track, "backup": true })).unwrap_or_default();
+            let kinds = got.as_array().into_iter().chain(more.as_array()).flatten().map(|l| format!("{} {}", l["provider"], l["sync"])).collect::<Vec<_>>();
             found += usize::from(!kinds.is_empty());
             println!("lyrics of {song}: {}", kinds.join(", "));
         }
@@ -487,10 +561,30 @@ mod tests {
     }
 
     #[test]
+    fn errors_come_with_a_kind_the_app_has_words_for() {
+        for (said, wanted) in [
+            ("sign in first", "sign_in"),
+            ("Sign in to play this song", "sign_in"),
+            ("Live streams can't be downloaded", "live"),
+            ("YouTube is checking this connection. Sign in, or try another network.", "checking"),
+            ("YouTube refused this song's stream. Try again later.", "refused"),
+            ("YouTube Music didn't take the change", "unchanged"),
+            ("YouTube Music did not confirm playlist deletion", "unchanged"),
+            ("missing id", "other"),
+        ] {
+            assert_eq!(kind(&anyhow::anyhow!(said)), wanted, "{said}");
+        }
+    }
+
+    #[test]
     #[ignore = "asks YouTube Music"]
     fn answers_for_real() {
         let dir = std::env::temp_dir().join("tunr-engine-test");
         start(&json!({ "dir": dir.to_str().unwrap() })).unwrap();
+        // A fix to try before it's signed, from android/clients.py.
+        if let Ok(clients) = std::env::var("TUNR_CLIENTS") {
+            call("settings", &json!({ "clients": serde_json::from_str::<Value>(&clients).unwrap() })).unwrap();
+        }
         let ask = |m: &str, a: Value| call(m, &a).unwrap_or_else(|e| panic!("{m}: {e:#}"));
         let home = ask("home", json!({}));
         assert!(!home["shelves"].as_array().unwrap().is_empty());

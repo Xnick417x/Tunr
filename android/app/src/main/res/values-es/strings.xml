@@ -41,7 +41,7 @@
     <string name="themes">Temas</string>
     <string name="theme_default">Predeterminado</string>
     <string name="theme_by">de %1$s</string>
-    <string name="themes_credit">La mayoría de estos temas vienen de Aeri y de su sitio de temas, y los crearon las personas que aparecen debajo. Mantén pulsado un tema para abrir el original.</string>
+    <string name="themes_credit">Los temas del sitio de temas de Aeri los hicieron las personas indicadas debajo, y cada descarga cuenta allí para su autor. Mantén pulsado un tema para abrir el original.</string>
     <string name="moving_background">Fondo en movimiento</string>
     <string name="moving_background_desc">Los colores de la portada se mueven despacio detrás del reproductor</string>
     <string name="stop_with_app">Parar al cerrar la app</string>
@@ -85,4 +85,12 @@
     <string name="not_interested_done">Entendido. Verás menos contenido como este.</string>
     <string name="undo">Deshacer</string>
     <string name="show_more">Mostrar más</string>
+    <string name="theme_original">Abrir el original</string>
+    <string name="themes_failed">No se pudo obtener el tema. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="sign_in_to_play">Inicia sesión para reproducir esta canción</string>
+    <string name="live_no_download">Las transmisiones en directo no se pueden descargar</string>
+    <string name="connection_checked">YouTube está comprobando esta conexión. Inicia sesión o prueba con otra red.</string>
+    <string name="song_refused">YouTube ha rechazado esta canción. Inténtalo más tarde.</string>
+    <string name="not_changed">YouTube Music no ha aceptado el cambio. Inténtalo de nuevo.</string>
+    <string name="went_wrong">Algo ha salido mal. Inténtalo de nuevo.</string>
 </resources>

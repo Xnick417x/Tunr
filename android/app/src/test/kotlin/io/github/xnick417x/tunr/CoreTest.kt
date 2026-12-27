@@ -23,7 +23,16 @@ import io.github.xnick417x.tunr.play.SongFiles
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.opening
 import io.github.xnick417x.tunr.data.best
+import io.github.xnick417x.tunr.data.early
+import io.github.xnick417x.tunr.data.fitted
+import io.github.xnick417x.tunr.data.madeForIt
+import io.github.xnick417x.tunr.data.moved
+import io.github.xnick417x.tunr.data.LyricLine
+import io.github.xnick417x.tunr.data.LyricPart
+import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.paced
+import io.github.xnick417x.tunr.data.withSingers
+import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.ui.Theme
 import androidx.compose.ui.graphics.luminance
 import androidx.media3.common.C
@@ -182,6 +191,79 @@ class CoreTest {
     }
 
     @Test
+    fun `lines get the times of their words from another release`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
+        // Sung unevenly: the first word is held, then the others follow fast.
+        val words = song.mapIndexed { i, s ->
+            val from = 10_000 + i * 6_000
+            LyricLine(from, 5_000, s, s.split(" ").mapIndexed { n, w -> LyricPart(from + if (n == 0) 0 else 2_500 + n * 300, if (n == 0) 2_800 else 300, "$w ") } + LyricPart(from + 5_000, 0, ""))
+        }
+        val lines = Lyrics("A", "Line", lines = song.mapIndexed { i, s -> LyricLine(17_000 + i * 6_000 + if (i % 2 == 0) 80 else -80, 6_000, s) })
+        val made = lines.withWords(listOf(Lyrics("B", "Word", lines = words, rhythm = true)))
+        for ((i, l) in made.lines.withIndex()) for ((n, p) in l.parts.withIndex()) assertEquals(words[i].parts[n].start + 7_000f, p.start.toFloat(), 100f)
+        assertEquals(song, made.lines.map { l -> l.parts.joinToString("") { it.text } })
+        // Another song's are no use, and then the words are spread over their line.
+        val other = words.map { l -> l.copy(parts = l.parts.map { it.copy(text = "else ") }) }
+        assertEquals(lines.withWords(emptyList()), lines.withWords(listOf(Lyrics("B", "Word", lines = other))))
+        assertTrue(lines.withWords(emptyList()).lines.all { it.parts.size > 2 })
+    }
+
+    @Test
+    fun `lyrics of another song or version are left aside`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
+        val other = listOf("Concrete towers burning brightly", "Engines screaming down the highway", "Midnight dealers counting money", "Broken bottles, crooked policemen", "Sirens chasing after shadows")
+        fun of(by: String, lines: List<String>, late: Int = 0, sync: String = "Line") =
+            io.github.xnick417x.tunr.data.Lyrics(by, sync, lines = lines.mapIndexed { i, s -> io.github.xnick417x.tunr.data.LyricLine(start = 10_000 + i * 5_000 + late, dur = 4_000, text = s) })
+        // Two against one, or YouTube Music's own words against it.
+        assertEquals(1, listOf(of("A", other, sync = "Word"), of("B", song), of("C", song)).best())
+        assertEquals(1, listOf(of("A", other, sync = "Word"), of("YouTube Music", song)).best())
+        assertEquals(0, listOf(of("A", other, sync = "Word"), of("B", song)).best())
+        // One source with the wrong song twice still has one say.
+        assertEquals(0, listOf(of("A", song, sync = "Word"), of("B", other), of("B", other, sync = "None")).best())
+        // The same words, but timed for a version with a longer opening.
+        assertEquals(1, listOf(of("A", song, 9_000, "Word"), of("B", song), of("C", song, 300)).best())
+        assertEquals(0, listOf(of("A", song, 400, "Word"), of("B", song), of("C", song)).best())
+        // Each word's own times win over the order, unless they're off.
+        assertEquals(1, listOf(of("A", song), of("B", song, 300, "Word")).best())
+        assertEquals(0, listOf(of("A", song), of("B", song, 700, "Word")).best())
+        // One that starts before the others all say is moved to where they agree, but not on one's word alone.
+        val soon = of("A", song, -520, "Word")
+        assertEquals(520, soon.early(listOf(soon, of("B", song), of("C", song, 20))))
+        assertEquals(0, soon.early(listOf(soon, of("B", song))))
+        assertEquals(10_000, soon.moved(520).lines[0].start)
+        // A video that starts 1.6 s later than the album's version, which only the one found by length knows.
+        val album = listOf(of("A", song, sync = "Word"), of("B", song, 200), of("LRCLib", song, 1_750))
+        val mine = album.madeForIt()!!
+        val fit = album.fitted(mine, 1_600)
+        assertEquals(listOf(11_600, 11_800, 11_750), fit.map { it.lines[0].start })
+        assertEquals(0, fit.best())
+        assertEquals(null, listOf(of("A", song, sync = "Word"), of("LRCLib", song, 300)).madeForIt())
+        // Right at first, and later by the end.
+        val drifts = of("A", song, sync = "Word").let { l -> l.copy(lines = l.lines.mapIndexed { i, x -> x.copy(start = x.start + if (i > 2) 2_000 else 0) }) }
+        assertEquals(1, listOf(drifts, of("B", song), of("C", song)).best())
+        // One that goes on after the song has ended.
+        assertEquals(1, listOf(of("A", song, 60_000, "Word"), of("B", song)).best(40_000))
+        // Russian has few letters, so unrelated songs share most pairs of them.
+        val russian = listOf("Холодный ветер стучится ночами", "Дорога уходит далеко на север", "Никто не вспомнит прошедшее лето", "Останется только старая песня", "Рассвет поднимется над рекою")
+        val another = listOf("Танцуем вместе под громкую музыку", "Сердце сгорает быстрее бензина", "Вечером город включает неоны", "Девочка смотрит красивые фильмы", "Забери меня отсюда скорее")
+        assertEquals(1, listOf(of("A", another, sync = "Word"), of("B", russian), of("C", russian)).best())
+        // Another script says nothing about the words.
+        assertEquals(0, listOf(of("A", listOf("君が好きだと叫びたい", "明日を変えてみよう", "凍りついてく時間を"), sync = "Word"), of("YouTube Music", song)).best())
+    }
+
+    @Test
+    fun `lyrics learn who sings from a source that says so`() {
+        val song = listOf("You ready, let's go get them", "Look for me, young one", "Cruising down the highway tonight", "All I need in this life is me", "Down to ride till the very end")
+        fun of(sync: String, vararg by: String?) = Lyrics("x", sync, lines = song.mapIndexed { i, s -> LyricLine(i * 5_000, 5_000, s, agent = by.getOrNull(i)) })
+        val told = of("Line", "v1", "v1", "v1", "v2", "v2")
+        assertEquals(listOf("v1", "v1", "v1", "v2", "v2"), of("Word").withSingers(listOf(told)).lines.map { it.agent })
+        val more = of("Word").let { l -> l.copy(lines = l.lines + LyricLine(25_000, 2_000, "Hey")) }
+        assertEquals("v2", more.withSingers(listOf(told)).lines.last().agent)
+        val other = Lyrics("y", "Line", lines = song.map { LyricLine(text = "Nothing like it at all", agent = "v1") } + LyricLine(text = "Really not", agent = "v2"))
+        assertEquals(of("Word"), of("Word").withSingers(listOf(other)))
+    }
+
+    @Test
     fun `lyrics that name the singers come first when timed as well`() {
         fun of(sync: String, vararg singers: String?) = io.github.xnick417x.tunr.data.Lyrics("x", sync, lines = singers.map { io.github.xnick417x.tunr.data.LyricLine(agent = it) })
         assertEquals(1, listOf(of("Word", null, null), of("Word", "v1", "v2")).best())
@@ -196,6 +278,34 @@ class CoreTest {
         assertEquals(duet.singerColors + duet.singerColors[0], listOf(duet.singer("v1"), duet.singer("v2"), duet.singer(null)))
         for (none in listOf("v3", "v1000")) assertEquals(null, duet.singer(none))
         assertEquals("singer", duet.waiting)
+    }
+
+    private fun ported(body: String) = io.github.xnick417x.tunr.ui.ThemePort.port(json.parseToJsonElement(body) as kotlinx.serialization.json.JsonObject, "x", "X", "someone", "", "")
+
+    @Test
+    fun `a theme from the site becomes one of Tunr's`() {
+        val t = ported("""{"background":{"mode":"kawarp","solid":"#101820","np_dim":0.5},"accent":"#80D6FE","app":{"font":"Google Sans Flex","card_radius":90,"page_bg":"same","page_wash":[0.2,700],"page_wash_color":"#27435f"},"cover":{"shape":"record"},"lyrics":{"weight":"semibold","past":[[0.5,1],[0.2,2]],"agent_colors":["#ffcc00","accent"],"dim_from_agent":true}}""")
+        assertEquals(listOf("#101820", "#80d6fe", "google", "moving", "moving", "record", "#27435f"), listOf(t.bg, t.accent, t.font, t.back, t.page, t.cover, t.wash))
+        assertEquals(20f, t.cardRadius)
+        assertEquals(listOf("#ffcc00", "#80d6fe"), t.singers)
+        assertEquals("singer", t.waiting)
+        assertEquals(listOf(listOf(0.5f, 0.6f), listOf(0.2f, 1.2f)), t.past)
+    }
+
+    @Test
+    fun `a theme with nonsense in it still opens and can be read`() {
+        val odd = listOf(
+            "{}",
+            """{"background":7,"accent":[1],"app":"x","lyrics":{"past":[["a"],4],"agent_colors":[1],"font_rem":[[]],"line_exit":[]},"chrome":{"progress_px":"9","disc_secs":-4,"progress_gradient":["red"]}}""",
+            """{"background":{"solid":"#ffffff"},"app":{"text_color":"#fefefe","text_dim":"#f0f0f0","menu_color":"javascript:"},"lyrics":{"sung_color":"#ffffff","dim_alpha":1e300}}""",
+            """{"background":{"solid":"#777777","speed":-1e9},"app":{"text_color":"#777777","card_radius":1e99},"accent":"#777"}""",
+        )
+        for (t in odd.map(::ported)) {
+            val port = io.github.xnick417x.tunr.ui.ThemePort
+            assertTrue("$t", port.contrast(t.text, t.bg) >= 4.4 && port.contrast(t.dim, t.bg) >= 4.4 && port.contrast(t.sung, t.bg) >= 4.4)
+            assertTrue("$t", t.cardRadius in 0f..20f && t.speed in 0.2f..3f && t.unsung in 0.28f..1f && t.seekBand.size != 1)
+            (t.lightColors + t.seekColors + t.singerColors + t.bandColors + listOfNotNull(t.seekColor, t.strokeColor, t.washColor, t.menuColor, t.barColor)).size
+        }
     }
 
     private companion object {

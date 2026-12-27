@@ -41,7 +41,7 @@
     <string name="themes">Теми</string>
     <string name="theme_default">Типова</string>
     <string name="theme_by">автор: %1$s</string>
-    <string name="themes_credit">Більшість цих тем узято з Aeri та з його сайту тем, а створили їх люди, зазначені під ними. Утримуйте тему, щоб відкрити оригінал.</string>
+    <string name="themes_credit">Теми із сайту тем Aeri створили люди, вказані під ними, і кожне завантаження зараховується там автору. Утримуйте тему, щоб відкрити оригінал.</string>
     <string name="moving_background">Рухоме тло</string>
     <string name="moving_background_desc">Кольори обкладинки повільно пливуть за плеєром</string>
     <string name="stop_with_app">Зупиняти після закриття застосунку</string>
@@ -85,4 +85,12 @@
     <string name="not_interested_done">Зрозуміло. Такого буде менше.</string>
     <string name="undo">Скасувати</string>
     <string name="show_more">Показати більше</string>
+    <string name="theme_original">Відкрити оригінал</string>
+    <string name="themes_failed">Не вдалося отримати тему. Перевірте з\'єднання та спробуйте ще раз.</string>
+    <string name="sign_in_to_play">Увійдіть, щоб відтворити цю пісню</string>
+    <string name="live_no_download">Прямі трансляції не можна завантажити</string>
+    <string name="connection_checked">YouTube перевіряє це з\'єднання. Увійдіть в обліковий запис або спробуйте іншу мережу.</string>
+    <string name="song_refused">YouTube відхилив цю пісню. Спробуйте пізніше.</string>
+    <string name="not_changed">YouTube Music не прийняв зміну. Спробуйте ще раз.</string>
+    <string name="went_wrong">Щось пішло не так. Спробуйте ще раз.</string>
 </resources>
