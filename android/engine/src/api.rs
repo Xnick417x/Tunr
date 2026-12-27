@@ -11,7 +11,7 @@ use crate::model::Track;
 use crate::streams::Streams;
 use crate::ytm::{self, Duplicates, Filter, Scope, SongRating, Watchtime};
 use crate::ytmapi::Api;
-use crate::{lyrics, names, proxy, sponsorblock, words};
+use crate::{heatmap, innertube, lyrics, names, proxy, sponsorblock, words};
 
 struct Engine {
     rt: tokio::runtime::Runtime,
