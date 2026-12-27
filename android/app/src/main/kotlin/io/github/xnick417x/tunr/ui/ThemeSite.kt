@@ -125,11 +125,20 @@ object ThemeSite {
         offered = found
     }
 
+    // The one tapped last, which goes on when it's here.
+    private var wanted: String? = null
+
+    fun pick(t: Theme) {
+        val had = t.version == 0 || has(t)
+        wanted = t.id
+        if (had) Prefs.theme = t.id
+        if (!had || newer(t)) get(t, had)
+    }
+
     // Asking for the file counts for its maker there, unless it's here already. Test builds never count.
-    fun get(t: Theme, again: Boolean) {
+    private fun get(t: Theme, again: Boolean) {
         if (t.id in busy || !ID.matches(t.id)) return
         busy += t.id
-        val was = Prefs.theme
         act {
             val got = withContext(Dispatchers.IO) {
                 runCatching {
@@ -140,11 +149,10 @@ object ThemeSite {
                 }.onFailure { Log.w("Tunr", "theme ${t.id} wasn't downloaded: ${it.message}") }.getOrNull()
             }
             busy -= t.id
-            if (got == null) return@act Toasts.show(App.text(R.string.themes_failed))
+            if (got == null) return@act if (again) Unit else Toasts.show(App.text(R.string.themes_failed))
             val at = here.indexOfFirst { it.id == t.id }
             if (at >= 0) here[at] = got else here += got
-            // Unless another one was picked meanwhile.
-            if (Prefs.theme == was) Prefs.theme = t.id
+            if (wanted == t.id) Prefs.theme = t.id
         }
     }
 

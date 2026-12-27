@@ -223,7 +223,7 @@ private fun ThemeCard(t: Theme, here: Boolean) {
     val touch = rememberTouch()
     val get = !here || ThemeSite.newer(t)
     val tap = Modifier.semantics { selected = on }.tap(role = Role.RadioButton, hold = menu.takeIf { t.link != null || t.version > 0 }, touch = touch) {
-        if (get) ThemeSite.get(t, here) else Prefs.theme = t.id
+        ThemeSite.pick(t)
     }
     Column(Modifier.squeeze(touch).clip(shape).then(tap)) {
         ThemePreview(t, Modifier.fillMaxWidth().aspectRatio(0.94f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) LocalAccent.current else Ink.line, shape))
@@ -244,7 +244,7 @@ private fun ThemeMenu(t: Theme, here: Boolean) = Sheet(t.name) {
     val context = LocalContext.current
     if (!here) MenuRow(Glyph.Download, stringResource(R.string.settings_download)) {
         Sheets.close()
-        ThemeSite.get(t, false)
+        ThemeSite.pick(t)
     }
     val url = t.link ?: ThemeSite.page(t.id)
     MenuRow(Glyph.Globe, stringResource(R.string.theme_original)) {
