@@ -35,11 +35,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -101,6 +97,7 @@ fun LyricsView(modifier: Modifier = Modifier) {
     }
 }
 
+private val FADES = listOf(1_300, 850, 500)
 private val GLIDE = CubicBezierEasing(0.86f, 0f, 0.2f, 1f)
 
 // Which way lines go: the other singer's stand across, unless the listener wants them all alike.
@@ -243,12 +240,8 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     val anchor = (height * 0.30f).toInt()
     var placed by remember { mutableStateOf(false) }
     val veil = remember { Animatable(1f) }
-    // Fading: a picture of the lines as they were goes first, then they come up at their new place.
-    val page = rememberGraphicsLayer()
-    var before by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(target, reading, height) {
         if (reading || !l.synced) {
-            before = null
             veil.animateTo(1f, tween(120))
             return@LaunchedEffect
         }
@@ -266,15 +259,8 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
                 val pace = Prefs.lyricPace.coerceIn(0, 2)
                 when (move) {
                     "spring" -> state.scrollBy(seen.offset.toFloat()).let { if (abs(it) > 1f) springs.add(it, i, pace) }
-                    "fade" -> {
-                        if (seen.offset != 0) {
-                            before = page.toImageBitmap()
-                            veil.snapTo(0f)
-                            state.scrollToItem(i)
-                        }
-                        veil.animateTo(1f, tween(listOf(1_500, 1_000, 650)[pace], easing = LinearEasing))
-                        before = null
-                    }
+                    // The lines themselves go and come (see Line), so the page only moves up softly.
+                    "fade" -> state.animateScrollBy(seen.offset.toFloat(), tween(FADES[pace], easing = EaseInOut))
                     else -> state.animateScrollBy(seen.offset.toFloat(), tween(listOf(1100, 750, 420)[pace], easing = GLIDE))
                 }
                 return@LaunchedEffect
@@ -309,15 +295,9 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     }
     val fade = Modifier.graphicsLayer {
         compositingStrategy = CompositingStrategy.Offscreen
-        alpha = if (move == "fade") 1f else veil.value
+        alpha = veil.value
     }.drawWithContent {
-        if (move == "fade") {
-            val part = veil.value
-            page.record { this@drawWithContent.drawContent() }
-            before?.let { drawImage(it, alpha = 1f - EaseInOut.transform((part / 0.5f).coerceAtMost(1f))) }
-            page.alpha = if (before == null) 1f else EaseInOut.transform(((part - 0.35f) / 0.65f).coerceAtLeast(0f))
-            drawLayer(page)
-        } else drawContent()
+        drawContent()
         drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black, 0.86f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
     }
     // The list's top edge is where the sung line rests; earlier lines stay in the padding.
@@ -354,10 +334,13 @@ private fun Line(line: LyricLine, l: Lyrics, modifier: Modifier, active: Boolean
     val scale by animateFloatAsState(if (active || !l.synced) 1f else look.restScale, tween(if (look.restScale < 0.9f) 320 else 166), label = "scale")
     val light by animateFloatAsState(if (active || !l.synced) 1f else step?.get(0) ?: if (away == 0) 0.75f else 0.55f, tween(330), label = "light")
     val soft by animateDpAsState(step?.get(1)?.dp ?: if (abs(away) < 2) 0.dp else (abs(away) - 1).coerceAtMost(4).times(0.9f).dp, tween(330), label = "soft")
+    // Fading: a sung line goes for good, and the next ones come up as their turn gets closer.
+    val near = if (Prefs.lyricMove != "fade" || !l.synced || active || away == 0) 1f else if (away < 0) 0f else listOf(0.6f, 0.35f, 0.18f)[(away - 1).coerceAtMost(2)]
+    val shown by animateFloatAsState(near, tween(FADES[Prefs.lyricPace.coerceIn(0, 2)], easing = EaseInOut), label = "shown")
     val side = side((line.agent == "v2" || line.agent == "v3") && !look.oneSide)
     val inks = Inks(look, line.agent, away < 0)
     Column(
-        modifier.fillMaxWidth().clip(CardShape).then(if (picked) Modifier.background(Ink.fillStrong) else Modifier).tap(role = null, hold = hold, onTap = onTap).padding(horizontal = 24.dp, vertical = (look.lyricGap * lyricRoom()).dp)
+        modifier.graphicsLayer { alpha = shown }.fillMaxWidth().clip(CardShape).then(if (picked) Modifier.background(Ink.fillStrong) else Modifier).tap(role = null, hold = hold, onTap = onTap).padding(horizontal = 24.dp, vertical = (look.lyricGap * lyricRoom()).dp)
             .then(if (soft > 0.dp) Modifier.blur(soft, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
             .graphicsLayer {
                 scaleX = scale
