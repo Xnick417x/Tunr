@@ -60,7 +60,7 @@ object Lyric {
             picked = sources.best(ms)
             val chosen = now
             if (sources.isNotEmpty()) loading = false
-            if (sources.none { it.synced }) {
+            if (sources.none { it.sync == "Word" }) {
                 // Without a connection, those saved with a download can be better than what was answered.
                 val found = sources.and(backup(t))
                 val saved = if (found.any { it.synced }) null else Downloads.lyrics(t.id)
@@ -84,10 +84,10 @@ object Lyric {
         emptyList()
     }
 
-    // Timed ones go first, the others last.
-    private fun List<Lyrics>.and(more: List<Lyrics>) = more.filter { it.synced } + this + more.filter { !it.synced }
+    // Those with a time for each word go first, then those for each line, as the sources come.
+    private fun List<Lyrics>.and(more: List<Lyrics>) = (this + more).sortedByDescending { it.timing }
 
-    suspend fun fetch(t: Track): List<Lyrics> = first(t).let { l -> if (l.any { it.synced }) l else l.and(backup(t)) }
+    suspend fun fetch(t: Track): List<Lyrics> = first(t).let { l -> if (l.any { it.sync == "Word" }) l else l.and(backup(t)) }
 
     val list = ListSerializer(Lyrics.serializer())
 }

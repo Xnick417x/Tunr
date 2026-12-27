@@ -466,7 +466,7 @@ impl Engine {
         })).collect::<Vec<_>>()))
     }
 
-    // Asked only when no other source has timed lyrics, also with the names of an "Artist - Song" title.
+    // Asked only when no other source has a time for each word, also with the names of an "Artist - Song" title.
     async fn backup(&self, q: &lyrics::Query<'_>) -> Vec<lyrics::Lyrics> {
         if let Some(had) = self.backup.lock().unwrap().get(q.video_id) {
             return had.clone();
@@ -489,7 +489,7 @@ impl Engine {
                     }
                 }
             }
-            if had.iter().any(|l: &lyrics::Lyrics| l.sync != lyrics::Sync::None) {
+            if had.iter().any(|l: &lyrics::Lyrics| l.sync == lyrics::Sync::Word) {
                 break;
             }
         }
