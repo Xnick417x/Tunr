@@ -85,9 +85,7 @@
     <string name="not_interested_done">ठीक है. ऐसी चीज़ें अब कम दिखेंगी.</string>
     <string name="undo">पहले जैसा करें</string>
     <string name="show_more">और दिखाएँ</string>
-    <string name="themes_site">Aeri की थीम साइट से</string>
     <string name="theme_original">मूल थीम खोलें</string>
-    <string name="theme_update">अपडेट करें</string>
     <string name="themes_failed">थीम नहीं मिल सकी। अपना कनेक्शन जाँचें और फिर कोशिश करें।</string>
     <string name="sign_in_to_play">यह गाना चलाने के लिए साइन इन करें</string>
     <string name="live_no_download">लाइव स्ट्रीम डाउनलोड नहीं की जा सकतीं</string>

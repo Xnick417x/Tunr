@@ -85,9 +85,7 @@
     <string name="not_interested_done">知道了。之後會減少這類推薦。</string>
     <string name="undo">復原</string>
     <string name="show_more">顯示更多</string>
-    <string name="themes_site">來自 Aeri 的主題網站</string>
     <string name="theme_original">開啟原作</string>
-    <string name="theme_update">更新</string>
     <string name="themes_failed">無法取得主題。請檢查網路連線後再試一次。</string>
     <string name="sign_in_to_play">登入後才能播放這首歌曲</string>
     <string name="live_no_download">無法下載直播</string>

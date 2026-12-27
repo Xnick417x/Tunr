@@ -85,9 +85,7 @@
     <string name="not_interested_done">Begrepen. Je ziet hier minder van.</string>
     <string name="undo">Ongedaan maken</string>
     <string name="show_more">Meer weergeven</string>
-    <string name="themes_site">Van Aeri\'s themasite</string>
     <string name="theme_original">Origineel openen</string>
-    <string name="theme_update">Bijwerken</string>
     <string name="themes_failed">Kan het thema niet ophalen. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="sign_in_to_play">Log in om dit nummer af te spelen</string>
     <string name="live_no_download">Livestreams kunnen niet worden gedownload</string>

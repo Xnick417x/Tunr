@@ -85,9 +85,7 @@
     <string name="not_interested_done">הבנתי. יוצג פחות תוכן כזה.</string>
     <string name="undo">ביטול</string>
     <string name="show_more">הצגת עוד</string>
-    <string name="themes_site">מאתר ערכות הנושא של Aeri</string>
     <string name="theme_original">פתיחת המקור</string>
-    <string name="theme_update">עדכון</string>
     <string name="themes_failed">לא ניתן היה לקבל את ערכת הנושא. יש לבדוק את החיבור ולנסות שוב.</string>
     <string name="sign_in_to_play">צריך להיכנס לחשבון כדי להפעיל את השיר הזה</string>
     <string name="live_no_download">אי אפשר להוריד שידורים חיים</string>

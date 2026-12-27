@@ -85,9 +85,7 @@
     <string name="not_interested_done">Entendi. Você verá menos conteúdo como este.</string>
     <string name="undo">Desfazer</string>
     <string name="show_more">Mostrar mais</string>
-    <string name="themes_site">Do site de temas do Aeri</string>
     <string name="theme_original">Abrir o original</string>
-    <string name="theme_update">Atualizar</string>
     <string name="themes_failed">Não foi possível baixar o tema. Verifique sua conexão e tente de novo.</string>
     <string name="sign_in_to_play">Faça login para tocar esta música</string>
     <string name="live_no_download">Não é possível baixar transmissões ao vivo</string>

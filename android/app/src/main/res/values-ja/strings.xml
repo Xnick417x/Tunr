@@ -85,9 +85,7 @@
     <string name="not_interested_done">わかりました。このようなおすすめを減らします。</string>
     <string name="undo">元に戻す</string>
     <string name="show_more">もっと見る</string>
-    <string name="themes_site">Aeri のテーマサイトから</string>
     <string name="theme_original">元のページを開く</string>
-    <string name="theme_update">更新</string>
     <string name="themes_failed">テーマを取得できませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="sign_in_to_play">この曲を再生するにはログインしてください</string>
     <string name="live_no_download">ライブ配信はダウンロードできません</string>

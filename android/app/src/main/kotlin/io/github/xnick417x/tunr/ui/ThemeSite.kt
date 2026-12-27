@@ -56,15 +56,12 @@ object ThemeSite {
 
     private lateinit var dir: File
     private var askedAt = 0L
-    private var offered by mutableStateOf<List<Theme>>(emptyList())
+    var offered by mutableStateOf<List<Theme>>(emptyList())
+        private set
     val here = mutableStateListOf<Theme>()
     val busy = mutableStateListOf<String>()
 
-    // What the site has and this phone doesn't. Until it answers, the ones Tunr knows.
-    val more by derivedStateOf {
-        val have = here.mapTo(HashSet()) { it.id }
-        offered.ifEmpty { Themes.made.filter { it.version > 0 } }.filter { it.id !in have }
-    }
+    fun has(t: Theme) = here.any { it.id == t.id }
 
     fun page(id: String) = "$SITE/theme/$id"
 
@@ -132,6 +129,7 @@ object ThemeSite {
     fun get(t: Theme, again: Boolean) {
         if (t.id in busy || !ID.matches(t.id)) return
         busy += t.id
+        val was = Prefs.theme
         act {
             val got = withContext(Dispatchers.IO) {
                 runCatching {
@@ -145,7 +143,8 @@ object ThemeSite {
             if (got == null) return@act Toasts.show(App.text(R.string.themes_failed))
             val at = here.indexOfFirst { it.id == t.id }
             if (at >= 0) here[at] = got else here += got
-            Prefs.theme = t.id
+            // Unless another one was picked meanwhile.
+            if (Prefs.theme == was) Prefs.theme = t.id
         }
     }
 

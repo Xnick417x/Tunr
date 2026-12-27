@@ -85,9 +85,7 @@
     <string name="not_interested_done">알겠습니다. 이런 콘텐츠를 덜 표시합니다.</string>
     <string name="undo">실행취소</string>
     <string name="show_more">더보기</string>
-    <string name="themes_site">Aeri 테마 사이트에서</string>
     <string name="theme_original">원본 열기</string>
-    <string name="theme_update">업데이트</string>
     <string name="themes_failed">테마를 가져오지 못했습니다. 연결을 확인하고 다시 시도하세요.</string>
     <string name="sign_in_to_play">이 노래를 재생하려면 로그인하세요</string>
     <string name="live_no_download">라이브 스트림은 다운로드할 수 없습니다</string>

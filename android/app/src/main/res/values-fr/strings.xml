@@ -85,9 +85,7 @@
     <string name="not_interested_done">C\'est noté. Vous verrez moins de contenus de ce type.</string>
     <string name="undo">Annuler</string>
     <string name="show_more">Afficher plus</string>
-    <string name="themes_site">Du site de thèmes d\'Aeri</string>
     <string name="theme_original">Ouvrir l\'original</string>
-    <string name="theme_update">Mettre à jour</string>
     <string name="themes_failed">Impossible d\'obtenir le thème. Vérifiez votre connexion et réessayez.</string>
     <string name="sign_in_to_play">Connectez-vous pour écouter ce titre</string>
     <string name="live_no_download">Les directs ne peuvent pas être téléchargés</string>

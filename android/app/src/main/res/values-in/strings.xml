@@ -85,9 +85,7 @@
     <string name="not_interested_done">Oke. Konten seperti ini akan lebih jarang muncul.</string>
     <string name="undo">Urungkan</string>
     <string name="show_more">Tampilkan lainnya</string>
-    <string name="themes_site">Dari situs tema Aeri</string>
     <string name="theme_original">Buka yang asli</string>
-    <string name="theme_update">Perbarui</string>
     <string name="themes_failed">Tidak dapat mengambil tema. Periksa koneksi Anda dan coba lagi.</string>
     <string name="sign_in_to_play">Login untuk memutar lagu ini</string>
     <string name="live_no_download">Siaran langsung tidak dapat didownload</string>

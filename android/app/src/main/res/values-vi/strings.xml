@@ -85,9 +85,7 @@
     <string name="not_interested_done">Đã hiểu. Bạn sẽ thấy ít nội dung như thế này hơn.</string>
     <string name="undo">Hoàn tác</string>
     <string name="show_more">Hiển thị thêm</string>
-    <string name="themes_site">Từ trang chủ đề của Aeri</string>
     <string name="theme_original">Mở bản gốc</string>
-    <string name="theme_update">Cập nhật</string>
     <string name="themes_failed">Không lấy được chủ đề. Hãy kiểm tra kết nối rồi thử lại.</string>
     <string name="sign_in_to_play">Đăng nhập để phát bài hát này</string>
     <string name="live_no_download">Không thể tải sự kiện phát trực tiếp xuống</string>

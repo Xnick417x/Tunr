@@ -85,9 +85,7 @@
     <string name="not_interested_done">تم. سيقلّ ظهور ما يشبه هذا.</string>
     <string name="undo">تراجع</string>
     <string name="show_more">عرض المزيد</string>
-    <string name="themes_site">من موقع سمات Aeri</string>
     <string name="theme_original">فتح الأصل</string>
-    <string name="theme_update">تحديث</string>
     <string name="themes_failed">تعذّر الحصول على السمة. تحقّق من اتصالك وحاول مرة أخرى.</string>
     <string name="sign_in_to_play">سجّل الدخول لتشغيل هذه الأغنية</string>
     <string name="live_no_download">لا يمكن تنزيل البث المباشر</string>

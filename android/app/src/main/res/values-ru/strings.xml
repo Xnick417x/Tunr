@@ -85,9 +85,7 @@
     <string name="not_interested_done">Понятно. Такого будет меньше.</string>
     <string name="undo">Отменить</string>
     <string name="show_more">Показать ещё</string>
-    <string name="themes_site">С сайта тем Aeri</string>
     <string name="theme_original">Открыть оригинал</string>
-    <string name="theme_update">Обновить</string>
     <string name="themes_failed">Не удалось получить тему. Проверьте подключение и попробуйте ещё раз.</string>
     <string name="sign_in_to_play">Войдите, чтобы включить этот трек</string>
     <string name="live_no_download">Прямые трансляции нельзя скачать</string>

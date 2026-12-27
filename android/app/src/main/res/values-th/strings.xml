@@ -85,9 +85,7 @@
     <string name="not_interested_done">รับทราบ คุณจะเห็นเนื้อหาแบบนี้น้อยลง</string>
     <string name="undo">เลิกทำ</string>
     <string name="show_more">แสดงเพิ่มเติม</string>
-    <string name="themes_site">จากเว็บไซต์ธีมของ Aeri</string>
     <string name="theme_original">เปิดต้นฉบับ</string>
-    <string name="theme_update">อัปเดต</string>
     <string name="themes_failed">รับธีมไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
     <string name="sign_in_to_play">ลงชื่อเข้าใช้เพื่อเล่นเพลงนี้</string>
     <string name="live_no_download">ดาวน์โหลดสตรีมสดไม่ได้</string>

@@ -85,9 +85,7 @@
     <string name="not_interested_done">Jasne. Takich treści będzie mniej.</string>
     <string name="undo">Cofnij</string>
     <string name="show_more">Pokaż więcej</string>
-    <string name="themes_site">Ze strony motywów Aeri</string>
     <string name="theme_original">Otwórz oryginał</string>
-    <string name="theme_update">Aktualizuj</string>
     <string name="themes_failed">Nie udało się pobrać motywu. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="sign_in_to_play">Zaloguj się, aby odtworzyć ten utwór</string>
     <string name="live_no_download">Transmisji na żywo nie można pobrać</string>

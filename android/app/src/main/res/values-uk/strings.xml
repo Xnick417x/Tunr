@@ -85,9 +85,7 @@
     <string name="not_interested_done">Зрозуміло. Такого буде менше.</string>
     <string name="undo">Скасувати</string>
     <string name="show_more">Показати більше</string>
-    <string name="themes_site">Із сайту тем Aeri</string>
     <string name="theme_original">Відкрити оригінал</string>
-    <string name="theme_update">Оновити</string>
     <string name="themes_failed">Не вдалося отримати тему. Перевірте з\'єднання та спробуйте ще раз.</string>
     <string name="sign_in_to_play">Увійдіть, щоб відтворити цю пісню</string>
     <string name="live_no_download">Прямі трансляції не можна завантажити</string>

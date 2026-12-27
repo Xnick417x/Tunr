@@ -85,9 +85,7 @@
     <string name="not_interested_done">Alles klar. Du siehst künftig weniger davon.</string>
     <string name="undo">Rückgängig</string>
     <string name="show_more">Mehr anzeigen</string>
-    <string name="themes_site">Von Aeris Design-Website</string>
     <string name="theme_original">Original öffnen</string>
-    <string name="theme_update">Aktualisieren</string>
     <string name="themes_failed">Das Design konnte nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal.</string>
     <string name="sign_in_to_play">Melde dich an, um diesen Song abzuspielen</string>
     <string name="live_no_download">Livestreams können nicht heruntergeladen werden</string>

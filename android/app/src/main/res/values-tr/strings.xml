@@ -85,9 +85,7 @@
     <string name="not_interested_done">Anlaşıldı. Bunun gibi içerikleri daha az göreceksin.</string>
     <string name="undo">Geri al</string>
     <string name="show_more">Daha fazla göster</string>
-    <string name="themes_site">Aeri\'nin tema sitesinden</string>
     <string name="theme_original">Orijinali aç</string>
-    <string name="theme_update">Güncelle</string>
     <string name="themes_failed">Tema alınamadı. Bağlantını kontrol edip tekrar dene.</string>
     <string name="sign_in_to_play">Bu şarkıyı çalmak için oturum açın</string>
     <string name="live_no_download">Canlı yayınlar indirilemez</string>

@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -168,6 +169,12 @@ object Themes {
         private set
     // Tunr's own and the downloaded ones.
     val all by derivedStateOf { made.filter { it.version == 0 } + ThemeSite.here }
+    // The Themes page: Tunr's own first, then the others in the order they come with, then the site's newest.
+    val listed by derivedStateOf {
+        val best = (made + ThemeSite.offered + ThemeSite.here).associateBy { it.id }
+        val (ours, theirs) = made.partition { it.by.isEmpty() || it.by == "Tunr" }
+        (ours + theirs + ThemeSite.offered + ThemeSite.here).map { it.id }.distinct().mapNotNull { best[it] }
+    }
     val now get() = all.find { it.id == Prefs.theme } ?: own
 
     fun init(context: Context) {
@@ -193,7 +200,7 @@ object Themes {
 @Composable
 fun ThemesScreen() {
     val room = LocalRoom.current
-    val at = remember { Themes.all.indexOf(Themes.now) }
+    val at = remember { Themes.listed.indexOfFirst { it.id == Themes.now.id } }
     LaunchedEffect(Unit) { ThemeSite.look() }
     LazyVerticalGrid(
         GridCells.Adaptive(140.dp),
@@ -205,10 +212,7 @@ fun ThemesScreen() {
     ) {
         val wide: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
         item(span = wide) { TopLine(stringResource(R.string.themes)) }
-        items(Themes.all, key = { it.id }) { ThemeCard(it, true) }
-        val more = ThemeSite.more
-        if (more.isNotEmpty()) item(key = "/site", span = wide) { T(stringResource(R.string.themes_site), Modifier.padding(start = 4.dp, top = 14.dp), size = 20.sp, weight = FontWeight.Bold) }
-        items(more, key = { it.id }) { ThemeCard(it, false) }
+        items(Themes.listed, key = { it.id }) { ThemeCard(it, it.version == 0 || ThemeSite.has(it)) }
         item(span = wide) { T(stringResource(R.string.themes_credit), Modifier.padding(6.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 17.sp) }
     }
 }
@@ -220,21 +224,21 @@ private fun ThemeCard(t: Theme, here: Boolean) {
     val by = if (t.by.isEmpty()) stringResource(R.string.theme_default) else stringResource(R.string.theme_by, t.by)
     val menu = { Sheets.show { ThemeMenu(t, here) } }
     val touch = rememberTouch()
-    val tap = if (here) Modifier.semantics { selected = on }.tap(role = Role.RadioButton, hold = menu.takeIf { t.link != null || t.version > 0 }, touch = touch) { Prefs.theme = t.id }
-    else Modifier.tap(role = Role.Button, hold = menu, touch = touch, onTap = menu)
+    val get = !here || ThemeSite.newer(t)
+    val tap = Modifier.semantics { selected = on }.tap(role = Role.RadioButton, hold = menu.takeIf { t.link != null || t.version > 0 }, touch = touch) {
+        if (get) ThemeSite.get(t, here) else Prefs.theme = t.id
+    }
     Column(Modifier.squeeze(touch).clip(shape).then(tap)) {
         ThemePreview(t, Modifier.fillMaxWidth().aspectRatio(0.94f).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) LocalAccent.current else Ink.line, shape))
         Row(Modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             T(t.name, Modifier.weight(1f, fill = false), size = 14.sp, weight = FontWeight.SemiBold, lines = 2, height = 17.sp)
-            if (on) Icon(Glyph.Check, Modifier.padding(start = 6.dp), 15.dp, LocalAccent.current)
+            val load = stringResource(R.string.settings_download)
+            if (t.id in ThemeSite.busy) Spinner(Modifier.padding(start = 7.dp).size(13.dp))
+            else if (get) Icon(Glyph.Download, Modifier.padding(start = 6.dp).semantics { contentDescription = load }, 15.dp, Ink.dim)
+            else if (on) Icon(Glyph.Check, Modifier.padding(start = 6.dp), 15.dp, LocalAccent.current)
         }
         T(by, Modifier.padding(start = 4.dp, top = 2.dp), size = 12.sp, color = Ink.dim)
         if (t.about.isNotEmpty()) T(t.about, Modifier.padding(start = 4.dp, top = 3.dp, bottom = 6.dp), size = 12.sp, color = Ink.faint, lines = 3, height = 15.5.sp)
-        if (!here || ThemeSite.newer(t)) {
-            val label = stringResource(if (here) R.string.theme_update else R.string.settings_download)
-            if (t.id in ThemeSite.busy) Spinner(Modifier.padding(start = 10.dp, bottom = 8.dp).size(22.dp))
-            else Box(Modifier.padding(bottom = 4.dp)) { Plain(label, 13.sp, Glyph.Download) { ThemeSite.get(t, here) } }
-        }
     }
 }
 

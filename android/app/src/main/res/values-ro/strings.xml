@@ -85,9 +85,7 @@
     <string name="not_interested_done">Am înțeles. Vei vedea mai puțin conținut de acest fel.</string>
     <string name="undo">Anulează</string>
     <string name="show_more">Afișează mai multe</string>
-    <string name="themes_site">De pe site-ul de teme Aeri</string>
     <string name="theme_original">Deschide originalul</string>
-    <string name="theme_update">Actualizează</string>
     <string name="themes_failed">Tema nu a putut fi obținută. Verifică conexiunea și încearcă din nou.</string>
     <string name="sign_in_to_play">Conectează-te pentru a reda această melodie</string>
     <string name="live_no_download">Transmisiunile live nu pot fi descărcate</string>
