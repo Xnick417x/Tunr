@@ -22,15 +22,9 @@ fun crossfade(at: Float): Pair<Float, Float> {
 // Where the music of the song that goes is over, and that of the next one begins (ms).
 class Edges(val end: Long? = null, val start: Long = 0)
 
-// Where a crossfade begins (ms): so that it's over with the music, but not before the last words are sung.
-// Where they're sung to the very end, the songs still overlap for a moment.
-fun begins(end: Long, length: Long, sung: Long?): Long {
-    val usual = end - length
-    return if (sung == null) usual else maxOf(usual, minOf(sung, end - minOf(length, 2_000)))
-}
-
-// How long it takes (ms): as long as chosen, also over what follows the last words. In a very short one the next song would jump in.
-fun lasts(length: Long, rest: Long): Long = minOf(length, maxOf(rest - 100, 4_000))
+// Where a crossfade begins (ms): so that it's over with the music, but never before the last words are sung.
+// What then doesn't fit in the old song goes on in the next one.
+fun begins(end: Long, length: Long, sung: Long?): Long = maxOf(end - length, minOf(sung ?: 0, end))
 
 // As Aeri does it: a second player has the queue and the next song ready, and the two trade places when it's due.
 // The old one then only plays its song to the end, getting quieter.
@@ -82,7 +76,8 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
         }
         val next = spare ?: return
         val words = sung()
-        val due = main.currentPosition >= begins(end, (length * speed).toLong(), words)
+        // The old song has to be there still when they trade places.
+        val due = main.currentPosition >= begins(end, (length * speed).toLong(), words).coerceAtMost(long - 1_200)
         if (due && next.playbackState == Player.STATE_READY) {
             spare = null
             ready = null
@@ -91,7 +86,7 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
             cutting = false
             missed = null
             Log.i("Tunr", "crossfade from ${main.currentPosition} ms, the music ends at $end, the last words at $words")
-            job = scope.launch { fade(next, lasts(length, rest)) }
+            job = scope.launch { fade(next, length) }
         } else if (due) missed = "the next song is in state ${next.playbackState}, ${next.playerError?.errorCodeName ?: "no error"}, with $rest ms left"
     }
 
