@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.behind
@@ -14,6 +15,7 @@ import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import io.github.xnick417x.tunr.data.trusted
@@ -90,10 +92,28 @@ object Lyric {
 
     private suspend fun first(t: Track): List<Lyrics> = Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t))
 
-    private suspend fun backup(t: Track): List<Lyrics> = try {
-        Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t), "backup" to true)
-    } catch (e: EngineError) {
-        emptyList()
+    private suspend fun backup(t: Track): List<Lyrics> {
+        val found = try {
+            Engine.ask<List<Lyrics>>("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t), "backup" to true)
+        } catch (e: EngineError) {
+            emptyList()
+        }
+        return withContext(Dispatchers.IO) { if (found.any { it.sync == "Word" }) found.also { keep(t.id, it) } else kept(t.id) ?: found }
+    }
+
+    // Word times found once stay on the phone, so a song keeps them when their source is gone.
+    private const val MOST = 400
+    private val dir get() = App.folder("words")
+
+    private fun kept(id: String): List<Lyrics>? = runCatching { File(dir, "$id.json").takeIf { it.exists() }?.let { json.decodeFromString(list, it.readText()) } }.getOrNull()
+
+    private fun keep(id: String, found: List<Lyrics>) {
+        runCatching {
+            dir.mkdirs()
+            File(dir, "$id.json").writeText(json.encodeToString(list, found))
+            val all = dir.listFiles().orEmpty()
+            if (all.size > MOST) all.sortedBy { it.lastModified() }.take(all.size - MOST).forEach { it.delete() }
+        }.onFailure { Log.w("Tunr", "word times weren't kept: ${it.javaClass.simpleName}") }
     }
 
     // Those with a time for each word go first, then those for each line, as the sources come.
