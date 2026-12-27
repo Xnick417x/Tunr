@@ -475,7 +475,7 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
                         (fadeIn(tween(260)) + slideInVertically(Motion.settle()) { if (comes && !goes) it / 3 else 0 }) togetherWith (fadeOut(tween(if (goes && !comes) 260 else 180)) + slideOutVertically(if (goes && !comes) Motion.back() else tween(240)) { if (goes && !comes) it / 3 else 0 })
                     }, label = "panel") { p ->
                         if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = if (fills || Picture.wanted(t)) 0.dp else 24.dp), Alignment.Center) { BigCover(t, deck = deck.takeIf { fills }, small = small) { panel = Panel.Lyrics } }
-                        else Column(Modifier.keepsHeight(tall) { drawer.at.value }.then(if (p == Panel.Lyrics) Modifier.pullsAway(small, panel == Panel.Lyrics) { panel = null } else Modifier)) {
+                        else Column(Modifier.keepsHeight(tall) { drawer.at.value }.pullsAway(small, panel == p, rows = p != Panel.Lyrics) { panel = null }) {
                             // The title is gone before the cover gets to it.
                             Box(Modifier.graphicsLayer { if (flies) alpha = ((small.value - 0.8f) / 0.2f).coerceIn(0f, 1f) }) {
                                 SmallHead(t, { if (flies && (small.value < 1f || grown() < 1f)) 0f else 1f }) { panel = null }
@@ -516,15 +516,18 @@ private fun Modifier.keepsHeight(most: IntArray, tools: () -> Float) = layout { 
 }
 
 // Looks at a finger before the lyrics do. They move by themselves, and a list that moves takes every touch.
-private fun Modifier.dragsRight(onDrag: (Float) -> Unit, onEnd: (Float) -> Unit) = pointerInput(Unit) {
+// Rows that scroll sideways keep theirs, unless the finger comes in from the left edge.
+private fun Modifier.dragsRight(rows: Boolean, onDrag: (Float) -> Unit, onEnd: (Float) -> Unit) = pointerInput(rows) {
     awaitEachGesture {
         val down = awaitFirstDown(false, PointerEventPass.Initial)
+        val pass = if (rows && down.position.x > 32.dp.toPx()) PointerEventPass.Main else PointerEventPass.Initial
         val speed = VelocityTracker()
         var gone = Offset.Zero
         var on = false
         while (true) {
-            val c = awaitPointerEvent(PointerEventPass.Initial).changes.find { it.id == down.id } ?: break
+            val c = awaitPointerEvent(pass).changes.find { it.id == down.id } ?: break
             val d = c.positionChangeIgnoreConsumed()
+            if (!on && pass == PointerEventPass.Main && d != Offset.Zero && c.isConsumed) return@awaitEachGesture
             gone += d
             speed.addPosition(c.uptimeMillis, gone)
             if (!on) {
@@ -543,7 +546,7 @@ private fun Modifier.dragsRight(onDrag: (Float) -> Unit, onEnd: (Float) -> Unit)
 
 // Dragged to the right, or down from its top, it goes, and the cover comes back with it.
 @Composable
-private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open: Boolean, onGone: () -> Unit): Modifier {
+private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open: Boolean, rows: Boolean, onGone: () -> Unit): Modifier {
     val scope = rememberCoroutineScope()
     var wide by remember { mutableFloatStateOf(1f) }
     var out by remember { mutableFloatStateOf(0f) }
@@ -552,6 +555,18 @@ private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open
     val gone by rememberUpdatedState(onGone)
     val density = LocalDensity.current
     val here by rememberUpdatedState(open)
+    fun aside(by: Float) {
+        if (!here) return
+        out = (out + by).coerceIn(0f, wide)
+        scope.launch { if (here) small.snapTo(1f - out / wide) }
+    }
+    fun letGo(v: Float) {
+        if (!here) return
+        if (out > wide * 0.25f || (v > 1_000 && out > 0f)) gone() else scope.launch {
+            launch { small.animateTo(1f, Motion.settle()) }
+            animate(out, 0f, v, Motion.settle<Float>()) { x, _ -> out = x.coerceAtLeast(0f) }
+        }
+    }
     // Only what the list has no use for gets here, so it has to be at its top.
     val pull = remember(density) {
         object : NestedScrollConnection {
@@ -561,6 +576,10 @@ private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open
             private var moved = 0f
             private var held = false
 
+            // The same for a row that scrolls sideways: only from its start does it let go.
+            private var across = 0f
+            private var pushed = false
+
             private fun to(y: Float) {
                 back?.cancel()
                 held = true
@@ -568,8 +587,13 @@ private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open
                 scope.launch { if (here) small.snapTo((1f - down / (tall * 0.7f)).coerceIn(0f, 1f)) }
             }
 
-            fun end(speed: Float) {
+            fun end(speed: Float, sideways: Float = 0f) {
                 moved = 0f
+                across = 0f
+                if (pushed) {
+                    pushed = false
+                    letGo(sideways)
+                }
                 if (!held) return
                 held = false
                 if (!here) return
@@ -581,7 +605,13 @@ private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open
             }
 
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (!here || source != NestedScrollSource.UserInput || down <= 0f || available.y >= 0f) return Offset.Zero
+                if (!here || source != NestedScrollSource.UserInput) return Offset.Zero
+                if (pushed) {
+                    val from = out
+                    aside(available.x)
+                    return Offset(out - from, 0f)
+                }
+                if (down <= 0f || available.y >= 0f) return Offset.Zero
                 val was = down
                 to(down + available.y)
                 return Offset(0f, down - was)
@@ -589,6 +619,12 @@ private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 if (!here || source != NestedScrollSource.UserInput) return Offset.Zero
+                across += abs(consumed.x)
+                if (rows && available.x > 0f && across < 1f) {
+                    pushed = true
+                    aside(available.x)
+                    return Offset(available.x, 0f)
+                }
                 moved += abs(consumed.y)
                 if (available.y <= 0f || (down <= 0f && moved > with(density) { 120.dp.toPx() })) return Offset.Zero
                 to(down + available.y)
@@ -596,8 +632,8 @@ private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                val pulled = held
-                end(available.y)
+                val pulled = held || pushed
+                end(available.y, available.x)
                 return if (pulled) available else Velocity.Zero
             }
         }
@@ -623,17 +659,7 @@ private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open
         wide = it.width.coerceAtLeast(1).toFloat()
         tall = it.height.coerceAtLeast(1).toFloat()
     // The title, and a song without lyrics, can be pulled down as well.
-    }.then(lifted).nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical).dragsRight({ d ->
-        if (here) {
-            out = (out + d).coerceIn(0f, wide)
-            scope.launch { if (here) small.snapTo(1f - out / wide) }
-        }
-    }) { v ->
-        if (!here) Unit else if (out > wide * 0.25f || (v > 1_000 && out > 0f)) onGone() else scope.launch {
-            launch { small.animateTo(1f, Motion.settle()) }
-            animate(out, 0f, v, Motion.settle<Float>()) { x, _ -> out = x.coerceAtLeast(0f) }
-        }
-    }.graphicsLayer {
+    }.then(lifted).nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical).dragsRight(rows, ::aside, ::letGo).graphicsLayer {
         translationX = out
         translationY = down * 0.6f
         alpha = (1f - out / wide * 1.3f - down / tall * 1.6f).coerceIn(0f, 1f)
