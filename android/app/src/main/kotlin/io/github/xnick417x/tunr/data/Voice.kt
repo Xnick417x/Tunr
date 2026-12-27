@@ -68,12 +68,17 @@ class Sung(private val at: Int, val sure: Double, private val next: Double) {
     override fun toString() = "%+d ms (%.1f, %.1f)".format(at, sure, next) + if (clear) "" else " unclear"
 }
 
-// Moved to where they're sung. Those whose own match isn't clear go by the one that's clearest, where they're the same all through.
+// Moved to where they're sung. Those that aren't clear go by the clearest, or by three that agree, where they're the same all through.
 fun List<Lyrics>.follow(told: List<Sung?>): List<Lyrics> {
     val moved = mapIndexed { i, l -> l.moved(told[i]?.later ?: 0) }
-    val best = indices.filter { told[it]?.clear == true }.maxByOrNull { told[it]!!.sure } ?: return moved
+    val best = indices.filter { told[it]?.clear == true }.maxByOrNull { told[it]!!.sure } ?: moved.agreed() ?: return moved
     return moved.mapIndexed { i, l -> if (l.own || !l.synced || told[i]?.clear == true) l else l.shiftFrom(moved[best])?.takeIf { abs(it) in 350..15_000 }?.let { l.moved(-it) } ?: l }
 }
+
+// The one two other sources time the same.
+private fun List<Lyrics>.agreed(): Int? = indices.filter { this[it].synced && !this[it].own }.map { i ->
+    i to indices.filter { this[it].source() != this[i].source() && this[it].synced && abs(this[it].shiftFrom(this[i]) ?: 9_999) < 350 }.distinctBy { this[it].source() }.size
+}.maxByOrNull { it.second }?.takeIf { it.second >= 2 }?.first
 
 fun Lyrics.sung(starts: FloatArray): Sung? {
     val told = lines.flatMap { l -> l.parts.filter { it.text.isNotBlank() }.map { it.start } }.distinct().filter { it < starts.size * 10 - 3_000 }

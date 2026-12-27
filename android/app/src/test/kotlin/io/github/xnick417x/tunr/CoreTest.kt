@@ -375,6 +375,13 @@ class CoreTest {
         val twin = Twin.of(album, video)!!
         assertEquals(listOf(20_000, 20_000, 31_000, 31_000), listOf(5_000, 58_000, 60_500, 110_000).map { twin.later(it) })
         assertEquals(null, Twin.of(album, sound(14_000)))
+        // Its opening is talked over, and sounds like a part that comes later.
+        val loop = album.copyOf().also { it.copyInto(it, 7_000, 0, 1_500) }
+        val talk = sound(1_500) + loop.copyOfRange(1_500, 12_000)
+        assertEquals(listOf(0, 0, 0), listOf(2_000, 30_000, 75_000).map { Twin.of(loop, talk)!!.later(it) })
+        // A video without the song's second half minute.
+        val short = album.copyOfRange(0, 3_000) + album.copyOfRange(6_000, 12_000)
+        assertEquals(listOf(0, -30_000), listOf(20_000, 80_000).map { Twin.of(album, short)!!.later(it) })
         // Words start where the sound does, in the album's version or already in the video's.
         val at = album.indices.filter { album[it] > 2f && it % 100 < 50 }.map { it * 10 }
         val made = Lyrics("A", "Line", lines = at.map { LyricLine(it, 300, "words of it") })
@@ -389,6 +396,8 @@ class CoreTest {
         fun of(by: String, late: Int) = Lyrics(by, "Word", lines = song.mapIndexed { i, w -> LyricLine(10_000 + i * 5_000 + late, 4_000, w) })
         val (clear, unclear) = Sung(100, 5.0, 2.0) to Sung(400, 2.5, 2.5)
         assertEquals(listOf(10_100, 10_100, 10_300), listOf(of("A", 0), of("B", -3_200), of("C", 300)).follow(listOf(clear, unclear, null)).map { it.lines[0].start })
+        // None is clear, but three agree.
+        assertEquals(listOf(10_000, 10_000, 10_100, 9_900), listOf(of("QQ Music", 5_000), of("Better Lyrics", 0), of("BiniLyrics", 100), of("KuGou", -100)).follow(List(4) { null }).map { it.lines[0].start })
         assertEquals(listOf(10_000, 6_800), listOf(of("A", 0), of("B", -3_200)).follow(listOf(unclear, unclear)).map { it.lines[0].start })
     }
 

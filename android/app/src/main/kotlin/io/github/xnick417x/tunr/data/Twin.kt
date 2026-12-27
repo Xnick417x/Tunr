@@ -39,7 +39,7 @@ class Twin private constructor(private val album: FloatArray, private val video:
             // The likeliest places of each piece, as a chorus can be there more than once.
             val places = (0..(album.size - WIDE) / STEP).map { n ->
                 val from = n * STEP / ROUGH
-                val all = FloatArray((v.size - wide + 1).coerceAtLeast(1)) { alike(a, v, from, it - from, wide) }
+                val all = everywhere(a, from, v, wide)
                 val found = mutableListOf<Pair<Int, Float>>()
                 repeat(5) {
                     val top = all.indices.maxBy { all[it] }
@@ -68,10 +68,44 @@ class Twin private constructor(private val album: FloatArray, private val video:
             val way = places.mapIndexed { n, p -> p[picked[n]] }
             val sure = way.indices.filter { way[it].second >= 0.5f }
             if (sure.size < 4 || sure.size * 2 < way.size) return null
-            val by = IntArray(way.size) { n -> way[sure.minBy { abs(it - n) }].first }
+            val runs = mutableListOf<MutableList<Int>>()
+            for (n in sure) if (runs.isNotEmpty() && abs(way[runs.last().last()].first - way[n].first) <= 3) runs.last() += n else runs += mutableListOf(n)
+            // A video goes on through the song, so a piece that lies before an earlier one only sounds like it.
+            fun place(n: Int) = n * STEP + way[n].first
+            val worth = FloatArray(runs.size)
+            val prior = IntArray(runs.size) { -1 }
+            for (k in runs.indices) {
+                for (h in 0 until k) if (place(runs[k][0]) >= place(runs[h].last()) && worth[h] - 1.2f > (prior[k].takeIf { it >= 0 }?.let { worth[it] - 1.2f } ?: 0f)) prior[k] = h
+                worth[k] = runs[k].sumOf { way[it].second.toDouble() }.toFloat() + if (prior[k] >= 0) worth[prior[k]] - 1.2f else 0f
+            }
+            val kept = generateSequence(worth.indices.maxBy { worth[it] }) { prior[it].takeIf { h -> h >= 0 } }.toList()
+            val good = kept.flatMap { runs[it] }
             // A video has a few scenes. Another recording fits a bit everywhere.
-            if ((1..by.lastIndex).count { abs(by[it] - by[it - 1]) > 3 } > 6) return null
+            if (kept.size > 7 || good.size < 4 || good.size * 2 < way.size) return null
+            val by = IntArray(way.size) { n -> way[good.minBy { abs(it - n) }].first }
             return Twin(album, video, by)
+        }
+
+        // The same as alike(), for one piece at every place of the other.
+        private fun everywhere(a: FloatArray, from: Int, v: FloatArray, wide: Int): FloatArray {
+            if (from + wide > a.size) return floatArrayOf(0f)
+            val sum = DoubleArray(v.size + 1)
+            val square = DoubleArray(v.size + 1)
+            for (i in v.indices) {
+                sum[i + 1] = sum[i] + v[i]
+                square[i + 1] = square[i] + v[i] * v[i]
+            }
+            val piece = a.copyOfRange(from, from + wide)
+            val mean = piece.average().toFloat()
+            for (i in piece.indices) piece[i] -= mean
+            val xx = piece.sumOf { (it * it).toDouble() }
+            return FloatArray(v.size - wide + 1) { at ->
+                var xy = 0f
+                for (i in 0 until wide) xy += piece[i] * v[at + i]
+                val y = sum[at + wide] - sum[at]
+                val spread = xx * (square[at + wide] - square[at] - y * y / wide)
+                if (spread <= 1e-9) 0f else (xy / sqrt(spread)).toFloat()
+            }
         }
 
         // From -1 to 1: how alike a piece of one is to the other that much later.
