@@ -85,7 +85,7 @@ object Lyric {
 
     // Those timed by the line get the times of their words from the others.
     private suspend fun show(found: List<Lyrics>, pick: Int) {
-        val ready = withContext(Dispatchers.Default) { found.filter { !it.rhythm }.map { it.withWords(found) } }
+        val ready = withContext(Dispatchers.Default) { found.filter { !it.rhythm }.map { l -> runCatching { l.withWords(found) }.onFailure { Log.w("Tunr", "word times of ${l.provider} are no use", it) }.getOrDefault(l) } }
         sources = ready
         picked = pick
     }

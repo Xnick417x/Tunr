@@ -191,7 +191,7 @@ class CoreTest {
         // Sung unevenly: the first word is held, then the others follow fast.
         val words = song.mapIndexed { i, s ->
             val from = 10_000 + i * 6_000
-            LyricLine(from, 5_000, s, s.split(" ").mapIndexed { n, w -> LyricPart(from + if (n == 0) 0 else 2_500 + n * 300, if (n == 0) 2_800 else 300, "$w ") })
+            LyricLine(from, 5_000, s, s.split(" ").mapIndexed { n, w -> LyricPart(from + if (n == 0) 0 else 2_500 + n * 300, if (n == 0) 2_800 else 300, "$w ") } + LyricPart(from + 5_000, 0, ""))
         }
         val lines = Lyrics("A", "Line", lines = song.mapIndexed { i, s -> LyricLine(17_000 + i * 6_000 + if (i % 2 == 0) 80 else -80, 6_000, s) })
         val made = lines.withWords(listOf(Lyrics("B", "Word", lines = words, rhythm = true)))

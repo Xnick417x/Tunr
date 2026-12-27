@@ -12,7 +12,8 @@ private fun LyricLine.words(): List<Word> {
     val all = mutableListOf<Word>()
     var open = false
     for (p in parts) {
-        if (p.bg) continue
+        // Some sources have parts with nothing in them.
+        if (p.bg || p.text.isEmpty()) continue
         val last = all.lastOrNull()
         if (open && last != null && !p.text.first().isWhitespace()) all[all.lastIndex] = Word(last.text + p.text, last.start, p.start + p.dur - last.start) else all += Word(p.text, p.start, p.dur)
         open = !p.text.last().isWhitespace()
