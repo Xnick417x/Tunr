@@ -11,6 +11,7 @@ import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.data.Twin
 import io.github.xnick417x.tunr.engine.Engine
+import io.github.xnick417x.tunr.engine.EngineError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -43,21 +44,35 @@ object Listen {
             // The player goes first, for a while. It leaves out openings without music, so they may never come by themselves.
             var left = 6
             while (left-- > 0 && withContext(Dispatchers.IO) { runCatching { Streams.opening(t.id, 100) }.getOrNull() } == null) delay(500)
-            Streams.known[t.id]?.let { whole(t.id, it) }?.also { last = t.id to it }
+            again { Streams.known[t.id]?.let { whole(t.id, it) } }?.also { last = t.id to it }
         }
-        val songs = Engine.ask<TrackPage>("search_tracks", "query" to "${t.title.replace(Regex("[(\\[].*?[)\\]]"), " ")} ${t.artists.firstOrNull()?.name.orEmpty()}", "quiet" to true).tracks
+        val songs = again { Engine.ask<TrackPage>("search_tracks", "query" to "${t.title.replace(Regex("[(\\[].*?[)\\]]"), " ")} ${t.artists.firstOrNull()?.name.orEmpty()}", "quiet" to true).tracks }.orEmpty()
         val names = "${t.title} ${t.artist}".lowercase()
         // Covers have the same title, so one of the singers has to be named too.
-        songs.filter { s -> s.id != t.id && !s.moves && s.artists.any { it.name.lowercase() in names } }.take(2).firstNotNullOfOrNull { s ->
-            val album = whole(s.id, Streams.resolve(s.id, false, false))
+        songs.filter { s -> s.id != t.id && !s.moves && s.artists.any { it.name.lowercase() in names } }.take(3).also { Log.i("Tunr", "the album's version of ${t.id}: ${it.joinToString { s -> "${s.id} ${s.duration}" }.ifEmpty { "none of ${songs.size}" }}") }.firstNotNullOfOrNull { s ->
+            val album = again { whole(s.id, Streams.resolve(s.id, false, false)) }
             val mine = video.await()
+            if (album == null || mine == null) Log.w("Tunr", "no sound of ${if (mine == null) t.id else s.id} to compare")
             if (album == null || mine == null) null else withContext(Dispatchers.Default) { Twin.of(album, mine) }
         }
     }
 
+    // A connection can fail for a moment.
+    private suspend fun <T> again(ask: suspend () -> T?): T? {
+        repeat(3) { n ->
+            try {
+                ask()?.let { return it }
+            } catch (e: EngineError) {
+                Log.w("Tunr", "comparing with the album's version: ${e.message}")
+            }
+            if (n < 2) delay(1_500L * (n + 1))
+        }
+        return null
+    }
+
     private suspend fun whole(id: String, s: Stream): FloatArray? {
         if (s.live || s.segments.isNotEmpty() || s.durationMs !in 1..900_000) return null
-        val file = withContext(Dispatchers.IO) { runCatching { Streams.file(id, s) }.getOrNull() } ?: return null
+        val file = withContext(Dispatchers.IO) { runCatching { Streams.file(id, s) }.onFailure { Log.w("Tunr", "$id didn't load whole: ${it.javaClass.simpleName} ${it.message}") }.getOrNull() } ?: return null
         return heard(file, (s.durationMs / 1000).toInt() + 1)
     }
 

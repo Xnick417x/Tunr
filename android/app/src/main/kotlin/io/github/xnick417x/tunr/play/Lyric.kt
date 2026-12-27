@@ -24,7 +24,9 @@ import io.github.xnick417x.tunr.data.early
 import io.github.xnick417x.tunr.data.fitted
 import io.github.xnick417x.tunr.data.madeForIt
 import io.github.xnick417x.tunr.data.LYRIC_SOURCES
+import io.github.xnick417x.tunr.data.follow
 import io.github.xnick417x.tunr.data.moved
+import io.github.xnick417x.tunr.data.shiftFrom
 import io.github.xnick417x.tunr.data.preferred
 import io.github.xnick417x.tunr.data.source
 import io.github.xnick417x.tunr.data.translateInto
@@ -221,9 +223,11 @@ object Lyric {
         if (sources !== shown) return
         val mine = later.getOrNull(picked)
         val better = if (byHand || Prefs.sources != LYRIC_SOURCES || mine == null || now?.sync != "Word") null else shown.indices.filter { shown[it].sync == "Word" && later[it]?.beats(mine) == true }.maxByOrNull { later[it]!!.sure }
-        sources = shown.mapIndexed { i, l -> l.moved(later[i]?.later ?: 0) }
+        val ready = withContext(Dispatchers.Default) { shown.follow(later) }
+        if (sources !== shown) return
+        sources = ready
         if (better != null) picked = better
-        Log.i("Tunr", "sung in ${t.id}: " + shown.indices.filter { later[it] != null }.joinToString { "${shown[it].provider} ${later[it]}" }.ifEmpty { "too few words" } + if (better != null) ", now ${shown[better].provider}" else "")
+        Log.i("Tunr", "sung in ${t.id}: " + shown.indices.filter { later[it] != null }.joinToString { "${shown[it].provider} ${later[it]}" }.ifEmpty { "too few words" } + ready.getOrNull(picked)?.let { n -> ready.filter { it !== n && it.synced }.joinToString("", ". Beside the one shown:") { " ${it.provider} ${it.shiftFrom(n)?.let { d -> "%+d ms".format(d) } ?: "?"}" } }.orEmpty() + if (better != null) ", now ${shown[better].provider}" else "")
     }
 
     // Those timed by the line get the times of their words from the others.

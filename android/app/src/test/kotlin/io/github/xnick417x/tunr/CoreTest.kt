@@ -48,7 +48,9 @@ import io.github.xnick417x.tunr.data.translateInto
 import io.github.xnick417x.tunr.data.without
 import io.github.xnick417x.tunr.ui.decoded
 import io.github.xnick417x.tunr.ui.leaves
+import io.github.xnick417x.tunr.data.Sung
 import io.github.xnick417x.tunr.data.Twin
+import io.github.xnick417x.tunr.data.follow
 import io.github.xnick417x.tunr.ui.spans
 import io.github.xnick417x.tunr.ui.sprung
 import org.junit.Assert.assertEquals
@@ -379,6 +381,15 @@ class CoreTest {
         val fit = twin.fit(made)
         assertEquals(at.map { it + if (it < 60_000) 20_000 else 31_000 }, fit.lines.map { it.start })
         assertEquals(fit, twin.fit(fit))
+    }
+
+    @Test
+    fun `a source that's off goes by the clearest one`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
+        fun of(by: String, late: Int) = Lyrics(by, "Word", lines = song.mapIndexed { i, w -> LyricLine(10_000 + i * 5_000 + late, 4_000, w) })
+        val (clear, unclear) = Sung(100, 5.0, 2.0) to Sung(400, 2.5, 2.5)
+        assertEquals(listOf(10_100, 10_100, 10_300), listOf(of("A", 0), of("B", -3_200), of("C", 300)).follow(listOf(clear, unclear, null)).map { it.lines[0].start })
+        assertEquals(listOf(10_000, 6_800), listOf(of("A", 0), of("B", -3_200)).follow(listOf(unclear, unclear)).map { it.lines[0].start })
     }
 
     @Test
