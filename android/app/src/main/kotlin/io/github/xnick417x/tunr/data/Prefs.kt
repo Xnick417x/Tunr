@@ -31,7 +31,7 @@ object Prefs {
     var hideExplicit by pref(false)
     var hideVideos by pref(false)
     var reportPlays by pref(true)
-    var loudness by pref(Loudness.Normal.name)
+    var loudness by pref(Loudness.Off.name)
     var speed by pref(1f)
     var pitch by pref(0f)
     var bass by pref(0)
@@ -122,7 +122,7 @@ object Prefs {
     val sources get() = (set(lyricOrder).filter { it in LYRIC_SOURCES } + LYRIC_SOURCES).distinct()
 
     private fun set(s: String) = s.split(',').filterTo(LinkedHashSet()) { it.isNotEmpty() }
-    val loudnessMode get() = Loudness.entries.find { it.name == loudness } ?: Loudness.Normal
+    val loudnessMode get() = Loudness.entries.find { it.name == loudness } ?: Loudness.Off
 
     private fun <T : Any> pref(default: T) = object : ReadWriteProperty<Prefs, T> {
         private var loaded = false
