@@ -345,6 +345,7 @@ fun HistoryScreen() {
                     try {
                         val p = Engine.ask<TrackPage>("history", "continuation" to next)
                         load.value = TrackPage((load.value?.tracks.orEmpty() + p.tracks).distinctBy { it.id }, continuation = p.continuation)
+                        android.util.Log.i("Tunr", "history: ${load.value?.tracks?.size} songs, " + if (p.continuation == null) "the end" else "more to come")
                     } finally {
                         busy = false
                     }
