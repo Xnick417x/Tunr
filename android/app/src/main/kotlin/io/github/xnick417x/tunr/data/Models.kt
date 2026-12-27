@@ -211,20 +211,6 @@ data class LyricLine(
     val romanization: String? = null,
 )
 
-// Word timing guessed for a line that only has its own: longer words take longer.
-fun LyricLine.paced(): List<LyricPart> {
-    val whole = Regex("\\s*\\S+\\s*").findAll(text).map { it.value }.toList()
-    val words = whole.flatMap { w -> if (w.any { Character.isIdeographic(it.code) || it in '\u3040'..'\u30ff' }) w.map(Char::toString) else listOf(w) }
-    val long = words.sumOf { it.trim().length + 1 }
-    if (dur <= 0 || long == 0) return emptyList()
-    val each = minOf(dur * 0.92f / long, 110f)
-    var at = 0
-    return words.map { w ->
-        val n = w.trim().length + 1
-        LyricPart(start + (at * each).toInt(), (n * each).toInt(), w).also { at += n }
-    }
-}
-
 @Serializable
 data class Lyrics(
     val provider: String,
