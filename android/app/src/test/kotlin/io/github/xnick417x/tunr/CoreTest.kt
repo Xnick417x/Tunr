@@ -23,6 +23,8 @@ import io.github.xnick417x.tunr.play.SongFiles
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.opening
 import io.github.xnick417x.tunr.data.best
+import io.github.xnick417x.tunr.data.early
+import io.github.xnick417x.tunr.data.moved
 import io.github.xnick417x.tunr.data.LyricLine
 import io.github.xnick417x.tunr.data.LyricPart
 import io.github.xnick417x.tunr.data.Lyrics
@@ -221,6 +223,11 @@ class CoreTest {
         // Each word's own times win over the order, unless they're off.
         assertEquals(1, listOf(of("A", song), of("B", song, 300, "Word")).best())
         assertEquals(0, listOf(of("A", song), of("B", song, 700, "Word")).best())
+        // One that starts before the others all say is moved to where they agree, but not on one's word alone.
+        val soon = of("A", song, -320, "Word")
+        assertEquals(320, soon.early(listOf(soon, of("B", song), of("C", song, 20))))
+        assertEquals(0, soon.early(listOf(soon, of("B", song))))
+        assertEquals(10_000, soon.moved(320).lines[0].start)
         // Right at first, and later by the end.
         val drifts = of("A", song, sync = "Word").let { l -> l.copy(lines = l.lines.mapIndexed { i, x -> x.copy(start = x.start + if (i > 2) 2_000 else 0) }) }
         assertEquals(1, listOf(drifts, of("B", song), of("C", song)).best())

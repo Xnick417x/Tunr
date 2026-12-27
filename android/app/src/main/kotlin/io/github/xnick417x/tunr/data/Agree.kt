@@ -42,6 +42,23 @@ private fun later(a: Heard, b: Heard): Int? {
     return if (off.size < 4) null else listOf(off.take(off.size / 2), off.drop(off.size / 2)).map(::mid).maxByOrNull(::abs)
 }
 
+// How much later the others say these lines start, in the middle of what they and this one say. One alone isn't enough.
+fun Lyrics.early(others: List<Lyrics>): Int {
+    if (!synced) return 0
+    val me = Heard(this)
+    val said = others.filter { it.synced && !it.rhythm && it.provider != provider }.groupBy { it.provider }.values.mapNotNull { l ->
+        l.map(::Heard).filter { same(me, it) == true }.mapNotNull { o ->
+            me.starts.mapNotNull { (k, at) -> o.starts[k]?.let { it - at } }.sorted().takeIf { it.size >= 4 }?.let { it[it.size / 2] }
+        }.minByOrNull(::abs)
+    }.filter { abs(it) <= 1_000 }
+    if (said.size < 2) return 0
+    val all = (said + 0).sorted()
+    val mid = (all[(all.size - 1) / 2] + all[all.size / 2]) / 2
+    return if (abs(mid) < 100) 0 else mid
+}
+
+fun Lyrics.moved(by: Int) = if (by == 0) this else copy(lines = lines.map { l -> l.copy(start = l.start + by, parts = l.parts.map { it.copy(start = it.start + by) }) })
+
 fun Lyrics.behind(other: Lyrics) = later(Heard(this), Heard(other))
 
 // Those the other sources don't speak against: with other words, or with the same ones at another time.
