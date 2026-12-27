@@ -38,9 +38,14 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
         val long = main.duration
         val length = (Prefs.crossfade * 1000L).coerceAtMost((long / speed / 3).toLong())
         // The music is often over some seconds before the file is, and nothing would be heard to overlap.
-        val end = edge.end?.takeIf { ready == queue to main.currentMediaItemIndex && it in main.currentPosition + 1_000..long } ?: long
+        val end = edge.end?.takeIf { ready == queue to main.currentMediaItemIndex && it <= long } ?: long
+        val rest = ((long - main.currentPosition) / speed).toLong()
+        // Below zero once the music is over, which is as good a moment as any.
         val left = ((end - main.currentPosition) / speed).toLong()
-        if (Prefs.crossfade == 0 || queue == null || long <= 0 || !main.hasNextMediaItem() || left < 1_000 || left > length + AHEAD) return drop()
+        // The next song is made ready as soon as this one is loaded, as it may take long on a slow connection.
+        val loaded = main.bufferedPosition >= long - 1_000 && main.currentPosition > 3_000
+        if (Prefs.crossfade == 0 || queue == null || long <= 0 || !main.hasNextMediaItem() || rest < 700) return drop()
+        if (ready != queue to main.currentMediaItemIndex && !loaded && left > length + AHEAD) return drop()
         val key = queue to main.currentMediaItemIndex
         if (ready != key) {
             drop()
@@ -69,8 +74,18 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
             listening?.cancel()
             edge = Edges()
             cutting = false
-            job = scope.launch { fade(next, minOf(length, left - 100)) }
-        }
+            missed = null
+            job = scope.launch { fade(next, minOf(length, (if (left > 1_000) left else rest) - 100)) }
+        } else if (left <= length) missed = "the next song is in state ${next.playbackState}, ${next.playerError?.errorCodeName ?: "no error"}, with $rest ms left"
+    }
+
+    // Why the last song went over without a fade, for the log.
+    var missed: String? = null
+        private set
+
+    fun passed() {
+        missed?.let { Log.w("Tunr", "no crossfade: $it") }
+        missed = null
     }
 
     private suspend fun fade(next: ExoPlayer, length: Long) {

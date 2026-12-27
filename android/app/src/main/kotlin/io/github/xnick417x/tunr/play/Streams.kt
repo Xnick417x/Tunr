@@ -26,6 +26,7 @@ import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
+import io.github.xnick417x.tunr.sources.Kept
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -37,7 +38,11 @@ import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -79,6 +84,20 @@ object Streams {
         // YouTube holds some songs back as long as the ads its TV app would play first.
         val until = SystemClock.elapsedRealtime() + s.waitMs
         while (SystemClock.elapsedRealtime() < until && !withContext(Dispatchers.IO) { Fetch.opens(s) }) delay(500)
+    }
+
+    // An answer is good for a while, so a song that's made ready twice is only looked up once.
+    private val fresh = Kept<Deferred<Stream>> { SystemClock.elapsedRealtime() }
+    private val asking = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun answer(id: String): Stream {
+        val key = "$id/${Prefs.highQuality}"
+        val one = synchronized(fresh) {
+            fresh[key]?.takeIf { !(it.isCompleted && it.getCompletionExceptionOrNull() != null) }
+                ?: asking.async { resolve(id, false, Prefs.highQuality) }.also { fresh.keep(key, 10 * 60_000L, it) }
+        }
+        return one.await()
     }
 
     private suspend fun ask(id: String, download: Boolean, high: Boolean): Stream {
@@ -129,7 +148,7 @@ object Streams {
         val old = runCatching { json.decodeFromString(Stream.serializer(), kept.resolve("$id.json").readText()) }.getOrNull()
         if (old != null && whole(id, old)) return old.also { known[id] = it }
         val s = try {
-            resolve(id, false, Prefs.highQuality)
+            answer(id)
         } catch (e: EngineError) {
             // The part heard before still plays without a connection.
             if (e.offline && old != null) old else throw e
@@ -140,6 +159,7 @@ object Streams {
     }
 
     fun forget(id: String) {
+        synchronized(fresh) { listOf(true, false).forEach { fresh.remove("$id/$it") } }
         kept.resolve("$id.json").delete()
         kept.resolve("$id.mine.json").delete()
     }

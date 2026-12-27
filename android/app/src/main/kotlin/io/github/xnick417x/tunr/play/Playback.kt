@@ -717,9 +717,12 @@ object Playback {
         val t = track ?: return
         if (!playing) return
         val s = position / 1000.0
-        skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 }?.let { exo.seekTo((it[1] * 1000).toLong()) }
+        val may = !live && !t.episode && !sleepAtEnd && exo.repeatMode != Player.REPEAT_MODE_ONE
+        // With a crossfade, an ending without music isn't jumped over, as the next song comes in there.
+        val fades = may && Prefs.crossfade > 0 && exo.hasNextMediaItem()
+        skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 && !(fades && it[1] * 1000 > duration - 3_000) }?.let { exo.seekTo((it[1] * 1000).toLong()) }
         heardAt = s
-        fade.look(exo, queue.takeIf { !live && !t.episode && !sleepAtEnd && exo.repeatMode != Player.REPEAT_MODE_ONE })
+        fade.look(exo, queue.takeIf { may })
         // It went on to the next song just now.
         if (track !== t) return
         if (t.episode && now - kept > 5_000) {
@@ -853,7 +856,10 @@ object Playback {
             // A queue edit around the same song isn't a new play of it.
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && entry != null && entry.key == current) return
             current = entry?.key ?: 0
-            if (!swapping) fade.cut()
+            if (!swapping) {
+                fade.cut()
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) fade.passed()
+            }
             started(entry?.track)
             save()
         }
