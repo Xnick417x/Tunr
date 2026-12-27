@@ -112,7 +112,7 @@ impl Rows {
     pub(super) fn new(app: &App, now: f64) -> Self {
         Self {
             current: app.playing_song(),
-            playing: app.audio.status.playing.load(Ordering::Relaxed),
+            playing: app.playing(),
             accent: app.accent_color(),
             now,
             hide_explicit: app.hide_explicit,
@@ -3442,7 +3442,7 @@ fn forget_gone(test: &mut super::SourceTest, list: &[crate::sources::UserSource]
 
 /// Save the user's sources as changed, and say so if they couldn't be. The playing song
 /// goes on as it is; the next one, fetched ahead by the old list, is fetched again.
-fn save_sources(app: &mut App, list: &[crate::sources::UserSource]) -> bool {
+pub(super) fn save_sources(app: &mut App, list: &[crate::sources::UserSource]) -> bool {
     match crate::sources::save(app.backend.data_dir(), list) {
         Ok(()) => {
             app.clear_staged();
@@ -4071,7 +4071,7 @@ fn settings_lyrics(app: &mut App, ui: &mut Ui) {
         divider(ui);
         setting_row(ui, tr!("settings-translate-into"), None, |ui| {
             let current = crate::i18n::lyrics_name(&app.lyric_prefs.target);
-            if let Some(Some(code)) = language_picker(ui, &current, tr!("settings-translate-into"), Some(&app.lyric_prefs.target), None, |lang| lang.lyrics) {
+            if let Some(Some(code)) = language_picker(ui, &current, tr!("settings-translate-into"), Some(&app.lyric_prefs.target), None, false, |lang| lang.lyrics) {
                 app.lyric_prefs.target = code.to_owned();
             }
         });
@@ -4079,7 +4079,7 @@ fn settings_lyrics(app: &mut App, ui: &mut Ui) {
         setting_row(ui, tr!("settings-translate-fallback"), Some(tr!("settings-translate-fallback-desc")), |ui| {
             let none = tr!("settings-translate-fallback-none");
             let current = app.lyric_prefs.fallback_target.as_deref().map_or(none.into(), crate::i18n::lyrics_name);
-            if let Some(pick) = language_picker(ui, &current, tr!("settings-translate-fallback"), app.lyric_prefs.fallback_target.as_deref(), Some(none), |lang| lang.lyrics) {
+            if let Some(pick) = language_picker(ui, &current, tr!("settings-translate-fallback"), app.lyric_prefs.fallback_target.as_deref(), Some(none), false, |lang| lang.lyrics) {
                 app.lyric_prefs.fallback_target = pick.map(str::to_owned);
             }
         });
@@ -4482,7 +4482,7 @@ fn settings_language(app: &mut App, ui: &mut Ui) {
     settings_section(ui, tr!("settings-language"), None, None, |ui| {
         setting_row(ui, tr!("settings-language"), Some(tr!("settings-language-desc")), |ui| {
             let current = app.language.as_deref().map_or_else(|| system.clone(), i18n::name);
-            if let Some(pick) = language_picker(ui, &current, tr!("settings-language"), app.language.as_deref(), Some(&system), |lang| lang.locale) {
+            if let Some(pick) = language_picker(ui, &current, tr!("settings-language"), app.language.as_deref(), Some(&system), true, |lang| lang.locale) {
                 app.language = pick.map(str::to_owned);
             }
         });
@@ -4560,13 +4560,15 @@ fn language_exceptions(ui: &mut Ui, label: &str, selected: &mut std::collections
     });
 }
 
-/// Both settings use identical language rows. Interface language also offers the system default.
+/// The interface and lyrics settings' language rows. With `progress`, each also says how
+/// much of the app is translated; lyrics are translated by a service, whatever the app has.
 fn language_picker(
     ui: &mut Ui,
     current: &str,
     label: &str,
     selected: Option<&str>,
     system: Option<&str>,
+    progress: bool,
     code: impl Fn(&crate::i18n::Language) -> &'static str,
 ) -> Option<Option<&'static str>> {
     let button = dropdown_button(ui, current, 210.0, label);
@@ -4583,7 +4585,8 @@ fn language_picker(
             for language in crate::i18n::LANGUAGES {
                 let code = code(language);
                 let checked = selected == Some(code);
-                let row = option_row(ui, &crate::i18n::name(language.locale), checked);
+                let percent = (progress && language.locale != "en-US").then(|| tr!("recap-percent", n = crate::i18n::translated(language.locale)));
+                let row = option_row_marked(ui, &crate::i18n::name(language.locale), None, percent.as_deref(), checked);
                 if checked && button.clicked() {
                     row.scroll_to_me(Some(egui::Align::Center));
                 }
@@ -5095,6 +5098,7 @@ fn settings_connections(app: &mut App, ui: &mut Ui) {
         });
     });
     app.remote_enabled = remote_enabled;
+    super::aerilink::settings(app, ui);
 }
 
 /// Settings › Updates.
@@ -5667,10 +5671,13 @@ fn system_default() -> &'static str {
     if cfg!(windows) { tr!("settings-windows-default") } else { tr!("settings-system-default") }
 }
 
-/// Where the music plays, by name: the sound card's or the speakers', saying so if
-/// they're not there. Speakers are found in the background, so this is read afresh.
+/// Where the music plays, by name: the phone's, the sound card's or the speakers', saying so
+/// if they're not there. Speakers are found in the background, so this is read afresh.
 pub(super) fn destination_label(app: &App) -> String {
     use crate::destination::{self, Destination};
+    if let Some(phone) = app.phone_place() {
+        return phone.name;
+    }
     match &app.destination {
         Destination::Local(None) => system_default().to_owned(),
         Destination::Local(Some(id)) => card_label(id, &app.destination_name, &app.output_devices).unwrap_or_else(|missing| missing),
@@ -5702,9 +5709,10 @@ fn play_on_picker(app: &mut App, ui: &mut Ui) {
     play_on_menu(app, btn.clicked(), popup, 340.0);
 }
 
-/// "Play on", in `popup` (`opened` this frame): this computer's sound cards, then speakers
-/// on the network. For Settings › Playback and the player bar's button.
+/// "Play on", in `popup` (`opened` this frame): this computer's sound cards, the paired
+/// phones, then speakers on the network. For Settings › Playback and the player bar's button.
 pub(super) fn play_on_menu(app: &mut App, opened: bool, popup: egui::Popup, width: f32) {
+    use super::aerilink::PhoneIs;
     use crate::destination::{self, Destination};
     // Listed when opened, so a device that just connected shows up. Only then: the player
     // bar draws this every frame, and listing asks the system each time.
@@ -5722,26 +5730,45 @@ pub(super) fn play_on_menu(app: &mut App, opened: bool, popup: egui::Popup, widt
         popup.ctx().data_mut(|d| d.insert_temp(since, now));
     }
     let mut pick: Option<(Destination, String)> = None;
-    // It stays open on a pick, to watch the speaker connect or pick again.
+    // It stays open on a pick, to watch the speaker or phone connect or pick again.
     popup.close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         // Speakers turn up as they answer, and connect a while after they're picked.
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
         app.speakers_wanted = Some(std::time::Instant::now());
         widgets::menu_body(ui, width);
         // As tall as what's in it: it scrolls only past what the window has room for.
-        let room = ui.ctx().content_rect().height() - 140.0;
-        dropdown_list(ui, room.max(200.0), |ui| {
+        let room = (ui.ctx().content_rect().height() - 140.0).max(200.0);
+        // A popup has 400 points otherwise.
+        ui.set_max_height(room);
+        dropdown_list(ui, room, |ui| {
+            let phones = app.phone_places();
+            // The music's on a phone, or on its way there: the destination is only what it comes
+            // back to, so nothing else is picked meanwhile.
+            let here = phones.iter().all(|p| matches!(p.is, PhoneIs::NotIt));
             super::nowplaying::menu_caption(ui, tr!("settings-this-computer"));
             let speaker = Some(theme::icon::MONITOR_SPEAKER);
             // A sound card plays at once: nothing to watch, so the menu closes as it did.
-            if option_row_marked(ui, system_default(), speaker, app.destination == Destination::Local(None)).clicked() {
+            if option_row_marked(ui, system_default(), speaker, None, here && app.destination == Destination::Local(None)).clicked() {
                 pick = Some((Destination::Local(None), String::new()));
                 ui.close();
             }
             for d in &app.output_devices {
-                if option_row_marked(ui, &d.name, speaker, app.destination == Destination::Local(Some(d.id.clone()))).clicked() {
+                if option_row_marked(ui, &d.name, speaker, None, here && app.destination == Destination::Local(Some(d.id.clone()))).clicked() {
                     pick = Some((Destination::Local(Some(d.id.clone())), d.name.clone()));
                     ui.close();
+                }
+            }
+            if !phones.is_empty() {
+                widgets::menu_divider(ui);
+                super::nowplaying::menu_caption(ui, tr!("settings-link-your-phone"));
+                for phone in &phones {
+                    // Nothing to do on the one that's picked.
+                    if phone_row(ui, phone).clicked()
+                        && matches!(phone.is, PhoneIs::NotIt)
+                        && let Some(to) = phone.to
+                    {
+                        app.move_to_phone(to, &phone.name);
+                    }
                 }
             }
             widgets::menu_divider(ui);
@@ -5763,7 +5790,7 @@ pub(super) fn play_on_menu(app: &mut App, opened: bool, popup: egui::Popup, widt
             let found = destination::receivers();
             let state = app.audio.remote_state();
             for r in &found {
-                if speaker_row(ui, r, app.destination.has(&r.id), &state).clicked() {
+                if speaker_row(ui, r, here && app.destination.has(&r.id), &state).clicked() {
                     pick = Some((Destination::speaker(r), r.name.clone()));
                 }
             }
@@ -5869,6 +5896,15 @@ fn spinner(ui: &Ui, center: egui::Pos2, radius: f32, color: egui::Color32) {
     ui.ctx().request_repaint_after(std::time::Duration::from_millis(66));
 }
 
+/// On the row picked in "Play on": a check, or a spinner while it's still `coming`.
+fn picked_mark(ui: &Ui, center: egui::Pos2, coming: bool) {
+    if coming {
+        spinner(ui, center, 6.0, theme::text());
+    } else {
+        widgets::icon_at(ui, center, theme::icon::CHECK, 15.0, theme::text());
+    }
+}
+
 /// A speaker on the network in "Play on": its kind's icon, its name and kind, and on the
 /// one picked a check, a spinner while it connects, or why it isn't playing under it.
 fn speaker_row(ui: &mut Ui, r: &crate::destination::Receiver, selected: bool, state: &crate::audio::RemoteState) -> egui::Response {
@@ -5894,17 +5930,58 @@ fn speaker_row(ui: &mut Ui, r: &crate::destination::Receiver, selected: bool, st
     let font = if selected { theme::semibold(14.0) } else { theme::regular(14.0) };
     widgets::text_at_elided(ui, pos2(x, y - 9.0), &r.name, font, theme::text(), label_x - 10.0 - x);
     if selected {
-        let mark = pos2(rect.right() - 16.0, y);
-        if *state == RemoteState::Connecting {
-            spinner(ui, mark, 6.0, theme::text());
-        } else {
-            widgets::icon_at(ui, mark, theme::icon::CHECK, 15.0, theme::text());
-        }
+        picked_mark(ui, pos2(rect.right() - 16.0, y), *state == RemoteState::Connecting);
     }
     if let Some(why) = why {
         widgets::text_at_elided(ui, pos2(x, y + 10.0), why, theme::regular(12.0), theme::text_dim(), rect.right() - 16.0 - x);
     }
     resp
+}
+
+/// A paired phone in "Play on": as the other rows, and on the one picked a check, or a spinner
+/// while the music is on its way there or its connection is lost. Dimmed when it can't be
+/// picked now, with what to do about it under it if it isn't connected.
+fn phone_row(ui: &mut Ui, phone: &super::aerilink::PhonePlace) -> egui::Response {
+    use super::aerilink::PhoneIs;
+    let selected = !matches!(phone.is, PhoneIs::NotIt);
+    let on = selected || phone.to.is_some();
+    let note = match phone.is {
+        PhoneIs::Reconnecting => Some(tr!("settings-link-reconnecting")),
+        PhoneIs::NotIt if !phone.here => Some(tr!("settings-link-open-there")),
+        _ => None,
+    };
+    let sense = if on { Sense::click() } else { Sense::hover() };
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if note.is_some() { 52.0 } else { 34.0 }), sense);
+    let mut resp = widgets::named(resp, &phone.name);
+    if on {
+        resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+        let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.12);
+        if h > 0.0 || selected {
+            ui.painter().rect_filled(rect, theme::menu_item_radius(), theme::glass(0.05 * selected as u8 as f32 + 0.08 * h));
+        }
+    }
+    let (icon, text) = if on { (theme::text_dim(), theme::text()) } else { (theme::text_faint(), theme::text_faint()) };
+    let y = rect.top() + 17.0;
+    let x = rect.left() + 38.0;
+    phone_icon(ui, pos2(rect.left() + 20.0, y), 15.0, icon);
+    let font = if selected { theme::semibold(14.0) } else { theme::regular(14.0) };
+    widgets::text_at_elided(ui, pos2(x, y - 9.0), &phone.name, font, text, rect.right() - if selected { 36.0 } else { 16.0 } - x);
+    if selected {
+        picked_mark(ui, pos2(rect.right() - 16.0, y), !matches!(phone.is, PhoneIs::Place));
+    }
+    if let Some(note) = note {
+        widgets::text_at_elided(ui, pos2(x, y + 10.0), note, theme::regular(12.0), theme::text_faint(), rect.right() - 16.0 - x);
+    }
+    resp
+}
+
+/// Lucide's "smartphone", which isn't in the font's subset, as large as one of the font's
+/// icons at `size`.
+pub(super) fn phone_icon(ui: &Ui, center: egui::Pos2, size: f32, color: Color32) {
+    let unit = size / 24.0;
+    let body = Rect::from_center_size(center, vec2(14.0, 20.0) * unit);
+    ui.painter().rect_stroke(body, 2.0 * unit, egui::Stroke::new(2.0 * unit, color), egui::StrokeKind::Middle);
+    ui.painter().circle_filled(center + vec2(0.0, 6.0 * unit), 1.2 * unit, color);
 }
 
 /// A menu row with a switch at its end, and `hint` under its label: a click anywhere on it
@@ -6019,12 +6096,12 @@ fn settings_equalizer(app: &mut App, ui: &mut Ui) {
 }
 
 fn settings_tempo(app: &mut App, ui: &mut Ui) {
-    let jam = app.jam.active();
-    settings_section(ui, tr!("settings-playback-speed"), None, jam.then(tempo_in_jam), |ui| {
+    let unused = tempo_unused(app.jam.active(), app.phone_plays());
+    settings_section(ui, tr!("settings-playback-speed"), None, unused, |ui| {
         setting_row(ui, tr!("settings-playback-speed"), Some(tr!("settings-playback-speed-desc")), |ui| {
             toggle(ui, &mut app.tempo_on, tr!("settings-playback-speed"));
         });
-        ui.add_enabled_ui(app.tempo_on && !jam, |ui| {
+        ui.add_enabled_ui(app.tempo_on && unused.is_none(), |ui| {
             use crate::audio::tempo::{MAX_SPEED, MIN_SPEED};
             divider(ui);
             setting_row_wide(ui, tr!("settings-speed"), None, SLIDER_W, |ui| {
@@ -6158,8 +6235,14 @@ fn remembered_parts(song: &super::song_sound::Saved) -> Vec<String> {
     parts
 }
 
-pub(super) fn tempo_in_jam() -> &'static str {
-    tr!("settings-playback-speed-jam-note")
+/// Why the speed and effects set here aren't heard, if they aren't: in a jam, or while a phone
+/// plays the music, which isn't told of them. They can't be changed then, unheard.
+pub(super) fn tempo_unused(jam: bool, on_phone: bool) -> Option<&'static str> {
+    if jam {
+        Some(tr!("settings-playback-speed-jam-note"))
+    } else {
+        on_phone.then(|| tr!("settings-playback-speed-phone-note"))
+    }
 }
 
 /// A speed as it's shown: 1×, 1.5×, 1.25×.
@@ -6346,11 +6429,12 @@ fn dropdown_list(ui: &mut Ui, max_height: f32, add: impl FnOnce(&mut Ui)) {
 
 /// A dropdown option: hover glass, and a check on the chosen one.
 pub(super) fn option_row(ui: &mut Ui, label: &str, selected: bool) -> egui::Response {
-    option_row_marked(ui, label, None, selected)
+    option_row_marked(ui, label, None, None, selected)
 }
 
-/// An option with an icon before it.
-fn option_row_marked(ui: &mut Ui, label: &str, mark: Option<char>, selected: bool) -> egui::Response {
+/// An option with an icon before it, or a value at its end, short of the check's place so
+/// that the values line up.
+fn option_row_marked(ui: &mut Ui, label: &str, mark: Option<char>, value: Option<&str>, selected: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
     let resp = widgets::named(resp, label).on_hover_cursor(egui::CursorIcon::PointingHand);
     let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.12);
@@ -6363,7 +6447,11 @@ fn option_row_marked(ui: &mut Ui, label: &str, mark: Option<char>, selected: boo
         widgets::icon_at(ui, pos2(x + 8.0, rect.center().y), m, 15.0, theme::text_dim());
         x += 26.0;
     }
-    widgets::text_at(ui, pos2(x, rect.center().y - 9.0), label, font, theme::text(), rect.right() - 32.0 - x);
+    let mut right = rect.right() - 32.0;
+    if let Some(v) = value {
+        right = ui.painter().text(pos2(right, rect.center().y), Align2::RIGHT_CENTER, v, theme::regular(13.0), theme::text_dim()).left() - 12.0;
+    }
+    widgets::text_at(ui, pos2(x, rect.center().y - 9.0), label, font, theme::text(), right - x);
     if selected {
         widgets::icon_at(ui, pos2(rect.right() - 16.0, rect.center().y), theme::icon::CHECK, 15.0, theme::text());
     }
@@ -7072,6 +7160,17 @@ mod eq_preset_tests {
         for (name, _) in &crate::audio::eq::PRESETS {
             assert!(super::eq_preset_message(name).is_some(), "{name}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tempo_tests {
+    #[test]
+    fn speed_and_effects_say_why_they_are_not_heard() {
+        use super::tempo_unused;
+        assert_eq!(tempo_unused(false, false), None);
+        let (jam, phone) = (tempo_unused(true, false).unwrap(), tempo_unused(false, true).unwrap());
+        assert!(jam != phone && !phone.is_empty());
     }
 }
 

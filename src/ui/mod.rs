@@ -6,6 +6,7 @@
 mod ab_loop;
 mod account;
 mod actions;
+mod aerilink;
 mod arrive;
 mod autoscroll;
 mod bar_swipe;
@@ -304,7 +305,7 @@ pub enum Action {
     RadioChip(String),
     /// Take back what the toast up now says was done.
     Undo,
-    /// A song to come dragged to the gap between songs (see `Queue::move_track`), if the
+    /// A song in the queue dragged to the gap between songs (see `Queue::move_track`), if the
     /// song and its room occurrence, if any, are still at `from`.
     QueueMove { from: usize, gap: usize, id: String, entry: Option<String> },
     /// A song dragged in from another list, let go at the gap between songs `gap` (see
@@ -428,6 +429,8 @@ enum Dialog {
     ConfirmClearCache,
     /// Clearing the listening history (Settings › Storage), asked about first.
     ConfirmClearHistory,
+    /// The code to pair a phone by (Settings › Connections › Aeri on your phone).
+    PairPhone,
     /// Adding one of the user's own audio sources (Settings › Playback › Sources), each
     /// asked about first.
     ConfirmSource(crate::sources::UserSource),
@@ -442,8 +445,9 @@ enum Dialog {
     /// `info` until it loads; `busy` while a change is on its way; `confirm_off` asks
     /// before turning collaboration off (that removes the collaborators).
     Collaborate { id: String, info: Option<crate::ytm::Collaboration>, busy: bool, confirm_off: bool },
-    /// A song's length and credits (`track`).
-    SongInfo { track: Track, credits: SongCredits },
+    /// A song's length, the day it was uploaded (since 1970-01-01, once known) and credits
+    /// (`track`).
+    SongInfo { track: Track, uploaded: Option<i64>, credits: SongCredits },
     /// An album's or playlist's description, in full under its `title`.
     Description { title: String, text: String },
     /// Manual lyrics search and local file import for a track.
@@ -595,6 +599,9 @@ pub struct App {
     /// Local WebSocket for a Stream Deck plugin. Off until Connections enables it.
     remote: crate::remote::Remote,
     remote_enabled: bool,
+    /// Aeri Link, the paired phones' connection. Off until Connections enables it.
+    phones: aerilink::Phones,
+    link_enabled: bool,
     /// The Last.fm account scrobbles go to; a sign-in in progress and its outcome.
     lastfm_user: Option<String>,
     lastfm_busy: Arc<AtomicBool>,
@@ -612,6 +619,9 @@ pub struct App {
     scrobble: Option<(u64, bool)>,
     /// Last session's song, restored paused: Play starts it from here.
     resume_at: Option<Duration>,
+    /// The next play goes on from a phone: since when it's been where that starts from, and at
+    /// what speed.
+    joining: Option<(std::time::Instant, f32)>,
     /// That song came from another device's queue, so playing it here is a new play.
     resume_counts: bool,
     /// Song picked on a music video's switch while it was paused: Play starts its song
@@ -1095,8 +1105,8 @@ pub struct App {
     /// SponsorBlock segments for a video, and when one was last skipped.
     segments: Option<(String, Vec<crate::sponsorblock::Segment>)>,
     segment_skipped: Option<std::time::Instant>,
-    /// YouTube's "Most replayed" graphs this run, by video id: `None` while one is on its
-    /// way, or when the video has none.
+    /// YouTube's "Most replayed" graphs this run, for what played and the hearts pointed at,
+    /// by video id: `None` while one is on its way, or when the video has none.
     heatmaps: HashMap<String, Option<crate::heatmap::Heatmap>>,
     /// The shapes of the songs played this run, by video id (`None`: the song has none), and
     /// the play one was last asked for in: one that didn't come is asked for again in the next.
@@ -1456,6 +1466,7 @@ impl App {
             && self.np_open
             && self.current().is_some()
             && self.visualizer
+            && !self.phone_plays()
             && self.shown_video().is_none();
         if running != self.spectrum_running || self.visualizer != self.spectrum_setting {
             self.audio.set_spectrum(running);
@@ -1479,6 +1490,8 @@ impl App {
         theme::set_lyric_font_choice(&get("lyric_font").unwrap_or_default());
         let discord_enabled = get("discord_enabled").is_none_or(|v| v == "1");
         let remote_enabled = get("remote_enabled").is_some_and(|v| v == "1");
+        let link_enabled = get("link_enabled").is_some_and(|v| v == "1");
+        let link_stamp = get(crate::aerilink::STAMP).and_then(|v| v.parse().ok()).unwrap_or(0);
         let sing_on = get("sing_on").is_some_and(|v| v == "1");
         let sing_model = get("sing_model");
         let app_icon = crate::appicon::load(backend.data_dir());
@@ -1563,11 +1576,14 @@ impl App {
             artist_pics: HashMap::new(),
             remote: crate::remote::Remote::new(),
             remote_enabled,
+            phones: aerilink::Phones::new(link_stamp),
+            link_enabled,
             lastfm_user: crate::lastfm::user(),
             lastfm_busy: Default::default(),
             lastfm_result: Default::default(),
             scrobble: None,
             resume_at: None,
+            joining: None,
             resume_counts: false,
             resume_as_song: false,
             listened_at: 0,
@@ -2835,7 +2851,8 @@ impl eframe::App for App {
                 m.sync_length(self.audio.status.stream_duration(self.generation));
             }
             // A song not loaded yet is at its start point; the player may still be stopping.
-            m.sync(playing, self.buffering, self.resume_at.unwrap_or_else(|| self.audio.status.position()));
+            let at = if self.phones.on() { None } else { self.resume_at };
+            m.sync(playing, self.buffering, at.unwrap_or_else(|| self.audio.status.position()));
             if let Some(wait) = m.sync_volume(self.audio.volume()) {
                 ctx.request_repaint_after(wait);
             }
@@ -2848,7 +2865,8 @@ impl eframe::App for App {
             self.video.as_ref().is_some_and(|(id, p, _)| *id == t.id && p.as_ref().is_some_and(|p| !p.failed()))
         });
         if let Some(a) = &mut self.awake {
-            a.set(crate::awake::Keep::of(playing, video, self.keep_screen_on));
+            // This computer may sleep while a phone plays.
+            a.set(crate::awake::Keep::of(playing && !self.phones.on(), video, self.keep_screen_on));
         }
         self.request_lyric_extras();
         // Upload: files from the picker, or dropped onto the window.
@@ -2971,6 +2989,8 @@ impl eframe::App for App {
             self.restore_art();
         }
         self.sync_remote(ctx);
+        self.sync_phones(ctx);
+        self.save_phones(ctx, frame);
         self.sync_speaker_search(ctx);
         self.sync_song_sound();
         self.sync_tempo();
@@ -3068,6 +3088,7 @@ impl eframe::App for App {
         crate::shader::set_glass_on(self.glass_on);
         let now = ctx.input(|i| i.time);
         self.sync_ratings(&ctx, now);
+        self.sync_heart_likes(&ctx, now);
         recognize::popout(self, &ctx);
         // In the tray, or minimized: nothing would be seen, so nothing is drawn. eframe skips
         // a minimized window itself, but not one hidden in the tray (it can't tell on Windows
@@ -3566,6 +3587,10 @@ impl eframe::App for App {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        let stamp = self.phones_stamp();
+        if stamp > 0 {
+            storage.set_string(crate::aerilink::STAMP, stamp.to_string());
+        }
         self.save_to(storage);
         self.last_saved = std::time::Instant::now();
     }
@@ -3573,6 +3598,7 @@ impl eframe::App for App {
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
         self.settle_now();
         self.listening.quit();
+        self.phones.quit(self.backend.data_dir());
         if let (Some(bg), Some(gl)) = (&self.bg, gl) {
             bg.destroy(gl);
             crate::shader::destroy_glass(gl);
@@ -3750,6 +3776,7 @@ impl App {
         storage.set_string("discord_enabled", b(self.discord_enabled));
         storage.set_string("discord", serde_json::to_string(&self.discord_prefs).unwrap_or_default());
         storage.set_string("remote_enabled", b(self.remote_enabled));
+        storage.set_string("link_enabled", b(self.link_enabled));
         storage.set_string("default_theme", b(false));
         if dev_var("YTM_APPEARANCE").is_none() {
             storage.set_string("appearance", self.appearance.key().to_owned());

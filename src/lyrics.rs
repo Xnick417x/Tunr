@@ -957,7 +957,7 @@ impl Client {
             .get(LRCLIB_SEARCH)
             .query(&params)
             // LRCLib asks clients to say who they are.
-            .header(reqwest::header::USER_AGENT, concat!("Aeri/", env!("CARGO_PKG_VERSION"), " (https://github.com/grapedjuice/ytm-rs)"))
+            .header(reqwest::header::USER_AGENT, concat!("Aeri/", env!("CARGO_PKG_VERSION"), " (https://github.com/grapedjuice/aeri)"))
             .timeout(Duration::from_secs(10))
             .send()
             .await?
@@ -1009,7 +1009,7 @@ impl Client {
 
 /// Still the app's old name: the lyrics API only takes requests from names it knows.
 #[cfg(not(target_os = "android"))]
-const USER_AGENT: &str = concat!("ytm-rs/", env!("CARGO_PKG_VERSION"), " (+https://github.com/grapedjuice/ytm-rs)");
+const USER_AGENT: &str = concat!("ytm-rs/", env!("CARGO_PKG_VERSION"), " (+https://github.com/grapedjuice/aeri)");
 /// Tunr asks under its own name.
 #[cfg(target_os = "android")]
 const USER_AGENT: &str = "Tunr";
