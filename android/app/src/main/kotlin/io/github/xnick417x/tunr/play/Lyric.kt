@@ -19,6 +19,8 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import io.github.xnick417x.tunr.data.early
+import io.github.xnick417x.tunr.data.fitted
+import io.github.xnick417x.tunr.data.madeForIt
 import io.github.xnick417x.tunr.data.moved
 import io.github.xnick417x.tunr.data.trusted
 import kotlinx.coroutines.Job
@@ -77,10 +79,19 @@ object Lyric {
                 val shown = found.filter { !it.rhythm }
                 show(found, shown.indexOfFirst { it.provider == mine?.provider && it.sync == mine.sync }.takeIf { it >= 0 } ?: shown.best(ms))
             }
+            // A video often opens later than the album's version, which most lyrics are made for.
+            val made = found.madeForIt()
+            val intro = if (made == null) 0 else intro(t)
+            if (made != null && intro != 0) {
+                val hand = now?.takeIf { picked != auto && picked != sources.best(ms) }
+                found = found.fitted(made, intro)
+                val shown = found.filter { !it.rhythm }
+                show(found, shown.indexOfFirst { it.provider == hand?.provider && it.sync == hand.sync }.takeIf { it >= 0 } ?: shown.best(ms))
+            }
             if (sources.isEmpty()) problem = failed
             val good = sources.trusted(ms)
             val by = found.find { it.provider == now?.provider && it.sync == now?.sync }?.early(found) ?: 0
-            val lent = (if (by != 0) ", moved by $by ms" else "") + now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty()
+            val lent = (if (intro != 0) ", starts $intro ms later" else "") + (if (by != 0) ", moved by $by ms" else "") + now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty()
             Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" } + lent)
             loading = false
         }
@@ -91,6 +102,12 @@ object Lyric {
         val ready = withContext(Dispatchers.Default) { found.filter { !it.rhythm }.map { l -> runCatching { l.moved(l.early(found)).withWords(found) }.onFailure { Log.w("Tunr", "word times of ${l.provider} are no use", it) }.getOrDefault(l) } }
         sources = ready
         picked = pick
+    }
+
+    private suspend fun intro(t: Track): Int = try {
+        Engine.ask<Int?>("intro", "track" to json.encodeToJsonElement(Track.serializer(), t)) ?: 0
+    } catch (e: EngineError) {
+        0
     }
 
     private suspend fun first(t: Track): List<Lyrics> = Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t))

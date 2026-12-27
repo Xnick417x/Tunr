@@ -110,7 +110,7 @@ fn later(hits: &Value, song: &str, artist: &str, seconds: f64) -> Option<i64> {
     let near = |a: f64, b: f64| (a - b).abs() <= 1.0;
     let usual = others.iter().map(|(d, _)| *d).filter(|d| (d - seconds).abs() <= 60.0).max_by_key(|d| others.iter().filter(|(o, _)| near(*o, *d)).count())?;
     let gaps = mine.iter().take(8).flat_map(|(_, a)| {
-        others.iter().filter(|(d, _)| near(*d, usual)).take(8).filter_map(|(_, b)| {
+        others.iter().filter(move |(d, _)| near(*d, usual)).take(8).filter_map(move |(_, b)| {
             let gaps: Vec<i64> = a.iter().filter_map(|(k, at)| Some(at - b.get(k)?)).collect();
             if gaps.len() < 4 { None } else { middle(gaps) }
         })

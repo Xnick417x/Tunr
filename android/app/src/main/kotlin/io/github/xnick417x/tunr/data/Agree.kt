@@ -54,8 +54,27 @@ fun Lyrics.early(others: List<Lyrics>): Int {
     if (said.size < 2) return 0
     val all = (said + 0).sorted()
     val mid = (all[(all.size - 1) / 2] + all[all.size / 2]) / 2
-    return if (abs(mid) < 100) 0 else mid
+    return if (abs(mid) < 400) 0 else mid
 }
+
+// How much later this one's lines start than another's, when it's the same all through.
+fun Lyrics.shiftFrom(o: Lyrics): Int? {
+    val (a, b) = Heard(this) to Heard(o)
+    if (same(a, b) != true) return null
+    val off = a.starts.entries.sortedBy { it.value }.mapNotNull { (k, at) -> b.starts[k]?.let { at - it } }
+    if (off.size < 4) return null
+    fun mid(l: List<Int>) = l.sorted()[l.size / 2]
+    val (x, y) = mid(off.take(off.size / 2)) to mid(off.drop(off.size / 2))
+    return mid(off).takeIf { abs(x - y) <= 700 }
+}
+
+// The one made for this length of the song, when it starts at another time than one found by name.
+fun List<Lyrics>.madeForIt(): Lyrics? = find { it.provider == "LRCLib" && it.synced }?.takeIf { mine -> any { it.byName && it.synced && abs(mine.shiftFrom(it) ?: 0) in 700..15_000 } }
+
+private val Lyrics.byName get() = provider != "LRCLib" && provider != "YouTube Music"
+
+// Those made for the usual version, moved by how much later this one starts.
+fun List<Lyrics>.fitted(mine: Lyrics, intro: Int) = map { l -> if (l.byName && l.synced && abs((mine.shiftFrom(l) ?: return@map l) - intro) <= 800) l.moved(intro) else l }
 
 fun Lyrics.moved(by: Int) = if (by == 0) this else copy(lines = lines.map { l -> l.copy(start = l.start + by, parts = l.parts.map { it.copy(start = it.start + by) }) })
 

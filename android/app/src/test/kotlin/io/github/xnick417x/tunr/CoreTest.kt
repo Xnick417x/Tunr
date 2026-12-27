@@ -24,6 +24,8 @@ import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.opening
 import io.github.xnick417x.tunr.data.best
 import io.github.xnick417x.tunr.data.early
+import io.github.xnick417x.tunr.data.fitted
+import io.github.xnick417x.tunr.data.madeForIt
 import io.github.xnick417x.tunr.data.moved
 import io.github.xnick417x.tunr.data.LyricLine
 import io.github.xnick417x.tunr.data.LyricPart
@@ -224,10 +226,17 @@ class CoreTest {
         assertEquals(1, listOf(of("A", song), of("B", song, 300, "Word")).best())
         assertEquals(0, listOf(of("A", song), of("B", song, 700, "Word")).best())
         // One that starts before the others all say is moved to where they agree, but not on one's word alone.
-        val soon = of("A", song, -320, "Word")
-        assertEquals(320, soon.early(listOf(soon, of("B", song), of("C", song, 20))))
+        val soon = of("A", song, -520, "Word")
+        assertEquals(520, soon.early(listOf(soon, of("B", song), of("C", song, 20))))
         assertEquals(0, soon.early(listOf(soon, of("B", song))))
-        assertEquals(10_000, soon.moved(320).lines[0].start)
+        assertEquals(10_000, soon.moved(520).lines[0].start)
+        // A video that starts 1.6 s later than the album's version, which only the one found by length knows.
+        val album = listOf(of("A", song, sync = "Word"), of("B", song, 200), of("LRCLib", song, 1_750))
+        val mine = album.madeForIt()!!
+        val fit = album.fitted(mine, 1_600)
+        assertEquals(listOf(11_600, 11_800, 11_750), fit.map { it.lines[0].start })
+        assertEquals(0, fit.best())
+        assertEquals(null, listOf(of("A", song, sync = "Word"), of("LRCLib", song, 300)).madeForIt())
         // Right at first, and later by the end.
         val drifts = of("A", song, sync = "Word").let { l -> l.copy(lines = l.lines.mapIndexed { i, x -> x.copy(start = x.start + if (i > 2) 2_000 else 0) }) }
         assertEquals(1, listOf(drifts, of("B", song), of("C", song)).best())

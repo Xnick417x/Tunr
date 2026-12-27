@@ -90,8 +90,8 @@ private val GLIDE = CubicBezierEasing(0.86f, 0f, 0.2f, 1f)
 private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxSize()) {
     val state = rememberLazyListState()
     var time by remember { mutableLongStateOf(Playback.exo.currentPosition) }
-    // Words light up as they're sung. A line alone comes a touch early, so it can be read.
-    val lead = if (l.lines.any { it.parts.isNotEmpty() }) 0 else 115
+    // Words light up as they're sung: measured, they're a touch late without this. A line alone comes a bit earlier.
+    val lead = if (l.lines.any { it.parts.isNotEmpty() }) 80 else 115
     LaunchedEffect(l) {
         if (l.synced) while (true) withFrameNanos { time = Playback.exo.currentPosition + lead - Lyric.shift }
     }
