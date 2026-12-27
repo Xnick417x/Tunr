@@ -23,7 +23,11 @@ import io.github.xnick417x.tunr.play.SongFiles
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.opening
 import io.github.xnick417x.tunr.data.best
+import io.github.xnick417x.tunr.data.LyricLine
+import io.github.xnick417x.tunr.data.LyricPart
+import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.paced
+import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.ui.Theme
 import androidx.compose.ui.graphics.luminance
 import androidx.media3.common.C
@@ -179,6 +183,24 @@ class CoreTest {
         assertTrue(line.copy(dur = 60000).paced().last().start < 8000)
         assertEquals(4, line.copy(text = "君が好き").paced().size)
         assertTrue(line.copy(dur = 0).paced().isEmpty())
+    }
+
+    @Test
+    fun `lines get the times of their words from another release`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
+        // Sung unevenly: the first word is held, then the others follow fast.
+        val words = song.mapIndexed { i, s ->
+            val from = 10_000 + i * 6_000
+            LyricLine(from, 5_000, s, s.split(" ").mapIndexed { n, w -> LyricPart(from + if (n == 0) 0 else 2_500 + n * 300, if (n == 0) 2_800 else 300, "$w ") })
+        }
+        val lines = Lyrics("A", "Line", lines = song.mapIndexed { i, s -> LyricLine(17_000 + i * 6_000 + if (i % 2 == 0) 80 else -80, 6_000, s) })
+        val made = lines.withWords(listOf(Lyrics("B", "Word", lines = words, rhythm = true)))
+        for ((i, l) in made.lines.withIndex()) for ((n, p) in l.parts.withIndex()) assertEquals(words[i].parts[n].start + 7_000f, p.start.toFloat(), 100f)
+        assertEquals(song, made.lines.map { l -> l.parts.joinToString("") { it.text } })
+        // Another song's are no use, and then the words are spread over their line.
+        val other = words.map { l -> l.copy(parts = l.parts.map { it.copy(text = "else ") }) }
+        assertEquals(lines.withWords(emptyList()), lines.withWords(listOf(Lyrics("B", "Word", lines = other))))
+        assertTrue(lines.withWords(emptyList()).lines.all { it.parts.size > 2 })
     }
 
     @Test

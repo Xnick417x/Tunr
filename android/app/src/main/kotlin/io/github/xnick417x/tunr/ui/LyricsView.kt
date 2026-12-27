@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.LyricLine
 import io.github.xnick417x.tunr.data.LyricPart
-import io.github.xnick417x.tunr.data.paced
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.play.Lyric
@@ -211,8 +210,7 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
         val style = TextStyle(fontFamily = Fonts.of(look.lyricFont), fontSize = size, lineHeight = size * look.lyricHeight, letterSpacing = look.lyricSpacing.em, fontWeight = FontWeight(look.lyricWeight), textAlign = if (right) TextAlign.End else TextAlign.Start)
         val main = remember(line) { line.parts.filterNot { it.bg } }
         val behind = remember(line) { line.parts.filter { it.bg } }
-        val paced = remember(line, l.synced) { if (l.synced && main.isEmpty()) line.paced() else emptyList() }
-        if (main.isEmpty()) Sung(line.text, paced, line, active || !l.synced, style, inks, time)
+        if (main.isEmpty()) Sung(line.text, emptyList(), line, active || !l.synced, style, inks, time)
         else Sung(main.joinToString("") { it.text }.trimEnd(), main, line, active, style, inks, time)
         if (behind.isNotEmpty()) {
             val small = style.copy(fontSize = size * 0.7f, lineHeight = size * 0.9f, fontWeight = FontWeight.SemiBold)

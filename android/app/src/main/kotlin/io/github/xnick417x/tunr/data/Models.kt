@@ -233,6 +233,8 @@ data class Lyrics(
     val songwriters: List<String> = emptyList(),
     val lines: List<LyricLine> = emptyList(),
     val credit: String? = null,
+    // Of another release: only the times of its words are of use.
+    val rhythm: Boolean = false,
 ) {
     val synced get() = sync != "None"
     val timing get() = listOf("None", "Line", "Word").indexOf(sync)

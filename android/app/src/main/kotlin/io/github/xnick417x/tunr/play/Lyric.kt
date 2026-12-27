@@ -9,6 +9,8 @@ import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.behind
 import io.github.xnick417x.tunr.data.best
+import io.github.xnick417x.tunr.data.borrows
+import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
@@ -18,6 +20,7 @@ import io.github.xnick417x.tunr.data.trusted
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 
 // The playing song's lyrics, from every source that has them, best first.
@@ -52,28 +55,37 @@ object Lyric {
         job = scope.launch {
             val ms = (t.duration ?: 0) * 1000L
             var failed: EngineError? = null
-            try {
-                sources = first(t)
+            var found = try {
+                first(t)
             } catch (e: EngineError) {
                 failed = e
+                emptyList()
             }
-            picked = sources.best(ms)
-            val chosen = now
+            show(found, found.best(ms))
+            val auto = picked
             if (sources.isNotEmpty()) loading = false
-            if (sources.none { it.sync == "Word" }) {
+            if (found.none { it.sync == "Word" }) {
+                found = found.and(backup(t))
                 // Without a connection, those saved with a download can be better than what was answered.
-                val found = sources.and(backup(t))
                 val saved = if (found.any { it.synced }) null else Downloads.lyrics(t.id)
-                val all = if (saved != null && (found.isEmpty() || saved.any { it.synced })) saved else found
-                val at = if (now === chosen) all.best(ms) else all.indexOf(now).coerceAtLeast(0)
-                sources = all
-                picked = at
+                if (saved != null && (found.isEmpty() || saved.any { it.synced })) found = saved
+                val mine = now?.takeIf { picked != auto }
+                val shown = found.filter { !it.rhythm }
+                show(found, shown.indexOfFirst { it.provider == mine?.provider && it.sync == mine.sync }.takeIf { it >= 0 } ?: shown.best(ms))
             }
             if (sources.isEmpty()) problem = failed
             val good = sources.trusted(ms)
-            Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" })
+            val lent = now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty()
+            Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" } + lent)
             loading = false
         }
+    }
+
+    // Those timed by the line get the times of their words from the others.
+    private suspend fun show(found: List<Lyrics>, pick: Int) {
+        val ready = withContext(Dispatchers.Default) { found.filter { !it.rhythm }.map { it.withWords(found) } }
+        sources = ready
+        picked = pick
     }
 
     private suspend fun first(t: Track): List<Lyrics> = Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t))
