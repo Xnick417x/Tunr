@@ -119,10 +119,6 @@ jobs:
         with:
           targets: aarch64-linux-android
           components: clippy
-      - uses: Swatinem/rust-cache@v2
-        if: steps.merge.outputs.result == 'clean'
-        with:
-          workspaces: android/engine
       - name: Build
         id: build
         if: steps.merge.outputs.result == 'clean'
@@ -149,7 +145,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
       - name: App
         id: app
         if: steps.build.outcome == 'success'
