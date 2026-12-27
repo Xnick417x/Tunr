@@ -171,7 +171,7 @@ object Playback {
         exo.addListener(Events)
         exo.repeatMode = Prefs.repeat
         exo.shuffleModeEnabled = Prefs.shuffle
-        fade = Crossfade(scope, { spareSound = SoundProcessor().also(::shape); player(spareSound, false) }, ::edges, { track?.let { Lyric.over(it.id) } }, ::swap)
+        fade = Crossfade(scope, { spareSound = SoundProcessor().also(::shape); player(spareSound, false) }, ::edges, ::swap)
         sounds = runCatching { json.decodeFromString<Kept>(keptFile.readText()) }.getOrElse { Kept(tone.first, tone.second) }
         restore()
         tune()

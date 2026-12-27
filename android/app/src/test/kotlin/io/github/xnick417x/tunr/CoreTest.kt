@@ -42,7 +42,6 @@ import io.github.xnick417x.tunr.play.Reverb
 import io.github.xnick417x.tunr.play.SoundProcessor
 import io.github.xnick417x.tunr.play.Stereo
 import io.github.xnick417x.tunr.play.begins
-import io.github.xnick417x.tunr.data.over
 import io.github.xnick417x.tunr.play.crossfade
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -236,17 +235,9 @@ class CoreTest {
     }
 
     @Test
-    fun `a crossfade waits for the last words`() {
-        assertEquals(194_000L, begins(200_000, 6_000, null))
-        assertEquals(194_000L, begins(200_000, 6_000, 180_000))
-        assertEquals(196_500L, begins(200_000, 6_000, 196_500))
-        assertEquals(199_900L, begins(200_000, 6_000, 199_900))
-        assertEquals(200_000L, begins(200_000, 1_000, 210_000))
-        val line = LyricLine(start = 190_000, dur = 40_000, text = "the last one")
-        assertEquals(196_000, Lyrics("x", "Line", lines = listOf(line, LyricLine(start = 230_000, text = ""))).over())
-        val parts = listOf(LyricPart(190_000, 500, "the "), LyricPart(190_500, 900, "last"))
-        assertEquals(191_400, Lyrics("x", "Word", lines = listOf(line.copy(parts = parts))).over())
-        assertEquals(null, Lyrics("x", "Line").over())
+    fun `a crossfade goes by the end of the music`() {
+        assertEquals(196_000L, begins(200_000, 6_000))
+        assertEquals(192_000L, begins(200_000, 12_000))
     }
 
     @Test

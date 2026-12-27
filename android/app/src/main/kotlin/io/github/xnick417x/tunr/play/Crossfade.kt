@@ -22,13 +22,12 @@ fun crossfade(at: Float): Pair<Float, Float> {
 // Where the music of the song that goes is over, and that of the next one begins (ms).
 class Edges(val end: Long? = null, val start: Long = 0)
 
-// Where a crossfade begins (ms): so that it's over with the music, but never before the last words are sung.
-// What then doesn't fit in the old song goes on in the next one.
-fun begins(end: Long, length: Long, sung: Long?): Long = maxOf(end - length, minOf(sung ?: 0, end))
+// Where a crossfade begins (ms): the last third of it is left for after the music, so the old song isn't gone before its end.
+fun begins(end: Long, length: Long): Long = end - length * 2 / 3
 
 // As Aeri does it: a second player has the queue and the next song ready, and the two trade places when it's due.
 // The old one then only plays its song to the end, getting quieter.
-class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPlayer, private val edges: suspend (Int, Int) -> Edges, private val sung: () -> Long?, private val swap: (ExoPlayer) -> ExoPlayer) {
+class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPlayer, private val edges: suspend (Int, Int) -> Edges, private val swap: (ExoPlayer) -> ExoPlayer) {
     private var spare: ExoPlayer? = null
     private var ready: Any? = null
     private var job: Job? = null
@@ -75,9 +74,8 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
             }
         }
         val next = spare ?: return
-        val words = sung()
         // The old song has to be there still when they trade places.
-        val due = main.currentPosition >= begins(end, (length * speed).toLong(), words).coerceAtMost(long - 1_200)
+        val due = main.currentPosition >= begins(end, (length * speed).toLong()).coerceAtMost(long - 1_200)
         if (due && next.playbackState == Player.STATE_READY) {
             spare = null
             ready = null
@@ -85,7 +83,7 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
             edge = Edges()
             cutting = false
             missed = null
-            Log.i("Tunr", "crossfade from ${main.currentPosition} ms, the music ends at $end, the last words at $words")
+            Log.i("Tunr", "crossfade from ${main.currentPosition} ms, the music ends at $end")
             job = scope.launch { fade(next, length) }
         } else if (due) missed = "the next song is in state ${next.playbackState}, ${next.playerError?.errorCodeName ?: "no error"}, with $rest ms left"
     }
