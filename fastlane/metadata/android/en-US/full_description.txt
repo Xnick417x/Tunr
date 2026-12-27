@@ -1,4 +1,4 @@
-Tunr is a free and open-source YouTube Music player for Android 12 and newer, on 64-bit ARM phones. It is based on Aeri (https://github.com/grapedjuice/ytm-rs), and its Rust code runs right on your phone.
+Tunr is a free and open-source YouTube Music player for Android 12 and newer, on 64-bit ARM phones. It is based on Aeri (https://github.com/grapedjuice/aeri), and its Rust code runs right on your phone.
 
 - Plays in the background, with controls in the notification, on the lock screen and on headphones
 - Lyrics that follow the song, word by word where available, with translations and romanization

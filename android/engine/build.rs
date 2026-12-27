@@ -9,7 +9,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}", dir.display());
     let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "ftl")).collect();
     files.sort();
-    let mut out = String::from("&[(\"en-US\", &[\n");
+    let mut out = String::from("&[(\"en-US\", 100, &[\n");
     for p in files {
         out += &format!("    include_str!({:?}),\n", p.canonicalize().unwrap().display().to_string());
     }

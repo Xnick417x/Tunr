@@ -5,7 +5,7 @@
 <h1 align="center">Tunr</h1>
 
 <p align="center">
-  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/ytm-rs">Aeri</a></strong> — blurred glass, lyrics that follow every word, 70 themes, music videos, podcasts, downloads and background playback, with no ads and no tracking.
+  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/aeri">Aeri</a></strong> — blurred glass, lyrics that follow every word, 70 themes, music videos, podcasts, downloads and background playback, with no ads and no tracking.
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> **Tunr is an independent Android app based on [Aeri](https://github.com/grapedjuice/ytm-rs)** ([aerimusic.app](https://aerimusic.app)), the open-source YouTube Music client for Windows, macOS and Linux. Aeri's Rust code talks to YouTube Music and finds the lyrics; Tunr adds the phone app around it. Please report problems with the Android app here, not to Aeri.
+> **Tunr is an independent Android app based on [Aeri](https://github.com/grapedjuice/aeri)** ([aerimusic.app](https://aerimusic.app)), the open-source YouTube Music client for Windows, macOS and Linux. Aeri's Rust code talks to YouTube Music and finds the lyrics; Tunr adds the phone app around it. Please report problems with the Android app here, not to Aeri.
 
 ## Download
 
@@ -162,7 +162,7 @@ Bug reports, ideas, fixes and translations are welcome. Start with [CONTRIBUTING
 
 ## Based on Aeri
 
-Tunr wouldn't exist without **[Aeri](https://github.com/grapedjuice/ytm-rs)** by [grapedjuice](https://github.com/grapedjuice) and [its contributors](https://github.com/grapedjuice/ytm-rs/graphs/contributors). The code that reaches YouTube Music, the lyrics search, most translations, the themes and the original design all come from there. If you want YouTube Music on a computer, use Aeri, and consider [supporting its developer](https://ko-fi.com/grapedjuice).
+Tunr wouldn't exist without **[Aeri](https://github.com/grapedjuice/aeri)** by [grapedjuice](https://github.com/grapedjuice) and [its contributors](https://github.com/grapedjuice/aeri/graphs/contributors). The code that reaches YouTube Music, the lyrics search, most translations, the themes and the original design all come from there. If you want YouTube Music on a computer, use Aeri, and consider [supporting its developer](https://ko-fi.com/grapedjuice).
 
 Thanks also to:
 

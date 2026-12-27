@@ -63,6 +63,11 @@ object ThemeSite {
 
     fun has(t: Theme) = here.any { it.id == t.id }
 
+    // For the tests: a look that comes with Tunr can be put on without a download.
+    fun lend(id: String) {
+        Themes.made.find { it.id == id && it.version > 0 && !has(it) }?.let { here += it }
+    }
+
     fun page(id: String) = "$SITE/theme/$id"
 
     fun newer(t: Theme) = t.version > 0 && (offered.find { it.id == t.id }?.version ?: 0) > t.version

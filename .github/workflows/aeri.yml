@@ -36,7 +36,7 @@ jobs:
       - name: Compare
         id: compare
         run: |
-          git fetch -q --no-tags https://github.com/grapedjuice/ytm-rs main
+          git fetch -q --no-tags https://github.com/grapedjuice/aeri main
           theirs=$(git rev-parse FETCH_HEAD)
           base=$(git merge-base HEAD "$theirs")
           mapfile -t files < <(grep -oE '\.\./\.\./\.\./src/[a-z_]+\.rs' android/engine/src/lib.rs | sed 's|\.\./||g' | sort -u)
@@ -100,7 +100,7 @@ jobs:
         run: |
           git config user.name Tunr
           git config user.email tunr@users.noreply.github.com
-          git fetch -q --no-tags https://github.com/grapedjuice/ytm-rs main
+          git fetch -q --no-tags https://github.com/grapedjuice/aeri main
           git merge --no-ff --no-edit "$THEIRS" > /dev/null 2>&1 || true
           # Tunr's own versions of these always stay.
           for f in README.md PRIVACY.md; do

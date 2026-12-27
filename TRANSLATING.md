@@ -4,7 +4,7 @@ Tunr's text comes from two places.
 
 ## Text shared with Aeri
 
-Most of it, in 23 languages, is written by the translators of [Aeri](https://github.com/grapedjuice/ytm-rs), in `locales/`. Please send corrections to these [to Aeri](https://github.com/grapedjuice/ytm-rs/blob/main/TRANSLATING.md). Both apps then get them.
+Most of it, in 23 languages, is written by the translators of [Aeri](https://github.com/grapedjuice/aeri), in `locales/`. Please send corrections to these [to Aeri](https://github.com/grapedjuice/aeri/blob/main/TRANSLATING.md). Both apps then get them.
 
 After a change in `locales/`, this puts it into the app:
 

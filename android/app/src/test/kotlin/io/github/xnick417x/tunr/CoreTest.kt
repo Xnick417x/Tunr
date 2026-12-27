@@ -41,7 +41,9 @@ import io.github.xnick417x.tunr.play.SoundProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
+import io.github.xnick417x.tunr.data.sung
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
@@ -490,5 +492,60 @@ class CoreTest {
         assertTrue(Fetch.lost(java.net.SocketTimeoutException("failed to connect to /2001:db8::1 (port 443) after 4000ms")))
         assertTrue(!Fetch.lost(java.net.SocketTimeoutException("timeout")))
         assertTrue(!Fetch.lost(java.net.UnknownHostException("rr1.googlevideo.com")))
+    }
+
+    @Test fun `words are moved to where they are sung, when that is clear`() {
+        val random = java.util.Random(7)
+        var at = 5_000
+        val told = List(120) { at += 250 + random.nextInt(90) * 10; at }
+        val lines = told.chunked(6).map { l -> LyricLine(start = l[0], dur = 900, text = "a", parts = l.map { LyricPart(start = it, dur = 200, text = "a") }) }
+        val words = Lyrics("Any", "Word", lines = lines)
+        // Three sounds at 440 Hz in a hiss, louder where a word is sung, 390 ms later than told.
+        val sung = told.map { it + 390 }
+        val onsets = io.github.xnick417x.tunr.data.Onsets(12_000, 130)
+        var next = 0
+        for (i in 0 until 130 * 12_000) {
+            val ms = i / 12
+            while (next < sung.size - 1 && ms >= sung[next + 1]) next++
+            val since = ms - sung[next]
+            val loud = if (since in 0..200) 6_000f else 0f
+            onsets.add(loud * kotlin.math.sin(i * 2 * Math.PI * 440 / 12_000).toFloat() + random.nextInt(400) - 200)
+        }
+        assertTrue(onsets.full)
+        val starts = onsets.starts()
+        val by = words.sung(starts)!!.later
+        assertTrue("$by", by in 290..350)
+        assertEquals(0, words.sung(FloatArray(13_000) { random.nextFloat() })!!.later)
+        val fits = Lyrics("Even", "Word", lines = lines.map { l -> l.copy(parts = l.parts.map { it.copy(start = it.start + 390) }) })
+        val uneven = fits.copy(lines = fits.lines.map { l -> l.copy(parts = l.parts.map { it.copy(start = it.start + random.nextInt(500) - 250) }) })
+        assertTrue(fits.sung(starts)!!.beats(uneven.sung(starts)!!))
+        assertFalse(uneven.sung(starts)!!.beats(fits.sung(starts)!!))
+        assertNull(words.sung(FloatArray(13_000)))
+        assertNull(words.sung(FloatArray(0)))
+        assertNull(words.copy(lines = lines.take(5)).sung(starts))
+    }
+
+    @Test fun `the light runs evenly by a clock that jumps`() {
+        val random = java.util.Random(3)
+        val clock = io.github.xnick417x.tunr.data.Clock()
+        var before = -1L
+        fun real(ms: Int) = 10_000L + ms + (if (ms / 250 % 2 == 0) 0 else 180) + random.nextInt(60)
+        for (n in 0 until 2_400) {
+            val ms = (n * 8.333).toInt()
+            val at = clock.at(1_000_000_000L + (n * 8_333_333L), real(ms), true, 1f)
+            assertTrue("$at after $before", at >= before)
+            if (n > 1) assertTrue("${at - before}", at - before <= 13)
+            if (n > 300) assertTrue("$ms: $at", at - 10_000 - ms in -40..260)
+            before = at
+        }
+        assertTrue(clock.backward > 10)
+        // A jump to another place is followed, also a short one, and a pause holds still.
+        var t = 1_000_000_000L + 2_400 * 8_333_333L
+        val to = List(20) { t += 8_333_333L; clock.at(t, 90_000L + it * 8, true, 1f) }.last()
+        assertTrue("$to", to in 90_100..90_250)
+        val near = List(20) { t += 8_333_333L; clock.at(t, 89_000L + it * 8, true, 1f) }.last()
+        assertTrue("$near", near in 89_100..89_250)
+        val held = List(20) { t += 8_333_333L; clock.at(t, 89_160L + random.nextInt(50), false, 1f) }
+        assertEquals(1, held.distinct().size)
     }
 }

@@ -11,7 +11,7 @@ use crate::model::Track;
 use crate::streams::Streams;
 use crate::ytm::{self, Duplicates, Filter, Scope, SongRating, Watchtime};
 use crate::ytmapi::Api;
-use crate::{lyrics, proxy, sponsorblock, words};
+use crate::{lyrics, names, proxy, sponsorblock, words};
 
 struct Engine {
     rt: tokio::runtime::Runtime,
@@ -476,16 +476,18 @@ impl Engine {
         if let Some(had) = self.backup.lock().unwrap().get(q.video_id) {
             return had.clone();
         }
-        let split = q.bare_song.split_once(" - ").map(|(artist, song)| (song.trim(), artist.trim()));
+        // An upload by a fan or a film has the artist in its title, not in its channel's name.
+        let guessed = names::guesses(q.bare_song);
         let mut had: Vec<(lyrics::Lyrics, bool)> = Vec::new();
         let mut answered = true;
-        for (song, artist) in std::iter::once((q.bare_song, q.main_artist)).chain(split) {
+        for (song, artist) in std::iter::once((q.bare_song, q.main_artist)).chain(guessed.iter().map(|(s, a)| (s.as_str(), a.as_str()))) {
             let named = lyrics::Query { bare_song: song, main_artist: artist, ..*q };
-            let (lrclib, netease) = tokio::join!(
-                async { if song == q.bare_song { Ok(Vec::new()) } else { self.lyrics.fetch_lrclib(&named).await } },
+            // Those that were asked by the title as it is are asked again by what it says.
+            let (others, netease) = tokio::join!(
+                async { if song == q.bare_song { Ok(Vec::new()) } else { self.lyrics.search_manual(q.video_id, song, artist, None, q.duration).await.map(|s| s.sources) } },
                 self.lyrics.fetch_netease(&named),
             );
-            for found in [lrclib, netease] {
+            for found in [others, netease] {
                 match found {
                     Ok(l) => had.extend(l.into_iter().map(|l| (l, false))),
                     Err(e) => {
@@ -508,6 +510,9 @@ impl Engine {
                     answered = false;
                     log::info!("word times: {e:#}");
                 }
+            }
+            if song != q.bare_song && had.iter().any(|(l, _)| l.sync == lyrics::Sync::Line) {
+                break;
             }
         }
         // Without a length nobody is asked, so that says nothing about the song.
@@ -550,7 +555,11 @@ mod tests {
         start(&json!({ "dir": dir.to_str().unwrap() })).unwrap();
         let mut found = 0;
         for song in std::env::var("TUNR_SONGS").expect("TUNR_SONGS").split(';') {
-            let track = call("search_tracks", &json!({ "query": song })).unwrap()["tracks"][0].clone();
+            // id:<video> is that upload.
+            let track = match song.strip_prefix("id:") {
+                Some(id) => call("song", &json!({ "id": id })).unwrap(),
+                None => call("search_tracks", &json!({ "query": song })).unwrap()["tracks"][0].clone(),
+            };
             let got = call("lyrics", &json!({ "track": track })).unwrap_or_default();
             let more = call("lyrics", &json!({ "track": track, "backup": true })).unwrap_or_default();
             let kinds = got.as_array().into_iter().chain(more.as_array()).flatten().map(|l| format!("{} {}", l["provider"], l["sync"])).collect::<Vec<_>>();

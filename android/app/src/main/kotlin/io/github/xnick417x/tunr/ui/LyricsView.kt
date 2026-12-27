@@ -1,5 +1,7 @@
 package io.github.xnick417x.tunr.ui
 
+import io.github.xnick417x.tunr.data.Clock
+import android.util.Log
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -91,9 +93,15 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     val state = rememberLazyListState()
     var time by remember { mutableLongStateOf(Playback.exo.currentPosition) }
     // Words light up as they're sung: measured, they're a touch late without this. A line alone comes a bit earlier.
-    val lead = if (l.lines.any { it.parts.isNotEmpty() }) 80 else 115
+    val lead = if (l.lines.any { it.parts.isNotEmpty() }) 120 else 115
     LaunchedEffect(l) {
-        if (l.synced) while (true) withFrameNanos { time = Playback.exo.currentPosition + lead - Lyric.shift }
+        if (!l.synced) return@LaunchedEffect
+        val clock = Clock()
+        try {
+            while (true) withFrameNanos { time = clock.at(it, Playback.exo.currentPosition, Playback.exo.isPlaying, Playback.exo.playbackParameters.speed) + lead - Lyric.shift }
+        } finally {
+            if (clock.frames > 300) Log.i("Tunr", "lyrics moved for ${clock.frames} frames; the player's clock went back ${clock.backward} times and was off by up to ${clock.worst.toInt()} ms")
+        }
     }
     val active by remember(l) { derivedStateOf { if (l.synced) l.lines.indexOfLast { it.start <= time } else -1 } }
     // The list moves a little before a line is sung, but never past one that hasn't started.
@@ -285,7 +293,9 @@ private fun Sung(text: String, parts: List<LyricPart>, line: LyricLine, active: 
             for ((i, p) in parts.withIndex()) {
                 if (p.text.isBlank()) continue
                 val dur = p.dur.coerceAtLeast(60)
-                val done = ((now - p.start + dur * 0.1f) / (dur * 1.1f)).coerceIn(0f, 1f)
+                // It starts while the word before still fills, so quick words flow into each other.
+                val early = (dur * 0.1f).coerceAtLeast(70f)
+                val done = ((now - p.start + early) / (dur + early)).coerceIn(0f, 1f)
                 if (done <= 0f && !inks.moves) continue
                 val r = ranges[i]
                 val back = l.getBidiRunDirection(r.first) == ResolvedTextDirection.Rtl
@@ -364,7 +374,7 @@ fun LyricsMenu() = Sheet(stringResource(R.string.settings_lyrics)) {
     val copied = stringResource(R.string.player_lyrics_copied)
     val sync = mapOf("Word" to R.string.player_sync_word, "Line" to R.string.player_sync_line, "None" to R.string.player_sync_none)
     Lyric.sources.forEachIndexed { i, l ->
-        MenuRow(if (i == Lyric.picked) Glyph.Check else null, l.provider, detail = stringResource(sync[l.sync] ?: R.string.player_sync_none)) { Lyric.picked = i }
+        MenuRow(if (i == Lyric.picked) Glyph.Check else null, l.provider, detail = stringResource(sync[l.sync] ?: R.string.player_sync_none)) { Lyric.pick(i) }
     }
     Lyric.now?.takeIf { it.synced }?.let {
         androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
