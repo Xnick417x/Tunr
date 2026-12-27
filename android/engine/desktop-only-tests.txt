@@ -7,3 +7,4 @@ i18n::tests::variables_and_plurals_fill_in
 link::tests::jams
 link::tests::themes
 i18n::tests::turkish_hours_are_of_the_24_hour_clock
+i18n::tests::percent_translated_is_of_the_english_messages
