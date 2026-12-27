@@ -313,7 +313,7 @@ impl Engine {
                 json!(found.iter().filter(|s| long <= 0.0 || s.fits(long)).map(|s| json!([s.start, s.end])).collect::<Vec<_>>())
             }
             "resolve" => {
-                let want = if on(a, "download") { Want::Opus } else { Want::Play };
+                let want = if on(a, "download") { Want::Opus } else if on(a, "small") { Want::Small } else { Want::Play };
                 self.streams.resolve(api, need(a, "id")?, want, on(a, "high")).await?
             }
             // Only the picture: the song's own stream keeps playing the sound.
