@@ -497,6 +497,10 @@ mod tests {
     fn answers_for_real() {
         let dir = std::env::temp_dir().join("tunr-engine-test");
         start(&json!({ "dir": dir.to_str().unwrap() })).unwrap();
+        // A fix to try before it's signed, from android/clients.py.
+        if let Ok(clients) = std::env::var("TUNR_CLIENTS") {
+            call("settings", &json!({ "clients": serde_json::from_str::<Value>(&clients).unwrap() })).unwrap();
+        }
         let ask = |m: &str, a: Value| call(m, &a).unwrap_or_else(|e| panic!("{m}: {e:#}"));
         let home = ask("home", json!({}));
         assert!(!home["shelves"].as_array().unwrap().is_empty());
