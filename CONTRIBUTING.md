@@ -6,7 +6,7 @@ Bug reports, ideas, fixes and translations are all welcome.
 
 [Open an issue](https://github.com/Xnick417x/Tunr/issues/new/choose) with the bug report or feature request form. Search the open ones first: yours may be there already.
 
-Tunr is based on [Aeri](https://github.com/grapedjuice/ytm-rs), a desktop app. Problems with the Android app belong here. Problems with Aeri on a computer belong [in Aeri's repository](https://github.com/grapedjuice/ytm-rs/issues).
+Tunr is based on [Aeri](https://github.com/grapedjuice/aeri), a desktop app. Problems with the Android app belong here. Problems with Aeri on a computer belong [in Aeri's repository](https://github.com/grapedjuice/aeri/issues).
 
 ## Where things go
 

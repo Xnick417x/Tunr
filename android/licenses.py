@@ -81,5 +81,5 @@ def fetch(url, tries=5):
 for repo, tag, file, kind in parts:
     inside.append({"name": repo.split("/")[1], "license": kind, "link": f"https://github.com/{repo}", "texts": [text(fetch(f"https://raw.githubusercontent.com/{repo}/{tag}/{file}"))]})
 gpl = {"license": "GPL-3.0", "texts": [text((here.parent / "LICENSE").read_text())]}
-apps = [{"name": "Tunr", "link": "https://github.com/Xnick417x/Tunr", **gpl}, {"name": "Aeri", "link": "https://github.com/grapedjuice/ytm-rs", **gpl}]
+apps = [{"name": "Tunr", "link": "https://github.com/Xnick417x/Tunr", **gpl}, {"name": "Aeri", "link": "https://github.com/grapedjuice/aeri", **gpl}]
 json.dump({"items": apps + faces + libs + inside + items, "texts": texts}, sys.stdout, ensure_ascii=False, separators=(",", ":"))
