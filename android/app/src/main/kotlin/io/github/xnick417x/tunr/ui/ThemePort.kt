@@ -172,10 +172,6 @@ object ThemePort {
         if (lift != 0.0 || grow != 0.0) r["bounce"] = listOf(lift.fit(0.0, 0.5), (if (grow == 0.0) 1.0 else grow).fit(0.8, 1.4))
         f.num("lyrics.word_rise_px")?.takeIf { it != 0.0 }?.let { r["rise"] = it.fit(0.0, 6.0) }
         (f.num("lyrics.glow_alpha") ?: 0.6.takeIf { f.has("lyrics.active_glow") })?.takeIf { it > 0.05 }?.let { r["glow"] = it.fit(0.0, 1.0) }
-        (f.list("lyrics.line_exit")?.getOrNull(0) as? JsonPrimitive)?.doubleOrNull?.let {
-            r["exit"] = true
-            if (abs(it) < 11) r["exitBy"] = (abs(it) * 7).fit(4.0, 80.0)
-        }
         f.text("lyrics.fill")?.takeIf { it == "line" || it == "word" }?.let { r["fill"] = it }
     }
 

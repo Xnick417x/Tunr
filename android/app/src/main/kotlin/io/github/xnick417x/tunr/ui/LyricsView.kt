@@ -190,7 +190,6 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
     val scale by animateFloatAsState(if (active || !l.synced) 1f else look.restScale, tween(if (look.restScale < 0.9f) 320 else 166), label = "scale")
     val light by animateFloatAsState(if (active || !l.synced) 1f else step?.get(0) ?: if (away == 0) 0.75f else 0.55f, tween(330), label = "light")
     val soft by animateDpAsState(step?.get(1)?.dp ?: if (abs(away) < 2) 0.dp else (abs(away) - 1).coerceAtMost(4).times(0.9f).dp, tween(330), label = "soft")
-    val gone by animateFloatAsState(if (look.exit && away < 0 && l.synced) 1f else 0f, tween(600), label = "gone")
     val right = (line.agent == "v2" || line.agent == "v3") && !look.oneSide
     val size = (28 * Prefs.lyricSize * look.lyricSize).sp
     val inks = Inks(look, line.agent, away < 0)
@@ -201,7 +200,6 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
                 scaleX = scale
                 scaleY = scale
                 alpha = light
-                translationX = gone * (if (right) look.exitBy else -look.exitBy).dp.toPx()
                 transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
             },
         horizontalAlignment = if (right) Alignment.End else Alignment.Start,

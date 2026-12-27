@@ -120,9 +120,6 @@ data class Theme(
     val bounce: List<Float> = emptyList(),
     val rise: Float = 0f,
     val glow: Float = 0f,
-    // Sung lines leave to their side, this far.
-    val exit: Boolean = false,
-    val exitBy: Float = 80f,
 ) {
     val bgColor by lazy { color(bg) }
     val textColor by lazy { color(text) }
