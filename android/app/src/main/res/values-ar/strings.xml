@@ -89,4 +89,10 @@
     <string name="theme_original">فتح الأصل</string>
     <string name="theme_update">تحديث</string>
     <string name="themes_failed">تعذّر الحصول على السمة. تحقّق من اتصالك وحاول مرة أخرى.</string>
+    <string name="sign_in_to_play">سجّل الدخول لتشغيل هذه الأغنية</string>
+    <string name="live_no_download">لا يمكن تنزيل البث المباشر</string>
+    <string name="connection_checked">يتحقق YouTube من هذا الاتصال. سجّل الدخول أو جرّب شبكة أخرى.</string>
+    <string name="song_refused">رفض YouTube هذه الأغنية. حاول مرة أخرى لاحقًا.</string>
+    <string name="not_changed">لم يقبل YouTube Music التغيير. حاول مرة أخرى.</string>
+    <string name="went_wrong">حدث خطأ ما. حاول مرة أخرى.</string>
 </resources>

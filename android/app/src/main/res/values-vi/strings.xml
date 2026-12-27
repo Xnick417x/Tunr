@@ -89,4 +89,10 @@
     <string name="theme_original">Mở bản gốc</string>
     <string name="theme_update">Cập nhật</string>
     <string name="themes_failed">Không lấy được chủ đề. Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="sign_in_to_play">Đăng nhập để phát bài hát này</string>
+    <string name="live_no_download">Không thể tải sự kiện phát trực tiếp xuống</string>
+    <string name="connection_checked">YouTube đang kiểm tra kết nối này. Hãy đăng nhập hoặc thử mạng khác.</string>
+    <string name="song_refused">YouTube đã từ chối bài hát này. Hãy thử lại sau.</string>
+    <string name="not_changed">YouTube Music không nhận thay đổi này. Hãy thử lại.</string>
+    <string name="went_wrong">Đã xảy ra lỗi. Hãy thử lại.</string>
 </resources>

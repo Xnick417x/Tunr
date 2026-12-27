@@ -89,4 +89,10 @@
     <string name="theme_original">元のページを開く</string>
     <string name="theme_update">更新</string>
     <string name="themes_failed">テーマを取得できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="sign_in_to_play">この曲を再生するにはログインしてください</string>
+    <string name="live_no_download">ライブ配信はダウンロードできません</string>
+    <string name="connection_checked">YouTube がこの接続を確認しています。ログインするか、別のネットワークをお試しください。</string>
+    <string name="song_refused">YouTube がこの曲の再生を拒否しました。しばらくしてからもう一度お試しください。</string>
+    <string name="not_changed">YouTube Music で変更が反映されませんでした。もう一度お試しください。</string>
+    <string name="went_wrong">問題が発生しました。もう一度お試しください。</string>
 </resources>

@@ -89,4 +89,10 @@
     <string name="theme_original">Original öffnen</string>
     <string name="theme_update">Aktualisieren</string>
     <string name="themes_failed">Das Design konnte nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal.</string>
+    <string name="sign_in_to_play">Melde dich an, um diesen Song abzuspielen</string>
+    <string name="live_no_download">Livestreams können nicht heruntergeladen werden</string>
+    <string name="connection_checked">YouTube prüft diese Verbindung. Melde dich an oder versuche es in einem anderen Netzwerk.</string>
+    <string name="song_refused">YouTube hat diesen Song abgelehnt. Versuche es später noch einmal.</string>
+    <string name="not_changed">YouTube Music hat die Änderung nicht übernommen. Versuche es noch einmal.</string>
+    <string name="went_wrong">Etwas ist schiefgelaufen. Versuche es noch einmal.</string>
 </resources>

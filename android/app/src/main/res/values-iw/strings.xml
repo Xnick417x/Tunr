@@ -89,4 +89,10 @@
     <string name="theme_original">פתיחת המקור</string>
     <string name="theme_update">עדכון</string>
     <string name="themes_failed">לא ניתן היה לקבל את ערכת הנושא. יש לבדוק את החיבור ולנסות שוב.</string>
+    <string name="sign_in_to_play">צריך להיכנס לחשבון כדי להפעיל את השיר הזה</string>
+    <string name="live_no_download">אי אפשר להוריד שידורים חיים</string>
+    <string name="connection_checked">YouTube בודק את החיבור הזה. אפשר להיכנס לחשבון או לנסות רשת אחרת.</string>
+    <string name="song_refused">YouTube סירב להפעיל את השיר הזה. אפשר לנסות שוב מאוחר יותר.</string>
+    <string name="not_changed">YouTube Music לא קיבל את השינוי. אפשר לנסות שוב.</string>
+    <string name="went_wrong">משהו השתבש. אפשר לנסות שוב.</string>
 </resources>

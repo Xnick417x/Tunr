@@ -90,4 +90,10 @@
     <string name="theme_original">Open the original</string>
     <string name="theme_update">Update</string>
     <string name="themes_failed">Couldn\'t get the theme. Check your connection and try again.</string>
+    <string name="sign_in_to_play">Sign in to play this song</string>
+    <string name="live_no_download">Live streams can\'t be downloaded</string>
+    <string name="connection_checked">YouTube is checking this connection. Sign in, or try another network.</string>
+    <string name="song_refused">YouTube refused this song. Try again later.</string>
+    <string name="not_changed">YouTube Music didn\'t take the change. Try again.</string>
+    <string name="went_wrong">Something went wrong. Try again.</string>
 </resources>

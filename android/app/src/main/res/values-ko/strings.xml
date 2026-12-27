@@ -89,4 +89,10 @@
     <string name="theme_original">원본 열기</string>
     <string name="theme_update">업데이트</string>
     <string name="themes_failed">테마를 가져오지 못했습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="sign_in_to_play">이 노래를 재생하려면 로그인하세요</string>
+    <string name="live_no_download">라이브 스트림은 다운로드할 수 없습니다</string>
+    <string name="connection_checked">YouTube에서 이 연결을 확인하고 있습니다. 로그인하거나 다른 네트워크를 사용해 보세요.</string>
+    <string name="song_refused">YouTube에서 이 노래를 거부했습니다. 나중에 다시 시도하세요.</string>
+    <string name="not_changed">YouTube Music에서 변경사항을 적용하지 않았습니다. 다시 시도하세요.</string>
+    <string name="went_wrong">문제가 발생했습니다. 다시 시도하세요.</string>
 </resources>

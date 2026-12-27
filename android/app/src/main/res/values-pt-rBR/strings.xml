@@ -89,4 +89,10 @@
     <string name="theme_original">Abrir o original</string>
     <string name="theme_update">Atualizar</string>
     <string name="themes_failed">Não foi possível baixar o tema. Verifique sua conexão e tente de novo.</string>
+    <string name="sign_in_to_play">Faça login para tocar esta música</string>
+    <string name="live_no_download">Não é possível baixar transmissões ao vivo</string>
+    <string name="connection_checked">O YouTube está verificando esta conexão. Faça login ou tente outra rede.</string>
+    <string name="song_refused">O YouTube recusou esta música. Tente de novo mais tarde.</string>
+    <string name="not_changed">O YouTube Music não aceitou a alteração. Tente de novo.</string>
+    <string name="went_wrong">Algo deu errado. Tente de novo.</string>
 </resources>

@@ -89,4 +89,10 @@
     <string name="theme_original">Orijinali aç</string>
     <string name="theme_update">Güncelle</string>
     <string name="themes_failed">Tema alınamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="sign_in_to_play">Bu şarkıyı çalmak için oturum açın</string>
+    <string name="live_no_download">Canlı yayınlar indirilemez</string>
+    <string name="connection_checked">YouTube bu bağlantıyı kontrol ediyor. Oturum açın veya başka bir ağ deneyin.</string>
+    <string name="song_refused">YouTube bu şarkıyı reddetti. Daha sonra tekrar deneyin.</string>
+    <string name="not_changed">YouTube Music değişikliği kabul etmedi. Tekrar deneyin.</string>
+    <string name="went_wrong">Bir şeyler ters gitti. Tekrar deneyin.</string>
 </resources>

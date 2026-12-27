@@ -89,4 +89,10 @@
     <string name="theme_original">Открыть оригинал</string>
     <string name="theme_update">Обновить</string>
     <string name="themes_failed">Не удалось получить тему. Проверьте подключение и попробуйте ещё раз.</string>
+    <string name="sign_in_to_play">Войдите, чтобы включить этот трек</string>
+    <string name="live_no_download">Прямые трансляции нельзя скачать</string>
+    <string name="connection_checked">YouTube проверяет это подключение. Войдите в аккаунт или попробуйте другую сеть.</string>
+    <string name="song_refused">YouTube отклонил этот трек. Повторите попытку позже.</string>
+    <string name="not_changed">YouTube Music не принял изменение. Повторите попытку.</string>
+    <string name="went_wrong">Что-то пошло не так. Повторите попытку.</string>
 </resources>

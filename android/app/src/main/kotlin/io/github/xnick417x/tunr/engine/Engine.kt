@@ -1,6 +1,9 @@
 package io.github.xnick417x.tunr.engine
 
 import android.content.Context
+import android.util.Log
+import io.github.xnick417x.tunr.App
+import io.github.xnick417x.tunr.R
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -48,9 +51,25 @@ object Engine {
         json.decodeFromJsonElement(kotlinx.serialization.serializer<T>(), call(method, *args))
 
     private fun read(answer: String?): JsonElement {
-        val o = json.parseToJsonElement(answer ?: throw EngineError("other", "No answer")).jsonObject
-        o["error"]?.let { throw EngineError(o["kind"]?.jsonPrimitive?.contentOrNull ?: "other", it.jsonPrimitive.content) }
+        val o = json.parseToJsonElement(answer ?: throw told(EngineError("other", "No answer"))).jsonObject
+        o["error"]?.let { throw EngineError(o["kind"]?.jsonPrimitive?.contentOrNull ?: "other", it.jsonPrimitive.content).let(::told) }
         return o["ok"] ?: JsonNull
+    }
+
+    // The engine's own words are English. Only a reason YouTube gives is shown as it came.
+    private fun told(e: EngineError): EngineError {
+        val said = e.message.orEmpty()
+        if (e.kind == "said" && said.isNotEmpty()) return e
+        Log.w("Tunr", "the engine said ${e.kind}: $said")
+        return EngineError(e.kind, App.text(when (e.kind) {
+            "offline" -> R.string.nav_offline
+            "sign_in" -> if ("to play" in said) R.string.sign_in_to_play else R.string.login_youtube
+            "live" -> R.string.live_no_download
+            "checking" -> R.string.connection_checked
+            "refused" -> R.string.song_refused
+            "unchanged" -> R.string.not_changed
+            else -> R.string.went_wrong
+        }))
     }
 
     private fun obj(vararg args: Pair<String, Any?>) = JsonObject(args.filter { it.second != null }.associate { (k, v) -> k to element(v) })

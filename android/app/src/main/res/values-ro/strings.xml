@@ -89,4 +89,10 @@
     <string name="theme_original">Deschide originalul</string>
     <string name="theme_update">Actualizează</string>
     <string name="themes_failed">Tema nu a putut fi obținută. Verifică conexiunea și încearcă din nou.</string>
+    <string name="sign_in_to_play">Conectează-te pentru a reda această melodie</string>
+    <string name="live_no_download">Transmisiunile live nu pot fi descărcate</string>
+    <string name="connection_checked">YouTube verifică această conexiune. Conectează-te sau încearcă altă rețea.</string>
+    <string name="song_refused">YouTube a refuzat această melodie. Încearcă din nou mai târziu.</string>
+    <string name="not_changed">YouTube Music nu a acceptat modificarea. Încearcă din nou.</string>
+    <string name="went_wrong">Ceva nu a mers bine. Încearcă din nou.</string>
 </resources>

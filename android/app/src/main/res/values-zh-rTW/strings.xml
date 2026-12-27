@@ -89,4 +89,10 @@
     <string name="theme_original">開啟原作</string>
     <string name="theme_update">更新</string>
     <string name="themes_failed">無法取得主題。請檢查網路連線後再試一次。</string>
+    <string name="sign_in_to_play">登入後才能播放這首歌曲</string>
+    <string name="live_no_download">無法下載直播</string>
+    <string name="connection_checked">YouTube 正在檢查這個網路連線。請登入，或改用其他網路。</string>
+    <string name="song_refused">YouTube 拒絕播放這首歌曲。請稍後再試。</string>
+    <string name="not_changed">YouTube Music 未接受這項變更。請再試一次。</string>
+    <string name="went_wrong">發生錯誤。請再試一次。</string>
 </resources>

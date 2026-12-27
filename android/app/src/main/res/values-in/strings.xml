@@ -89,4 +89,10 @@
     <string name="theme_original">Buka yang asli</string>
     <string name="theme_update">Perbarui</string>
     <string name="themes_failed">Tidak dapat mengambil tema. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="sign_in_to_play">Login untuk memutar lagu ini</string>
+    <string name="live_no_download">Siaran langsung tidak dapat didownload</string>
+    <string name="connection_checked">YouTube sedang memeriksa koneksi ini. Login atau coba jaringan lain.</string>
+    <string name="song_refused">YouTube menolak lagu ini. Coba lagi nanti.</string>
+    <string name="not_changed">YouTube Music tidak menerima perubahan ini. Coba lagi.</string>
+    <string name="went_wrong">Terjadi masalah. Coba lagi.</string>
 </resources>

@@ -89,4 +89,10 @@
     <string name="theme_original">Origineel openen</string>
     <string name="theme_update">Bijwerken</string>
     <string name="themes_failed">Kan het thema niet ophalen. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="sign_in_to_play">Log in om dit nummer af te spelen</string>
+    <string name="live_no_download">Livestreams kunnen niet worden gedownload</string>
+    <string name="connection_checked">YouTube controleert deze verbinding. Log in of probeer een ander netwerk.</string>
+    <string name="song_refused">YouTube heeft dit nummer geweigerd. Probeer het later opnieuw.</string>
+    <string name="not_changed">YouTube Music heeft de wijziging niet overgenomen. Probeer het opnieuw.</string>
+    <string name="went_wrong">Er is iets misgegaan. Probeer het opnieuw.</string>
 </resources>

@@ -57,6 +57,14 @@ pub fn kind(e: &anyhow::Error) -> &'static str {
         "sign_in"
     } else if msg.contains("Live streams can't be downloaded") {
         "live"
+    } else if msg.contains("is checking this connection") {
+        "checking"
+    } else if msg.contains("refused this song's stream") {
+        "refused"
+    } else if ["didn't take", "rejected the change", "didn't confirm", "did not confirm", "didn't remove"].iter().any(|s| msg.contains(s)) {
+        "unchanged"
+    } else if e.downcast_ref::<crate::innertube::Refused>().is_some() {
+        "said"
     } else if e.chain().any(|c| c.downcast_ref::<reqwest::Error>().is_some_and(|r| r.is_connect() || r.is_timeout())) {
         "offline"
     } else {
@@ -490,6 +498,22 @@ mod tests {
             println!("lyrics of {song}: {}", kinds.join(", "));
         }
         assert!(found > 0);
+    }
+
+    #[test]
+    fn errors_come_with_a_kind_the_app_has_words_for() {
+        for (said, wanted) in [
+            ("sign in first", "sign_in"),
+            ("Sign in to play this song", "sign_in"),
+            ("Live streams can't be downloaded", "live"),
+            ("YouTube is checking this connection. Sign in, or try another network.", "checking"),
+            ("YouTube refused this song's stream. Try again later.", "refused"),
+            ("YouTube Music didn't take the change", "unchanged"),
+            ("YouTube Music did not confirm playlist deletion", "unchanged"),
+            ("missing id", "other"),
+        ] {
+            assert_eq!(kind(&anyhow::anyhow!(said)), wanted, "{said}");
+        }
     }
 
     #[test]
