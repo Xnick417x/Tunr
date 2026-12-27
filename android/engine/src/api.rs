@@ -230,6 +230,8 @@ impl Engine {
                 json!({ "top": l.top, "spelling": kind, "words": words, "artists": l.artists, "albums": l.albums, "playlists": l.playlists })
             }
             "search_tracks" => {
+                // One the listener didn't ask for stays out of their search history.
+                let auth = auth && !on(a, "quiet");
                 let p = match opt(a, "continuation") {
                     Some(token) => ytm::search_more(api, token, auth).await?,
                     None if on(a, "videos") => ytm::search_videos_page(api, need(a, "query")?, auth).await?,
