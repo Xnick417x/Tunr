@@ -22,6 +22,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -114,10 +116,10 @@ fun T(
 )
 
 @Composable
-fun Icon(glyph: String, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = Ink.text) = Box(modifier.size(size), contentAlignment = Alignment.Center) {
+fun Icon(glyph: String, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = Ink.text, shadow: Shadow? = null) = Box(modifier.size(size), contentAlignment = Alignment.Center) {
     // Icons keep their size whatever the phone's font size is.
     val px = with(LocalDensity.current) { size.toSp() }
-    BasicText(glyph, Modifier.clearAndSetSemantics {}, TextStyle(color = color, fontSize = px, fontFamily = Fonts.icons, lineHeight = px))
+    BasicText(glyph, Modifier.clearAndSetSemantics {}, TextStyle(color = color, fontSize = px, fontFamily = Fonts.icons, lineHeight = px, shadow = shadow))
 }
 
 // A pressed control lights up a little.
@@ -169,14 +171,17 @@ fun Modifier.tap(label: String? = null, enabled: Boolean = true, role: Role? = R
 }
 
 @Composable
-fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 21.dp, color: Color = Ink.text, enabled: Boolean = true, onTap: () -> Unit) {
+fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 21.dp, color: Color = Ink.text, enabled: Boolean = true, shadow: Shadow? = null, onTap: () -> Unit) {
     val touch = rememberTouch()
     val ink by animateColorAsState(if (enabled) color else color.copy(alpha = 0.35f), label = "ink")
     // Pops when it comes to mean something else, such as shuffle being on.
     Box(modifier.squeeze(touch, 0.78f, label).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(enabled = enabled, touch = touch, onTap = onTap), Alignment.Center) {
-        Icon(glyph, size = icon, color = ink)
+        Icon(glyph, size = icon, color = ink, shadow = shadow)
     }
 }
+
+// Keeps a white button readable on any picture.
+val OnPicture = Shadow(Color.Black.copy(alpha = 0.6f), Offset.Zero, 14f)
 
 // Skipping throws its arrow the way the songs go.
 @Composable

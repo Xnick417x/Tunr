@@ -707,9 +707,7 @@ private fun BigPicture(t: Track, modifier: Modifier, onLyrics: () -> Unit) {
 }
 
 @Composable
-private fun FullButton(label: String, modifier: Modifier = Modifier) = Box(modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))) {
-    IconButton(Glyph.Expand, label, size = 38.dp, icon = 17.dp, color = Color.White) { Picture.full = true }
-}
+private fun FullButton(label: String, modifier: Modifier = Modifier) = IconButton(Glyph.Expand, label, modifier, icon = 19.dp, color = Color.White, shadow = OnPicture) { Picture.full = true }
 
 // One turn every so many seconds, on from where it stopped.
 @Composable

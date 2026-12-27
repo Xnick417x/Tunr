@@ -112,9 +112,9 @@ fun CollectionScreen(id: String, album: Boolean) {
     }
 }
 
-// A button that lies on a cover, so it's white in every theme.
+// A button that lies on a wide cover is white in every theme.
 @Composable
-private fun OnCover(glyph: String, label: String, onTap: () -> Unit) = Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.5f))) { IconButton(glyph, label, color = Color.White, onTap = onTap) }
+private fun OnCover(glyph: String, label: String, onTap: () -> Unit) = wideCovers().let { wide -> IconButton(glyph, label, color = if (wide) Color.White else Ink.text, shadow = OnPicture.takeIf { wide }, onTap = onTap) }
 
 // How wide a cover on a page is for its height.
 private const val TALL = 0.86f
