@@ -331,40 +331,44 @@ private val PRESETS = listOf(
 )
 
 @Composable
-fun EqualizerScreen() {
+fun EqualizerScreen() = LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
+    item { TopLine(stringResource(R.string.settings_equalizer)) }
+    item {
+        Column(Modifier.padding(horizontal = 12.dp).clip(PanelShape).background(Ink.fill)) { EqualizerSwitch(stringResource(R.string.settings_equalizer_desc)) }
+    }
+    item { Column(Modifier.padding(top = 14.dp)) { Bands() } }
+}
+
+// The same over the player, so the song stays in view.
+@Composable
+fun EqualizerSheet() = Sheet {
+    EqualizerSwitch(null)
+    Bands()
+}
+
+@Composable
+private fun EqualizerSwitch(about: String?) = Toggle(stringResource(R.string.settings_equalizer), about, Prefs.eqOn) {
+    Prefs.eqOn = it
+    Playback.applySound()
+}
+
+@Composable
+private fun Bands() {
     fun set(gains: String) {
+        Prefs.eqOn = true
         Prefs.eq = gains
         Playback.applySound()
     }
     val gains = Prefs.gains
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
-        item { TopLine(stringResource(R.string.settings_equalizer)) }
-        item {
-            Column(Modifier.padding(horizontal = 12.dp).clip(PanelShape).background(Ink.fill)) {
-                Toggle(stringResource(R.string.settings_equalizer), stringResource(R.string.settings_equalizer_desc), Prefs.eqOn) {
-                    Prefs.eqOn = it
-                    Playback.applySound()
-                }
-            }
-        }
-        item {
-            val same = { p: String -> p.split(',').map { it.toFloat() } == gains.toList() }
-            Chips(PRESETS.map { (n, p) -> stringResource(n) to same(p) }, Modifier.padding(top = 14.dp, bottom = 6.dp)) {
-                Prefs.eqOn = true
-                set(PRESETS[it].second)
-            }
-        }
-        item { Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-        items(10) { i ->
-            val name = if (BANDS[i] >= 1000) "${(BANDS[i] / 1000).toInt()} kHz" else "${BANDS[i].toInt()} Hz"
-            Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                T(name, Modifier.size(56.dp, 18.dp), size = 13.sp, color = Ink.dim)
-                Slider(gains[i], -12f..12f, name, Modifier.weight(1f), step = 0.5f, color = LocalAccent.current) { v ->
-                    Prefs.eqOn = true
-                    set(gains.copyOf().also { it[i] = v }.joinToString(","))
-                }
-                T("%+.1f".format(gains[i]), Modifier.size(40.dp, 18.dp), size = 13.sp)
-            }
+    val same = { p: String -> p.split(',').map { it.toFloat() } == gains.toList() }
+    Chips(PRESETS.map { (n, p) -> stringResource(n) to same(p) }, Modifier.padding(bottom = 6.dp)) { set(PRESETS[it].second) }
+    Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    repeat(10) { i ->
+        val name = if (BANDS[i] >= 1000) "${(BANDS[i] / 1000).toInt()} kHz" else "${BANDS[i].toInt()} Hz"
+        Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            T(name, Modifier.size(56.dp, 18.dp), size = 13.sp, color = Ink.dim)
+            Slider(gains[i], -12f..12f, name, Modifier.weight(1f), step = 0.5f, color = LocalAccent.current) { v -> set(gains.copyOf().also { it[i] = v }.joinToString(",")) }
+            T("%+.1f".format(gains[i]), Modifier.size(40.dp, 18.dp), size = 13.sp)
         }
     }
 }

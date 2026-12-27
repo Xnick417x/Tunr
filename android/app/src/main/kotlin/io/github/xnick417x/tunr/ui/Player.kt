@@ -396,7 +396,7 @@ private fun Tools(d: Drawer, now: Panel?, modifier: Modifier, onPick: (Panel) ->
     val scope = rememberCoroutineScope()
     val label = stringResource(R.string.player_tools)
     // Colored while one of the tools it hides is on.
-    val on = Prefs.speed != 1f || Prefs.pitch != 0f || Playback.sleepAt > 0 || Playback.sleepAtEnd
+    val on = Prefs.speed != 1f || Prefs.pitch != 0f || Prefs.eqOn || Playback.sleepAt > 0 || Playback.sleepAtEnd
     val accent = LocalAccent.current
     LaunchedEffect(d.open, d.touched, Sheets.now == null) {
         if (!d.open || Sheets.now != null) return@LaunchedEffect
@@ -944,12 +944,15 @@ private fun Seek() {
 @Composable
 private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     val accent = LocalAccent.current
-    Panel.entries.forEach { p -> IconButton(p.glyph, stringResource(p.label), size = 48.dp, color = if (now == p) accent else Ink.dim) { onPick(p) } }
+    // The lyrics have one more, which needs the room.
+    val wide = if (now == Panel.Lyrics) 44.dp else 48.dp
+    Panel.entries.forEach { p -> IconButton(p.glyph, stringResource(p.label), size = wide, color = if (now == p) accent else Ink.dim) { onPick(p) } }
     val changed = Prefs.speed != 1f || Prefs.pitch != 0f
-    IconButton(Glyph.Gauge, stringResource(R.string.settings_speed), size = 48.dp, color = if (changed) accent else Ink.dim) { Sheets.show { SpeedSheet() } }
+    IconButton(Glyph.Gauge, stringResource(R.string.settings_speed), size = wide, color = if (changed) accent else Ink.dim) { Sheets.show { SpeedSheet() } }
+    IconButton(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), size = wide, color = if (Prefs.eqOn) accent else Ink.dim) { Sheets.show { EqualizerSheet() } }
     val asleep = Playback.sleepAt > 0 || Playback.sleepAtEnd
-    IconButton(Glyph.Timer, stringResource(R.string.player_sleep_timer), size = 48.dp, color = if (asleep) accent else Ink.dim) { Sheets.show { SleepSheet() } }
-    if (now == Panel.Lyrics) IconButton(Glyph.EllipsisVertical, stringResource(R.string.player_lyrics_source), size = 48.dp, color = Ink.dim, enabled = Lyric.sources.isNotEmpty()) { Sheets.show { LyricsMenu() } }
+    IconButton(Glyph.Timer, stringResource(R.string.player_sleep_timer), size = wide, color = if (asleep) accent else Ink.dim) { Sheets.show { SleepSheet() } }
+    if (now == Panel.Lyrics) IconButton(Glyph.EllipsisVertical, stringResource(R.string.player_lyrics_source), size = wide, color = Ink.dim, enabled = Lyric.sources.isNotEmpty()) { Sheets.show { LyricsMenu() } }
 }
 
 @Composable
