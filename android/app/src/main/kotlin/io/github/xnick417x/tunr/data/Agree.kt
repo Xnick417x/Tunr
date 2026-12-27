@@ -34,11 +34,15 @@ private fun same(a: Heard, b: Heard): Boolean? {
     return if (part >= 0.6f) true else if (part <= 0.35f) false else null
 }
 
-// How much later the lines of one start than the same lines of the other, in milliseconds.
+// How much later the lines of one start than the same lines of the other, in milliseconds, where they're furthest apart.
 private fun later(a: Heard, b: Heard): Int? {
-    val off = a.starts.mapNotNull { (k, at) -> b.starts[k]?.let { at - it } }.sorted()
-    return if (off.size < 4) null else off[off.size / 2]
+    val off = a.starts.entries.sortedBy { it.value }.mapNotNull { (k, at) -> b.starts[k]?.let { at - it } }
+    fun mid(l: List<Int>) = l.sorted()[l.size / 2]
+    // By halves, as another version can start the same and drift off later.
+    return if (off.size < 4) null else listOf(off.take(off.size / 2), off.drop(off.size / 2)).map(::mid).maxByOrNull(::abs)
 }
+
+fun Lyrics.behind(other: Lyrics) = later(Heard(this), Heard(other))
 
 // Those the other sources don't speak against: with other words, or with the same ones at another time.
 fun List<Lyrics>.trusted(songMs: Long = 0): List<Int> {
@@ -53,8 +57,8 @@ fun List<Lyrics>.trusted(songMs: Long = 0): List<Int> {
         if (!this[i].synced) return@filter true
         if (songMs > 0 && me.last > songMs + 1_500) return@filter false
         val off = others.values.mapNotNull { l -> l.filter { this[it].synced && same(me, heard[it]) == true }.mapNotNull { later(me, heard[it]) }.minByOrNull(::abs) }
-        val far = off.filter { abs(it) > 1_500 }.sorted()
-        !(far.size >= 2 && far.size > off.size - far.size && far.last() - far.first() <= 1_000)
+        val far = off.filter { abs(it) > 800 }.sorted()
+        !(far.size >= 2 && far.size > off.size - far.size && far.last() - far.first() <= 700)
     }
 }
 

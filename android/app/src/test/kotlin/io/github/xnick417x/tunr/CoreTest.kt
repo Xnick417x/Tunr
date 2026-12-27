@@ -183,6 +183,9 @@ class CoreTest {
         // The same words, but timed for a version with a longer opening.
         assertEquals(1, listOf(of("A", song, 9_000, "Word"), of("B", song), of("C", song, 300)).best())
         assertEquals(0, listOf(of("A", song, 400, "Word"), of("B", song), of("C", song)).best())
+        // Right at first, and later by the end.
+        val drifts = of("A", song, sync = "Word").let { l -> l.copy(lines = l.lines.mapIndexed { i, x -> x.copy(start = x.start + if (i > 2) 2_000 else 0) }) }
+        assertEquals(1, listOf(drifts, of("B", song), of("C", song)).best())
         // One that goes on after the song has ended.
         assertEquals(1, listOf(of("A", song, 60_000, "Word"), of("B", song)).best(40_000))
         // Russian has few letters, so unrelated songs share most pairs of them.

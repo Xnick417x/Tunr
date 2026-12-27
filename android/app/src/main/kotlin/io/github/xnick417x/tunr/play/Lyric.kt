@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.behind
 import io.github.xnick417x.tunr.data.best
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
@@ -70,7 +71,7 @@ object Lyric {
             }
             if (sources.isEmpty()) problem = failed
             val good = sources.trusted(ms)
-            Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" })
+            Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" })
             loading = false
         }
     }
