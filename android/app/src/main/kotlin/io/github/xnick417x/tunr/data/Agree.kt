@@ -1,16 +1,25 @@
 package io.github.xnick417x.tunr.data
 
+import java.lang.Character.UnicodeScript
 import kotlin.math.abs
+
+private val unspaced = setOf(UnicodeScript.HAN, UnicodeScript.THAI, UnicodeScript.LAO, UnicodeScript.KHMER, UnicodeScript.MYANMAR)
+private val alphabets = setOf(UnicodeScript.LATIN, UnicodeScript.CYRILLIC, UnicodeScript.GREEK)
+
+// Japanese mixes three, which count as one.
+private fun scriptOf(c: Char) = UnicodeScript.of(c.code).let { if (it == UnicodeScript.HIRAGANA || it == UnicodeScript.KATAKANA) UnicodeScript.HAN else it }
 
 // Most sources find lyrics by a song's names, so one can have another song's or another version's.
 private class Heard(l: Lyrics) {
     private val sung = l.lines.filter { !it.instrumental && it.text.isNotBlank() }
-    val foreign = sung.sumOf { it.text.count { c -> c.isLetter() && c.code > 0x24F } } * 3 > sung.sumOf { it.text.count(Char::isLetter) }
+    val script = sung.flatMap { l -> l.text.filter(Char::isLetter).map(::scriptOf) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
 
     // Short words are in every song, and some scripts don't put spaces between theirs.
+    private val joined = script in unspaced
+    private val least = if (script in alphabets) 4 else 2
     val words = sung.flatMap { line ->
-        plain(line.text).split(' ').flatMap { w -> if (foreign && w.length > 2) w.windowed(2) else listOf(w) }
-    }.filterTo(HashSet()) { it.length >= if (foreign) 2 else 4 }
+        plain(line.text).split(' ').flatMap { w -> if (joined && w.length > 2) w.windowed(2) else listOf(w) }
+    }.filterTo(HashSet()) { it.length >= least }
     val starts = sung.groupBy { plain(it.text) }.filterValues { it.size == 1 }.mapValues { it.value[0].start }
     val last = sung.maxOfOrNull { it.start } ?: 0
 
@@ -20,7 +29,7 @@ private class Heard(l: Lyrics) {
 // Whether both have the same song's words. Null: it can't be told.
 private fun same(a: Heard, b: Heard): Boolean? {
     val few = minOf(a.words.size, b.words.size)
-    if (few < 8 || a.foreign != b.foreign) return null
+    if (few < 8 || a.script != b.script) return null
     val part = a.words.count { it in b.words }.toFloat() / few
     return if (part >= 0.6f) true else if (part <= 0.35f) false else null
 }

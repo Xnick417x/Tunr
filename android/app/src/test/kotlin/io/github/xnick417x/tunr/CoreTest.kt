@@ -198,6 +198,10 @@ class CoreTest {
         assertEquals(0, listOf(of("A", song, 400, "Word"), of("B", song), of("C", song)).best())
         // One that goes on after the song has ended.
         assertEquals(1, listOf(of("A", song, 60_000, "Word"), of("B", song)).best(40_000))
+        // Russian has few letters, so unrelated songs share most pairs of them.
+        val russian = listOf("Холодный ветер стучится ночами", "Дорога уходит далеко на север", "Никто не вспомнит прошедшее лето", "Останется только старая песня", "Рассвет поднимется над рекою")
+        val another = listOf("Танцуем вместе под громкую музыку", "Сердце сгорает быстрее бензина", "Вечером город включает неоны", "Девочка смотрит красивые фильмы", "Забери меня отсюда скорее")
+        assertEquals(1, listOf(of("A", another, sync = "Word"), of("B", russian), of("C", russian)).best())
         // Another script says nothing about the words.
         assertEquals(0, listOf(of("A", listOf("君が好きだと叫びたい", "明日を変えてみよう", "凍りついてく時間を"), sync = "Word"), of("YouTube Music", song)).best())
     }
