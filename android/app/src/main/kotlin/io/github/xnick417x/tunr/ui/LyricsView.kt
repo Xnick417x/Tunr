@@ -1,5 +1,7 @@
 package io.github.xnick417x.tunr.ui
 
+import io.github.xnick417x.tunr.data.Clock
+import android.util.Log
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -93,16 +95,12 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     // Words light up as they're sung: measured, they're a touch late without this. A line alone comes a bit earlier.
     val lead = if (l.lines.any { it.parts.isNotEmpty() }) 120 else 115
     LaunchedEffect(l) {
-        // The player's own clock moves in small jumps, so this one runs by the screen and follows it gently.
-        var at = Playback.exo.currentPosition.toDouble()
-        var last = 0L
-        if (l.synced) while (true) withFrameNanos { now ->
-            val exo = Playback.exo
-            val real = exo.currentPosition
-            if (exo.isPlaying && last > 0) at += (now - last) / 1e6 * exo.playbackParameters.speed
-            at = if (!exo.isPlaying || abs(real - at) > 120) real.toDouble() else at + (real - at) * 0.08
-            last = now
-            time = at.toLong() + lead - Lyric.shift
+        if (!l.synced) return@LaunchedEffect
+        val clock = Clock()
+        try {
+            while (true) withFrameNanos { time = clock.at(it, Playback.exo.currentPosition, Playback.exo.isPlaying, Playback.exo.playbackParameters.speed) + lead - Lyric.shift }
+        } finally {
+            if (clock.frames > 300) Log.i("Tunr", "lyrics moved for ${clock.frames} frames; the player's clock went back ${clock.backward} times and was off by up to ${clock.worst.toInt()} ms")
         }
     }
     val active by remember(l) { derivedStateOf { if (l.synced) l.lines.indexOfLast { it.start <= time } else -1 } }

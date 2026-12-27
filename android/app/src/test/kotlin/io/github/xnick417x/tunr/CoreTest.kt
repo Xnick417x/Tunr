@@ -524,4 +524,28 @@ class CoreTest {
         assertNull(words.sung(FloatArray(0)))
         assertNull(words.copy(lines = lines.take(5)).sung(starts))
     }
+
+    @Test fun `the light runs evenly by a clock that jumps`() {
+        val random = java.util.Random(3)
+        val clock = io.github.xnick417x.tunr.data.Clock()
+        var before = -1L
+        fun real(ms: Int) = 10_000L + ms + (if (ms / 250 % 2 == 0) 0 else 180) + random.nextInt(60)
+        for (n in 0 until 2_400) {
+            val ms = (n * 8.333).toInt()
+            val at = clock.at(1_000_000_000L + (n * 8_333_333L), real(ms), true, 1f)
+            assertTrue("$at after $before", at >= before)
+            if (n > 1) assertTrue("${at - before}", at - before <= 13)
+            if (n > 300) assertTrue("$ms: $at", at - 10_000 - ms in -40..260)
+            before = at
+        }
+        assertTrue(clock.backward > 10)
+        // A jump to another place is followed, also a short one, and a pause holds still.
+        var t = 1_000_000_000L + 2_400 * 8_333_333L
+        val to = List(20) { t += 8_333_333L; clock.at(t, 90_000L + it * 8, true, 1f) }.last()
+        assertTrue("$to", to in 90_100..90_250)
+        val near = List(20) { t += 8_333_333L; clock.at(t, 89_000L + it * 8, true, 1f) }.last()
+        assertTrue("$near", near in 89_100..89_250)
+        val held = List(20) { t += 8_333_333L; clock.at(t, 89_160L + random.nextInt(50), false, 1f) }
+        assertEquals(1, held.distinct().size)
+    }
 }
