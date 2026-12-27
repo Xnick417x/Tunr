@@ -491,7 +491,8 @@ impl Engine {
                 break;
             }
         }
-        if answered {
+        // Without a length nobody is asked, so that says nothing about the song.
+        if answered && q.duration.is_some_and(|d| d > 0) {
             self.backup.lock().unwrap().insert(q.video_id.to_owned(), had.clone());
         }
         had
