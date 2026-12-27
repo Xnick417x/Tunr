@@ -1474,7 +1474,7 @@ fn attach_extras(lines: &mut [Line], extras: &[Line], roman: bool) {
 /// plain text when its `lrc` has no times. Its translation (`tlyric`, into Chinese) and
 /// romanization (`romalrc`) are LRC tracks of their own, stamped like `lrc`'s lines;
 /// `ytlrc` and `yromalrc` are the same, stamped like `yrc`'s.
-fn netease_lyrics(value: &Value, song_ms: i32) -> Vec<Lyrics> {
+pub fn netease_lyrics(value: &Value, song_ms: i32) -> Vec<Lyrics> {
     let text = |k: &str| value[k]["lyric"].as_str().unwrap_or_default();
     // The credit lines are JSON; the rest is LRC.
     let lrc_only = |t: &str| t.lines().filter(|l| !l.trim_start().starts_with('{')).collect::<Vec<_>>().join("\n");

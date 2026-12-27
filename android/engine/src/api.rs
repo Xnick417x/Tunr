@@ -11,15 +11,15 @@ use crate::model::Track;
 use crate::streams::Streams;
 use crate::ytm::{self, Duplicates, Filter, Scope, SongRating, Watchtime};
 use crate::ytmapi::Api;
-use crate::{lyrics, proxy, sponsorblock};
+use crate::{lyrics, proxy, sponsorblock, words};
 
 struct Engine {
     rt: tokio::runtime::Runtime,
     api: Api,
     streams: Streams,
     lyrics: lyrics::Client,
-    // What the backup had, by song.
-    backup: Mutex<HashMap<String, Vec<lyrics::Lyrics>>>,
+    // What the backup had, by song, and whether only its word times are of use.
+    backup: Mutex<HashMap<String, Vec<(lyrics::Lyrics, bool)>>>,
     dir: PathBuf,
     // The play being reported, by song.
     watch: Mutex<Option<(String, std::sync::Arc<Watchtime>)>>,
@@ -458,21 +458,21 @@ impl Engine {
         let sources = if a["backup"] == true {
             self.backup(&q).await
         } else {
-            self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?.sources
+            self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?.sources.into_iter().map(|l| (l, false)).collect()
         };
-        Ok(json!(sources.iter().filter(|l| lyrics::usable(l)).map(|l| json!({
-            "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
+        Ok(json!(sources.iter().filter(|(l, _)| lyrics::usable(l)).map(|(l, rhythm)| json!({
+            "rhythm": rhythm, "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
             "credit": l.unison.as_ref().map(|u| u.song_url()),
         })).collect::<Vec<_>>()))
     }
 
     // Asked only when no other source has a time for each word, also with the names of an "Artist - Song" title.
-    async fn backup(&self, q: &lyrics::Query<'_>) -> Vec<lyrics::Lyrics> {
+    async fn backup(&self, q: &lyrics::Query<'_>) -> Vec<(lyrics::Lyrics, bool)> {
         if let Some(had) = self.backup.lock().unwrap().get(q.video_id) {
             return had.clone();
         }
         let split = q.bare_song.split_once(" - ").map(|(artist, song)| (song.trim(), artist.trim()));
-        let mut had = Vec::new();
+        let mut had: Vec<(lyrics::Lyrics, bool)> = Vec::new();
         let mut answered = true;
         for (song, artist) in std::iter::once((q.bare_song, q.main_artist)).chain(split) {
             let named = lyrics::Query { bare_song: song, main_artist: artist, ..*q };
@@ -482,15 +482,27 @@ impl Engine {
             );
             for found in [lrclib, netease] {
                 match found {
-                    Ok(l) => had.extend(l),
+                    Ok(l) => had.extend(l.into_iter().map(|l| (l, false))),
                     Err(e) => {
                         answered = false;
                         log::info!("backup lyrics: {e:#}");
                     }
                 }
             }
-            if had.iter().any(|l: &lyrics::Lyrics| l.sync == lyrics::Sync::Word) {
+            if had.iter().any(|(l, _)| l.sync == lyrics::Sync::Word) {
                 break;
+            }
+            // Another release can have what this one lacks. One of another length only lends its times.
+            match words::find(&proxy::http(), song, artist, q.duration.unwrap_or(0)).await {
+                Ok(Some((l, off))) => {
+                    had.push((l, off > 1_500));
+                    break;
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    answered = false;
+                    log::info!("word times: {e:#}");
+                }
             }
         }
         // Without a length nobody is asked, so that says nothing about the song.
