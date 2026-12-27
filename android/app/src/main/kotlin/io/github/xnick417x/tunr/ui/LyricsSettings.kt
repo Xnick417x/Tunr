@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -187,8 +188,8 @@ private fun ThisSong() {
 private fun Times() {
     if (Lyric.now?.synced == true) Stepper(stringResource(R.string.ui_song), Lyric.shift, Playback.track?.title) { Lyric.nudge(it - Lyric.shift) }
     Stepper(stringResource(R.string.settings_timing_offset), Prefs.lyricShift, stringResource(R.string.settings_timing_offset_desc)) { Prefs.lyricShift = it.coerceIn(-3_000, 3_000) }
-    Stepper(stringResource(R.string.settings_word_synced_trim), Prefs.wordShift, stringResource(R.string.settings_word_synced_trim_desc)) { Prefs.wordShift = it.coerceIn(-3_000, 3_000) }
-    Stepper(stringResource(R.string.settings_line_synced_trim), Prefs.lineShift, stringResource(R.string.settings_line_synced_trim_desc)) { Prefs.lineShift = it.coerceIn(-3_000, 3_000) }
+    Stepper(stringResource(R.string.settings_word_synced_trim), Prefs.wordShift, stringResource(R.string.settings_word_synced_trim_desc), idle = Lyric.now?.sync == "Line") { Prefs.wordShift = it.coerceIn(-3_000, 3_000) }
+    Stepper(stringResource(R.string.settings_line_synced_trim), Prefs.lineShift, stringResource(R.string.settings_line_synced_trim_desc), idle = Lyric.now?.sync == "Word") { Prefs.lineShift = it.coerceIn(-3_000, 3_000) }
 }
 
 @Composable
@@ -266,7 +267,7 @@ private fun Preview() {
 
 // "ms" is how much later lyrics come. Sooner is on the right.
 @Composable
-private fun Stepper(title: String, ms: Int, about: String? = null, onChange: (Int) -> Unit) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Stepper(title: String, ms: Int, about: String? = null, idle: Boolean = false, onChange: (Int) -> Unit) = Row(Modifier.fillMaxWidth().alpha(if (idle) 0.45f else 1f).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f).padding(end = 10.dp)) {
         T(title, size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
         if (about != null) T(about, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 4, height = 16.5.sp)

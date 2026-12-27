@@ -35,6 +35,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -195,6 +200,8 @@ internal fun leaves(lines: List<LyricLine>, i: Int, move: String): Int {
     return maxOf(start - if (move == "fade") 200 else 150, before?.let { minOf(it.start + it.dur, start) } ?: 0)
 }
 
+private fun Modifier.aboveThePlayer() = graphicsLayer { translationY = -Hidden.below.toFloat() }
+
 @Composable
 private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxSize()) {
     val state = rememberLazyListState()
@@ -236,8 +243,12 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     val anchor = (height * 0.30f).toInt()
     var placed by remember { mutableStateOf(false) }
     val veil = remember { Animatable(1f) }
+    // Fading: a picture of the lines as they were goes first, then they come up at their new place.
+    val page = rememberGraphicsLayer()
+    var before by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(target, reading, height) {
         if (reading || !l.synced) {
+            before = null
             veil.animateTo(1f, tween(120))
             return@LaunchedEffect
         }
@@ -257,10 +268,12 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
                     "spring" -> state.scrollBy(seen.offset.toFloat()).let { if (abs(it) > 1f) springs.add(it, i, pace) }
                     "fade" -> {
                         if (seen.offset != 0) {
-                            veil.animateTo(0f, tween(listOf(170, 100, 60)[pace]))
+                            before = page.toImageBitmap()
+                            veil.snapTo(0f)
                             state.scrollToItem(i)
                         }
-                        veil.animateTo(1f, tween(listOf(380, 230, 130)[pace]))
+                        veil.animateTo(1f, tween(listOf(1_500, 1_000, 650)[pace], easing = LinearEasing))
+                        before = null
                     }
                     else -> state.animateScrollBy(seen.offset.toFloat(), tween(listOf(1100, 750, 420)[pace], easing = GLIDE))
                 }
@@ -296,9 +309,15 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     }
     val fade = Modifier.graphicsLayer {
         compositingStrategy = CompositingStrategy.Offscreen
-        alpha = veil.value
+        alpha = if (move == "fade") 1f else veil.value
     }.drawWithContent {
-        drawContent()
+        if (move == "fade") {
+            val part = veil.value
+            page.record { this@drawWithContent.drawContent() }
+            before?.let { drawImage(it, alpha = 1f - EaseInOut.transform((part / 0.5f).coerceAtMost(1f))) }
+            page.alpha = if (before == null) 1f else EaseInOut.transform(((part - 0.35f) / 0.65f).coerceAtLeast(0f))
+            drawLayer(page)
+        } else drawContent()
         drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black, 0.86f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
     }
     // The list's top edge is where the sung line rests; earlier lines stay in the padding.
@@ -322,8 +341,8 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
             }
         }
     }
-    if (Picking.on) PickBar(Modifier.align(Alignment.BottomCenter), Picking.lines.sorted().mapNotNull { l.lines.getOrNull(it)?.text?.trim() })
-    else if (reading && l.synced) Pill(stringResource(R.string.player_resume_autoscroll), Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), bright = true, small = true) { reading = false }
+    if (Picking.on) PickBar(Modifier.align(Alignment.BottomCenter).aboveThePlayer(), Picking.lines.sorted().mapNotNull { l.lines.getOrNull(it)?.text?.trim() })
+    else if (reading && l.synced) Pill(stringResource(R.string.player_resume_autoscroll), Modifier.align(Alignment.BottomCenter).aboveThePlayer().padding(bottom = 14.dp), bright = true, small = true) { reading = false }
 }
 
 @Composable

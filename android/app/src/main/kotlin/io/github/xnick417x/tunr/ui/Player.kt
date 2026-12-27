@@ -475,7 +475,7 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
                         (fadeIn(tween(260)) + slideInVertically(Motion.settle()) { if (comes && !goes) it / 3 else 0 }) togetherWith (fadeOut(tween(if (goes && !comes) 260 else 180)) + slideOutVertically(if (goes && !comes) Motion.back() else tween(240)) { if (goes && !comes) it / 3 else 0 })
                     }, label = "panel") { p ->
                         if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = if (fills || Picture.wanted(t)) 0.dp else 24.dp), Alignment.Center) { BigCover(t, deck = deck.takeIf { fills }, small = small) { panel = Panel.Lyrics } }
-                        else Column(Modifier.keepsHeight(tall) { drawer.at.value }.pullsAway(small, panel == p, rows = p != Panel.Lyrics) { panel = null }) {
+                        else Column(Modifier.keepsHeight(tall, { drawer.at.value }) { Hidden.below = it }.pullsAway(small, panel == p, rows = p != Panel.Lyrics) { panel = null }) {
                             // The title is gone before the cover gets to it.
                             Box(Modifier.graphicsLayer { if (flies) alpha = ((small.value - 0.8f) / 0.2f).coerceIn(0f, 1f) }) {
                                 SmallHead(t, { if (flies && (small.value < 1f || grown() < 1f)) 0f else 1f }) { panel = null }
@@ -504,14 +504,20 @@ fun KeepOn(on: Boolean) {
     }
 }
 
+// How much of the lyrics' lower end is under the player.
+object Hidden {
+    var below by mutableIntStateOf(0)
+}
+
 // The lyrics keep the most room they had. Laying them out again for every step of the title would stutter.
-private fun Modifier.keepsHeight(most: IntArray, tools: () -> Float) = layout { inner, room ->
+private fun Modifier.keepsHeight(most: IntArray, tools: () -> Float, onCut: (Int) -> Unit) = layout { inner, room ->
     if (!room.hasBoundedHeight) return@layout inner.measure(room).run { layout(width, height) { place(0, 0) } }
     val part = tools().coerceIn(0f, 1f)
     most[0] = maxOf(most[0], room.maxHeight + (TOOLS.toPx() * part).roundToInt())
     // Only once the tools are all the way up does it make room for them.
     val high = maxOf(room.maxHeight, most[0] - if (part >= 1f) TOOLS.roundToPx() else 0)
     val it = inner.measure(room.copy(minHeight = high, maxHeight = high))
+    onCut(high - room.maxHeight)
     layout(it.width, room.maxHeight) { it.place(0, 0) }
 }
 
