@@ -127,6 +127,27 @@ object Streams {
         return if (s.segments.isEmpty()) s.size > 0 && cache.isCached(key(id, s, "/"), 0, s.size) else s.segments.indices.all { kept(key(id, s, "/$it.aac")) }
     }
 
+    // The first part of the song's file, or null until that is on the phone.
+    fun opening(id: String, seconds: Int): ByteArray? {
+        val s = known[id]?.takeIf { it.segments.isEmpty() && !it.live } ?: return null
+        val file = Downloads.folder(id).resolve("audio").takeIf { s.source == "saved" }
+        val size = file?.length() ?: s.size
+        if (size <= 0 || s.durationMs <= 0) return null
+        // A little more, as a song isn't equally dense all through.
+        val part = minOf(size, size * seconds * 1_200L / s.durationMs)
+        if (file == null && !cache.isCached(key(id, s, "/"), 0, part)) return null
+        val from = source(id, s).createDataSource()
+        return try {
+            from.open(DataSpec(Uri.parse("tunr://$id/"), 0, part))
+            ByteArray(part.toInt()).also { b ->
+                var at = 0
+                while (at < b.size) at += from.read(b, at, b.size - at).also { if (it < 0) return null }
+            }
+        } finally {
+            from.close()
+        }
+    }
+
     private fun key(id: String, s: Stream, path: String) = "$id/${s.itag}$path"
 
     fun source(id: String, s: Stream): DataSource.Factory {

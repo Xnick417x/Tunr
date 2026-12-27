@@ -11,6 +11,7 @@ import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.behind
 import io.github.xnick417x.tunr.data.best
 import io.github.xnick417x.tunr.data.borrows
+import io.github.xnick417x.tunr.data.sung
 import io.github.xnick417x.tunr.data.withSingers
 import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.engine.Engine
@@ -41,6 +42,8 @@ object Lyric {
     var sources by mutableStateOf<List<Lyrics>>(emptyList())
         private set
     var picked by mutableIntStateOf(0)
+        private set
+    private var byHand = false
     var loading by mutableStateOf(false)
         private set
     var problem by mutableStateOf<EngineError?>(null)
@@ -51,12 +54,18 @@ object Lyric {
 
     val now get() = sources.getOrNull(picked)
 
+    fun pick(i: Int) {
+        picked = i
+        byHand = true
+    }
+
     fun load(asked: Track?, again: Boolean = false) {
         if (asked?.id == id && !again) return
         id = asked?.id
         job?.cancel()
         sources = emptyList()
         picked = 0
+        byHand = false
         shift = 0
         problem = null
         loading = asked != null && !asked.episode
@@ -72,14 +81,13 @@ object Lyric {
                 emptyList()
             }
             show(found, found.best(ms))
-            val auto = picked
             if (sources.isNotEmpty()) loading = false
             if (found.none { it.sync == "Word" }) {
                 found = found.and(backup(t))
                 // Without a connection, those saved with a download can be better than what was answered.
                 val saved = if (found.any { it.synced }) null else Downloads.lyrics(t.id)
                 if (saved != null && (found.isEmpty() || saved.any { it.synced })) found = saved
-                val mine = now?.takeIf { picked != auto }
+                val mine = now?.takeIf { byHand }
                 val shown = found.filter { !it.rhythm }
                 show(found, shown.indexOfFirst { it.provider == mine?.provider && it.sync == mine.sync }.takeIf { it >= 0 } ?: shown.best(ms))
             }
@@ -87,7 +95,7 @@ object Lyric {
             val made = found.madeForIt()
             val intro = if (made == null) 0 else intro(t)
             if (made != null && intro != 0) {
-                val hand = now?.takeIf { picked != auto && picked != sources.best(ms) }
+                val hand = now?.takeIf { byHand }
                 found = found.fitted(made, intro)
                 val shown = found.filter { !it.rhythm }
                 show(found, shown.indexOfFirst { it.provider == hand?.provider && it.sync == hand.sync }.takeIf { it >= 0 } ?: shown.best(ms))
@@ -98,7 +106,22 @@ object Lyric {
             val lent = (if (intro != 0) ", starts $intro ms later" else "") + (if (by != 0) ", moved by $by ms" else "") + now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty() + (if (now?.duet == true) ", singers" else "")
             Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" } + lent)
             loading = false
+            listen(t)
         }
+    }
+
+    // The singing itself says where the words belong, as the sources can be off by a little.
+    private suspend fun listen(t: Track) {
+        if (sources.none { l -> l.lines.any { it.parts.isNotEmpty() } }) return
+        val starts = Listen.starts(t.id) ?: return
+        val shown = sources
+        val later = withContext(Dispatchers.Default) { shown.map { it.sung(starts) } }
+        if (sources !== shown) return
+        val mine = later.getOrNull(picked)
+        val better = if (byHand || mine == null || now?.sync != "Word") null else shown.indices.filter { shown[it].sync == "Word" && later[it]?.beats(mine) == true }.maxByOrNull { later[it]!!.sure }
+        sources = shown.mapIndexed { i, l -> l.moved(later[i]?.later ?: 0) }
+        if (better != null) picked = better
+        Log.i("Tunr", "sung in ${t.id}: " + shown.indices.filter { later[it] != null }.joinToString { "${shown[it].provider} ${later[it]}" }.ifEmpty { "too few words" } + if (better != null) ", now ${shown[better].provider}" else "")
     }
 
     // Those timed by the line get the times of their words from the others.

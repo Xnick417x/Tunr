@@ -364,7 +364,7 @@ fun LyricsMenu() = Sheet(stringResource(R.string.settings_lyrics)) {
     val copied = stringResource(R.string.player_lyrics_copied)
     val sync = mapOf("Word" to R.string.player_sync_word, "Line" to R.string.player_sync_line, "None" to R.string.player_sync_none)
     Lyric.sources.forEachIndexed { i, l ->
-        MenuRow(if (i == Lyric.picked) Glyph.Check else null, l.provider, detail = stringResource(sync[l.sync] ?: R.string.player_sync_none)) { Lyric.picked = i }
+        MenuRow(if (i == Lyric.picked) Glyph.Check else null, l.provider, detail = stringResource(sync[l.sync] ?: R.string.player_sync_none)) { Lyric.pick(i) }
     }
     Lyric.now?.takeIf { it.synced }?.let {
         androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

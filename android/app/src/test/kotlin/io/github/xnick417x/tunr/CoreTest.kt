@@ -41,7 +41,9 @@ import io.github.xnick417x.tunr.play.SoundProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
+import io.github.xnick417x.tunr.data.sung
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
@@ -490,5 +492,36 @@ class CoreTest {
         assertTrue(Fetch.lost(java.net.SocketTimeoutException("failed to connect to /2001:db8::1 (port 443) after 4000ms")))
         assertTrue(!Fetch.lost(java.net.SocketTimeoutException("timeout")))
         assertTrue(!Fetch.lost(java.net.UnknownHostException("rr1.googlevideo.com")))
+    }
+
+    @Test fun `words are moved to where they are sung, when that is clear`() {
+        val random = java.util.Random(7)
+        var at = 5_000
+        val told = List(120) { at += 250 + random.nextInt(90) * 10; at }
+        val lines = told.chunked(6).map { l -> LyricLine(start = l[0], dur = 900, text = "a", parts = l.map { LyricPart(start = it, dur = 200, text = "a") }) }
+        val words = Lyrics("Any", "Word", lines = lines)
+        // Three sounds at 440 Hz in a hiss, louder where a word is sung, 390 ms later than told.
+        val sung = told.map { it + 390 }
+        val onsets = io.github.xnick417x.tunr.data.Onsets(12_000, 130)
+        var next = 0
+        for (i in 0 until 130 * 12_000) {
+            val ms = i / 12
+            while (next < sung.size - 1 && ms >= sung[next + 1]) next++
+            val since = ms - sung[next]
+            val loud = if (since in 0..200) 6_000f else 0f
+            onsets.add(loud * kotlin.math.sin(i * 2 * Math.PI * 440 / 12_000).toFloat() + random.nextInt(400) - 200)
+        }
+        assertTrue(onsets.full)
+        val starts = onsets.starts()
+        val by = words.sung(starts)!!.later
+        assertTrue("$by", by in 290..350)
+        assertEquals(0, words.sung(FloatArray(13_000) { random.nextFloat() })!!.later)
+        val fits = Lyrics("Even", "Word", lines = lines.map { l -> l.copy(parts = l.parts.map { it.copy(start = it.start + 390) }) })
+        val uneven = fits.copy(lines = fits.lines.map { l -> l.copy(parts = l.parts.map { it.copy(start = it.start + random.nextInt(500) - 250) }) })
+        assertTrue(fits.sung(starts)!!.beats(uneven.sung(starts)!!))
+        assertFalse(uneven.sung(starts)!!.beats(fits.sung(starts)!!))
+        assertNull(words.sung(FloatArray(13_000)))
+        assertNull(words.sung(FloatArray(0)))
+        assertNull(words.copy(lines = lines.take(5)).sung(starts))
     }
 }
