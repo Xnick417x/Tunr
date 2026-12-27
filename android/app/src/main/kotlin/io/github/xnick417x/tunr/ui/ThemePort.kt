@@ -14,7 +14,7 @@ import kotlinx.serialization.json.doubleOrNull
 
 // Turns a theme made for Aeri into one of Tunr's. What a phone has no place for is left out.
 object ThemePort {
-    private val weights = mapOf("thin" to 300, "light" to 300, "regular" to 400, "medium" to 500, "semibold" to 600, "bold" to 700, "extrabold" to 800, "black" to 800)
+    private val weights = mapOf("thin" to 300, "light" to 300, "regular" to 400, "medium" to 500, "semibold" to 600, "bold" to 700, "extra_bold" to 800, "black" to 800)
     private val fonts = listOf("google" to "google", "figtree" to "figtree", "spotify" to "figtree", "switzer" to "instrument", "dm sans" to "dm", "instrument" to "instrument")
     private val HEX = Regex("#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")
 
