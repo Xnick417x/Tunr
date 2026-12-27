@@ -167,7 +167,7 @@ Tunr wouldn't exist without **[Aeri](https://github.com/grapedjuice/ytm-rs)** by
 Thanks also to:
 
 - [Better Lyrics](https://github.com/better-lyrics) for lyrics, for Kawarp, which the moving background is based on, and to the creators of its themes
-- [Unison](https://unison.betterlyrics.org) and [LRCLIB](https://lrclib.net) for more lyrics, and [SponsorBlock](https://sponsor.ajay.app) for the parts to skip
+- [Unison](https://unison.betterlyrics.org) and [LRCLIB](https://lrclib.net) for more lyrics, and NetEase Cloud Music where they have none, and [SponsorBlock](https://sponsor.ajay.app) for the parts to skip
 - [EJS](https://github.com/yt-dlp/ejs) from yt-dlp, running in [QuickJS](https://github.com/DelSkayn/rquickjs), for signed-in playback
 - [Media3](https://github.com/androidx/media), [Jetpack Compose](https://developer.android.com/compose), [Coil](https://github.com/coil-kt/coil) and [OkHttp](https://github.com/square/okhttp)
 - [Catppuccin](https://github.com/catppuccin/catppuccin) for the palette of the same name

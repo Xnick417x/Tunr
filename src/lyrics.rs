@@ -880,7 +880,7 @@ impl Client {
 
     /// NetEase Cloud Music: the recording `netease_matches` picks, then its lyrics in every
     /// timing it has, with its translation and romanization.
-    async fn fetch_netease(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {
+    pub async fn fetch_netease(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {
         let (Some(duration), false) = (q.duration, q.main_artist.trim().is_empty()) else { return Ok(vec![]) };
         let duration = duration.saturating_mul(1000);
         // Searched by the title before its translation: "孤勇者 - Warrior of the Darkness"
@@ -937,7 +937,7 @@ impl Client {
 
     /// LRCLib's best match by bare title and first artist: within 3 s of the song's length
     /// (names alone could be a cover's), synced lyrics over plain, then the closest.
-    async fn fetch_lrclib(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {
+    pub async fn fetch_lrclib(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {
         if q.bare_song.is_empty() || q.main_artist.is_empty() || q.duration.is_none_or(|d| d == 0) {
             return Ok(vec![]);
         }

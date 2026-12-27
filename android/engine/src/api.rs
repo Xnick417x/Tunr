@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
@@ -17,6 +18,8 @@ struct Engine {
     api: Api,
     streams: Streams,
     lyrics: lyrics::Client,
+    // What the backup had, by song.
+    backup: Mutex<HashMap<String, Vec<lyrics::Lyrics>>>,
     dir: PathBuf,
     // The play being reported, by song.
     watch: Mutex<Option<(String, std::sync::Arc<Watchtime>)>>,
@@ -33,7 +36,7 @@ pub fn start(args: &Value) -> anyhow::Result<Value> {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(3).enable_all().build()?;
         let engine = {
             let _in = rt.enter();
-            Engine { api: Api::new(&dir), streams: Streams::new(&dir), lyrics: lyrics::Client::new(proxy::http(), &dir), watch: Default::default(), dir, rt }
+            Engine { api: Api::new(&dir), streams: Streams::new(&dir), lyrics: lyrics::Client::new(proxy::http(), &dir), backup: Default::default(), watch: Default::default(), dir, rt }
         };
         let _ = ENGINE.set(engine);
     }
@@ -452,10 +455,46 @@ impl Engine {
             bare_song: &bare_song, main_artist: &main_artist,
         };
         let set = self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?;
-        Ok(json!(set.sources.iter().filter(|l| lyrics::usable(l)).map(|l| json!({
+        let timed = |l: &lyrics::Lyrics| l.sync != lyrics::Sync::None && lyrics::usable(l);
+        let backup = if set.sources.iter().any(timed) { Vec::new() } else { self.backup(&q).await };
+        let (first, last): (Vec<_>, Vec<_>) = backup.iter().partition(|l| timed(l));
+        Ok(json!(first.into_iter().chain(&set.sources).chain(last).filter(|l| lyrics::usable(l)).map(|l| json!({
             "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
             "credit": l.unison.as_ref().map(|u| u.song_url()),
         })).collect::<Vec<_>>()))
+    }
+
+    // Asked only when no other source has timed lyrics, also with the names of an "Artist - Song" title.
+    async fn backup(&self, q: &lyrics::Query<'_>) -> Vec<lyrics::Lyrics> {
+        if let Some(had) = self.backup.lock().unwrap().get(q.video_id) {
+            return had.clone();
+        }
+        let split = q.bare_song.split_once(" - ").map(|(artist, song)| (song.trim(), artist.trim()));
+        let mut had = Vec::new();
+        let mut answered = true;
+        for (song, artist) in std::iter::once((q.bare_song, q.main_artist)).chain(split) {
+            let named = lyrics::Query { bare_song: song, main_artist: artist, ..*q };
+            let (lrclib, netease) = tokio::join!(
+                async { if song == q.bare_song { Ok(Vec::new()) } else { self.lyrics.fetch_lrclib(&named).await } },
+                self.lyrics.fetch_netease(&named),
+            );
+            for found in [lrclib, netease] {
+                match found {
+                    Ok(l) => had.extend(l),
+                    Err(e) => {
+                        answered = false;
+                        log::info!("backup lyrics: {e:#}");
+                    }
+                }
+            }
+            if had.iter().any(|l: &lyrics::Lyrics| l.sync != lyrics::Sync::None) {
+                break;
+            }
+        }
+        if answered {
+            self.backup.lock().unwrap().insert(q.video_id.to_owned(), had.clone());
+        }
+        had
     }
 
     async fn link(&self, url: &str) -> anyhow::Result<Value> {
