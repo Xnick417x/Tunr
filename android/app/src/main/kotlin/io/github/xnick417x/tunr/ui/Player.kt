@@ -970,7 +970,8 @@ private fun Seek() {
         Playback.seek(it.toLong())
         held = null
     }) { held = it }
-    Row(Modifier.fillMaxWidth()) {
+    // Up into the bar's own space, away from the large button below.
+    Row(Modifier.fillMaxWidth().offset(y = (-6).dp)) {
         T(clock((at / 1000).toLong()), Modifier.weight(1f), size = 12.sp, color = Ink.dim)
         Playback.track?.let { Streams.known[it.id] }?.let { T(soundOf(it), size = 11.5.sp, color = Ink.faint) }
         T(clock(Playback.duration / 1000), Modifier.weight(1f), size = 12.sp, color = Ink.dim, align = TextAlign.End)

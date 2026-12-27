@@ -1,18 +1,20 @@
 package io.github.xnick417x.tunr.play
 
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import io.github.xnick417x.tunr.data.Prefs
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// How loud the song that goes and the one that comes are, "at" from 0 to 1 through a crossfade. Together they stay as loud.
-fun crossfade(at: Float): Pair<Float, Float> = at.coerceIn(0f, 1f).let { sin((1 - it) * PI / 2).toFloat() to sin(it * PI / 2).toFloat() }
+// How loud the song that goes and the one that comes are, "at" from 0 to 1 through a crossfade. The new one rises gently, or it seems to start at once.
+fun crossfade(at: Float): Pair<Float, Float> = at.coerceIn(0f, 1f).let { sin((1 - it) * PI / 2).toFloat() to sin(it * PI / 2).pow(2).toFloat() }
 
 // As Aeri does it: a second player has the queue and the next song ready, and the two trade places when it's due.
 // The old one then only plays its song to the end, getting quieter.
@@ -60,11 +62,16 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
         val old = swap(next)
         Log.i("Tunr", "crossfade over $length ms")
         try {
+            // The old player would go on into the next song by itself.
+            if (old.currentMediaItemIndex + 1 < old.mediaItemCount) old.removeMediaItems(old.currentMediaItemIndex + 1, old.mediaItemCount)
             var gone = 0L
+            var last = SystemClock.elapsedRealtime()
             while (gone < length && !cutting && old.playbackState == Player.STATE_READY) {
                 // Both stop when the music is paused, and the old song waits for a new one that still loads.
                 old.playWhenReady = next.playWhenReady
-                if (next.isPlaying) gone += STEP
+                val now = SystemClock.elapsedRealtime()
+                if (next.isPlaying) gone += now - last
+                last = now
                 val (out, into) = crossfade(gone / length.toFloat())
                 old.volume = out
                 next.volume = into

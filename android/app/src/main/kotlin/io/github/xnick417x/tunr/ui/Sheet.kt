@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
@@ -93,6 +94,7 @@ import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.Engine
+import io.github.xnick417x.tunr.play.CROSSFEEDS
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Playback
@@ -526,53 +528,69 @@ fun soundOf(s: Stream): String {
     return listOfNotNull(s.codec ?: if (s.opus) "Opus" else "AAC", rate?.let { stringResource(R.string.ui_audio_kbps, "$it") }).joinToString(" ")
 }
 
+// A slider with its name and value beside it, so that all of them fit on one page.
 @Composable
-fun SpeedSheet() = Sheet(stringResource(R.string.settings_speed)) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+private fun Knob(name: String, value: Float, range: ClosedFloatingPointRange<Float>, shown: String, step: Float, onChange: (Float) -> Unit) = Row(Modifier.height(34.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    T(name, Modifier.width(88.dp), size = 13.sp, color = Ink.dim)
+    Slider(value, range, name, Modifier.weight(1f), step = step, onChange = onChange)
+    T(shown, Modifier.width(46.dp), size = 13.sp, weight = FontWeight.SemiBold, align = TextAlign.End)
+}
+
+@Composable
+private fun Pick(name: String, names: List<String>, now: Int, onPick: (Int) -> Unit) {
+    T(name, Modifier.padding(top = 10.dp, bottom = 5.dp), size = 13.sp, color = Ink.dim)
+    Segments(names, now, onPick = onPick)
+}
+
+val CROSSFADES = listOf(0, 3, 6, 9, 12)
+
+@Composable
+fun SpeedSheet() = Sheet(stringResource(R.string.settings_playback_speed)) {
+    Column(Modifier.padding(horizontal = 20.dp)) {
         // Slowed takes the pitch down with it, and sped up leaves it, as on Aeri.
         val ways = listOf(Way(0.85f, -2.8f, 30, 55, "hall"), Way(1.15f, 0f, 15, 10, "room"))
         val now = Way(Prefs.speed, Prefs.pitch, Prefs.bass, Prefs.reverb, Prefs.room)
-        Segments(listOf(R.string.slowed, R.string.sped_up).map { stringResource(it) }, ways.indexOf(now), Modifier.padding(bottom = 12.dp)) {
+        Segments(listOf(R.string.slowed, R.string.sped_up).map { stringResource(it) }, ways.indexOf(now), Modifier.padding(bottom = 6.dp)) {
             val way = if (ways[it] == now) Way(1f, 0f, 0, 0, "room") else ways[it]
             Prefs.bass = way.bass
             Prefs.reverb = way.reverb
             Prefs.room = way.room
             Playback.setSpeed(way.speed, way.pitch)
         }
-        Row {
-            T(stringResource(R.string.settings_speed), Modifier.weight(1f), color = Ink.dim)
-            T("%.2f×".format(Prefs.speed), weight = FontWeight.SemiBold)
-        }
-        Slider(Prefs.speed, 0.5f..2f, stringResource(R.string.settings_speed), step = 0.05f) { Playback.setSpeed(it, Prefs.pitch) }
-        Row(Modifier.padding(top = 10.dp)) {
-            T(stringResource(R.string.pitch), Modifier.weight(1f), color = Ink.dim)
-            T("%+.0f".format(Prefs.pitch), weight = FontWeight.SemiBold)
-        }
-        Slider(Prefs.pitch, -12f..12f, stringResource(R.string.pitch), step = 1f) { Playback.setSpeed(Prefs.speed, it) }
         fun bass(percent: Int) {
             Prefs.bass = percent
             Playback.applySound()
         }
-        Row(Modifier.padding(top = 10.dp)) {
-            T(stringResource(R.string.settings_eq_bass_boost), Modifier.weight(1f), color = Ink.dim)
-            T("+${Prefs.bass}%", weight = FontWeight.SemiBold)
-        }
-        Slider(Prefs.bass.toFloat(), 0f..100f, stringResource(R.string.settings_eq_bass_boost), step = 5f) { bass(it.roundToInt()) }
         fun reverb(percent: Int, room: String = Prefs.room) {
             Prefs.reverb = percent
             Prefs.room = room
             Playback.applySound()
         }
-        Row(Modifier.padding(top = 10.dp)) {
-            T(stringResource(R.string.settings_reverb), Modifier.weight(1f), color = Ink.dim)
-            T("${Prefs.reverb}%", weight = FontWeight.SemiBold)
+        fun balance(percent: Int) {
+            Prefs.balance = percent
+            Playback.applySound()
         }
-        Slider(Prefs.reverb.toFloat(), 0f..100f, stringResource(R.string.settings_reverb), step = 5f) { reverb(it.roundToInt()) }
-        Segments(listOf(R.string.settings_reverb_room, R.string.settings_reverb_hall, R.string.settings_reverb_big_hall).map { stringResource(it) }, ROOMS.indexOf(Prefs.room), Modifier.padding(top = 4.dp)) { reverb(if (Prefs.reverb == 0) 30 else Prefs.reverb, ROOMS[it]) }
-        Playback.track?.let { t -> Flip(stringResource(R.string.player_remember_song), Playback.sounds.song(t.id) != null, Modifier.padding(top = 8.dp)) { Playback.remember(it) } }
-        Pill(stringResource(R.string.ui_back_normal), Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally), small = true) {
+        Knob(stringResource(R.string.settings_speed), Prefs.speed, 0.5f..2f, "%.2f×".format(Prefs.speed), 0.05f) { Playback.setSpeed(it, Prefs.pitch) }
+        Knob(stringResource(R.string.pitch), Prefs.pitch, -12f..12f, "%+.0f".format(Prefs.pitch), 1f) { Playback.setSpeed(Prefs.speed, it) }
+        Knob(stringResource(R.string.settings_eq_bass_boost), Prefs.bass.toFloat(), 0f..100f, "+${Prefs.bass}%", 5f) { bass(it.roundToInt()) }
+        Knob(stringResource(R.string.settings_balance), Prefs.balance.toFloat(), -100f..100f, if (Prefs.balance == 0) "0%" else "%+d%%".format(Prefs.balance), 5f) { balance(it.roundToInt()) }
+        Knob(stringResource(R.string.settings_reverb), Prefs.reverb.toFloat(), 0f..100f, "${Prefs.reverb}%", 5f) { reverb(it.roundToInt()) }
+        Segments(listOf(R.string.settings_reverb_room, R.string.settings_reverb_hall, R.string.settings_reverb_big_hall).map { stringResource(it) }, if (Prefs.reverb == 0) -1 else ROOMS.indexOf(Prefs.room), Modifier.padding(top = 2.dp)) { reverb(if (Prefs.reverb == 0) 30 else Prefs.reverb, ROOMS[it]) }
+        Pick(stringResource(R.string.settings_crossfade_songs), CROSSFADES.map { if (it == 0) stringResource(R.string.ui_off) else stringResource(R.string.ui_duration_seconds, "$it") }, CROSSFADES.indexOf(Prefs.crossfade)) { Prefs.crossfade = CROSSFADES[it] }
+        Pick(stringResource(R.string.settings_headphone_crossfeed), listOf(R.string.ui_off, R.string.ui_crossfeed_light, R.string.ui_crossfeed_medium, R.string.ui_crossfeed_strong).map { stringResource(it) }, CROSSFEEDS.indexOf(Prefs.crossfeed)) {
+            Prefs.crossfeed = CROSSFEEDS[it]
+            Playback.applySound()
+        }
+        Flip(stringResource(R.string.settings_mono_audio), Prefs.mono, Modifier.padding(top = 6.dp)) {
+            Prefs.mono = it
+            Playback.applySound()
+        }
+        Playback.track?.let { t -> Flip(stringResource(R.string.player_remember_song), Playback.sounds.song(t.id) != null) { Playback.remember(it) } }
+        // The sliders go back. What is switched on stays on.
+        Pill(stringResource(R.string.ui_back_normal), Modifier.padding(top = 6.dp).align(Alignment.CenterHorizontally), small = true) {
             bass(0)
             reverb(0, "room")
+            balance(0)
             Playback.setSpeed(1f, 0f)
             Playback.settle()
         }

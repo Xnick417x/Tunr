@@ -538,6 +538,7 @@ object Playback {
             val now = d?.let { (if (wired) "wired" else if (it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) "speaker" else name) to name }
             if (now == output) return
             output = now
+            if (now != null) store(sounds.arrive(now.first))
             tune()
             applySound()
         }

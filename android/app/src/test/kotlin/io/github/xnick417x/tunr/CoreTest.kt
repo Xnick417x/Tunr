@@ -191,10 +191,40 @@ class CoreTest {
     }
 
     @Test
+    fun `what was set on headphones before keeping it there doesn't stay on the phone`() {
+        val own = Eq(true, "6,0,0,0,0,0,0,0,0,0")
+        var k = Kept().arrive("speaker").arrive("buds")
+        k = k.change("a", "buds", own to Tempo()).arrive("buds").keep("buds", true, own)
+        assertEquals(own, k.live("b", "buds").first)
+        assertEquals(Eq(), k.arrive("speaker").live("b", "speaker").first)
+    }
+
+    @Test
+    fun `the three rooms sound clearly different`() {
+        fun wet(kind: String): DoubleArray {
+            val click = sides(Reverb.Want(50, kind), Stereo.Want(), 336_000) { n -> if (n == 100) 0.9 to 0.9 else 0.0 to 0.0 }.first
+            return click.drop(4_900).toDoubleArray()
+        }
+        // Until what's left is 60 dB below all of it.
+        fun rings(a: DoubleArray): Double {
+            val left = DoubleArray(a.size + 1)
+            for (i in a.indices.reversed()) left[i] = left[i + 1] + a[i] * a[i]
+            return left.indexOfFirst { it < left[0] * 1e-4 } * 1.5 / 48_000
+        }
+        val (room, hall, big) = listOf("room", "hall", "big_hall").map { rings(wet(it)) }
+        println("rings for $room, $hall, $big s")
+        assertTrue("$room", room in 0.15..0.8)
+        assertTrue("$hall", hall in 1.4..2.8 && hall > 2.5 * room)
+        assertTrue("$big", big in 3.2..6.5 && big > 1.7 * hall)
+    }
+
+    @Test
     fun `a crossfade begins and ends whole, and stays as loud in between`() {
         assertEquals(1f, crossfade(0f).first, 1e-3f)
         assertEquals(1f, crossfade(1f).second, 1e-3f)
-        for (n in 0..10) crossfade(n / 10f).let { (a, b) -> assertEquals(1f, a * a + b * b, 1e-3f) }
+        for (n in 0..10) crossfade(n / 10f).let { (a, b) -> assertTrue(a * a + b * b in 0.7f..1.01f) }
+        // The new song is far below the old one at first.
+        assertTrue(crossfade(0.17f).second < 0.08f)
     }
 
     @Test

@@ -113,7 +113,7 @@ class Stereo(private val rate: Double) {
 class Reverb(private val rate: Double) {
     data class Want(val amount: Int = 0, val room: String = "room")
 
-    private class Shape(val decay: Double, val damping: Double, val pre: Int, val gain: Double)
+    private class Shape(val size: Double, val decay: Double, val damping: Double, val pre: Int, val gain: Double)
 
     private class Line(val len: Int, spare: Int = 0) {
         private val buf = FloatArray((len + spare + 1).let { n -> if (Integer.bitCount(n) == 1) n else Integer.highestOneBit(n) shl 1 })
@@ -146,8 +146,9 @@ class Reverb(private val rate: Double) {
         }
     }
 
-    private inner class Half(n: Int) {
-        private val swing = 12 * scale
+    private inner class Half(n: Int, private val size: Double) {
+        private fun len(n: Int) = this@Reverb.len(n, size)
+        private val swing = 12 * scale * size
         private val drift = Smear(len(HALVES[n][0]), (swing * 2).toInt() + 2, -0.7)
         private val first = Line(len(HALVES[n][1]))
         private val second = Smear(len(HALVES[n][2]), 0, 0.5)
@@ -172,9 +173,9 @@ class Reverb(private val rate: Double) {
     }
 
     // What the room adds is read from seven places for each side, and loses its lows.
-    private inner class Side(places: Array<IntArray>, halves: List<Half>) {
+    private inner class Side(places: Array<IntArray>, halves: List<Half>, size: Double) {
         private val lines = places.map { halves[it[0]].stage(it[1]) }.toTypedArray()
-        private val back = IntArray(places.size) { (places[it][2] * scale).toInt() }
+        private val back = IntArray(places.size) { (places[it][2] * scale * size).toInt() }
         private val sign = IntArray(places.size) { places[it][3] }
         private val keep = exp(-2 * PI * 180 / rate)
         private var last = 0.0
@@ -189,14 +190,14 @@ class Reverb(private val rate: Double) {
         }
     }
 
-    private inner class Plate {
-        private val pre = Line((0.038 * rate).toInt() + 1)
+    private inner class Plate(size: Double) {
+        private val pre = Line((0.06 * rate).toInt() + 1)
         private var band = 0.0
-        private val smears = listOf(142 to 0.75, 107 to 0.75, 379 to 0.625, 277 to 0.625).map { (n, g) -> Smear(len(n), 0, g) }.toTypedArray()
-        private val halves = List(2) { Half(it) }
+        private val smears = listOf(142 to 0.75, 107 to 0.75, 379 to 0.625, 277 to 0.625).map { (n, g) -> Smear(len(n, size), 0, g) }.toTypedArray()
+        private val halves = List(2) { Half(it, size) }
         private val one = halves[0]
         private val two = halves[1]
-        private val sides = Array(2) { Side(PLACES[it], halves) }
+        private val sides = Array(2) { Side(PLACES[it], halves, size) }
 
         fun run(input: Double, s: Shape) {
             pre.push(input)
@@ -212,7 +213,7 @@ class Reverb(private val rate: Double) {
     }
 
     private val scale = rate / 29_761
-    private fun len(n: Int) = (n * scale).roundToInt().coerceAtLeast(1)
+    private fun len(n: Int, size: Double) = (n * scale * size).roundToInt().coerceAtLeast(1)
 
     private val step = MOST / (0.05 * rate)
     private var want = Want()
@@ -224,10 +225,11 @@ class Reverb(private val rate: Double) {
 
     val on get() = mix > 0 || goal > 0
 
+    // They differ in size and not only in how long they ring, or music hides which one it is.
     private fun shape(room: String) = when (room) {
-        "hall" -> Shape(0.44, 0.32, (0.022 * rate).toInt(), 0.6)
-        "big_hall" -> Shape(0.64, 0.26, (0.038 * rate).toInt(), 0.62)
-        else -> Shape(0.2, 0.45, (0.008 * rate).toInt(), 0.57)
+        "hall" -> Shape(1.0, 0.55, 0.3, (0.026 * rate).toInt(), 0.68)
+        "big_hall" -> Shape(1.5, 0.68, 0.2, (0.055 * rate).toInt(), 0.85)
+        else -> Shape(0.35, 0.3, 0.3, (0.002 * rate).toInt(), 0.6)
     }
 
     fun set(w: Want, now: Boolean = false) {
@@ -250,7 +252,7 @@ class Reverb(private val rate: Double) {
             plate = null
             return
         }
-        val p = plate ?: Plate().also { plate = it }
+        val p = plate ?: Plate(shape.size).also { plate = it }
         val two = frame.size > 1
         p.run((frame[0] + (if (two) frame[1] else frame[0])) / 2, shape)
         val dry = 1 - 0.25 * mix / MOST
