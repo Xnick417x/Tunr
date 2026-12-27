@@ -40,6 +40,8 @@ mod lyrics_cache;
 mod model;
 #[path = "../../../src/proxy.rs"]
 mod proxy;
+#[path = "shim/recap.rs"]
+mod recap;
 #[path = "../../../src/sponsorblock.rs"]
 mod sponsorblock;
 #[path = "shim/themes_site.rs"]
