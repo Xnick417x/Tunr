@@ -191,6 +191,8 @@ class CoreTest {
         assertEquals(1, listOf(of("A", other, sync = "Word"), of("B", song), of("C", song)).best())
         assertEquals(1, listOf(of("A", other, sync = "Word"), of("YouTube Music", song)).best())
         assertEquals(0, listOf(of("A", other, sync = "Word"), of("B", song)).best())
+        // One source with the wrong song twice still has one say.
+        assertEquals(0, listOf(of("A", song, sync = "Word"), of("B", other), of("B", other, sync = "None")).best())
         // The same words, but timed for a version with a longer opening.
         assertEquals(1, listOf(of("A", song, 9_000, "Word"), of("B", song), of("C", song, 300)).best())
         assertEquals(0, listOf(of("A", song, 400, "Word"), of("B", song), of("C", song)).best())

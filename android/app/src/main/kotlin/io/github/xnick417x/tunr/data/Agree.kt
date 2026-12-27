@@ -36,13 +36,14 @@ fun List<Lyrics>.trusted(songMs: Long = 0): List<Int> {
     val heard = map(::Heard)
     return indices.filter { i ->
         val me = heard[i]
-        val others = indices.filter { this[it].provider != this[i].provider }
-        val by = others.associateWith { same(me, heard[it]) }
+        // A source can have a song's lyrics twice, and still has one say.
+        val others = indices.filter { this[it].provider != this[i].provider }.groupBy { this[it].provider }
+        val by = others.mapValues { (_, l) -> l.map { same(me, heard[it]) }.let { s -> if (true in s) true else s.find { it == false } } }
         val against = by.filterValues { it == false }.keys
-        if (against.size > by.values.count { it == true } && (against.size > 1 || against.any { this[it].provider == "YouTube Music" })) return@filter false
+        if (against.size > by.values.count { it == true } && (against.size > 1 || "YouTube Music" in against)) return@filter false
         if (!this[i].synced) return@filter true
         if (songMs > 0 && me.last > songMs + 1_500) return@filter false
-        val off = others.filter { this[it].synced && by[it] == true }.mapNotNull { later(me, heard[it]) }
+        val off = others.values.mapNotNull { l -> l.filter { this[it].synced && same(me, heard[it]) == true }.mapNotNull { later(me, heard[it]) }.minByOrNull(::abs) }
         val far = off.filter { abs(it) > 1_500 }.sorted()
         !(far.size >= 2 && far.size > off.size - far.size && far.last() - far.first() <= 1_000)
     }
