@@ -365,8 +365,7 @@ private fun Bands() {
     Curve(gains, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), Alignment.Center) {
         Pill(stringResource(R.string.ui_back_normal), small = true) {
-            set(PRESETS[0].second)
-            Prefs.eqOn = false
+            Prefs.eq = PRESETS[0].second
             Playback.applySound()
         }
     }
