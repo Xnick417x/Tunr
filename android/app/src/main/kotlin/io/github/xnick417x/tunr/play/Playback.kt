@@ -247,11 +247,16 @@ object Playback {
     }
 
     // One song, then more like it. Asked for again while it plays, it opens the player.
+    // The song that's already on isn't started over: its player opens, and it goes on if it was paused.
+    fun reopen(t: Track): Boolean {
+        if (track?.id != t.id || problem != null) return false
+        Nav.player = true
+        if (!playing && !exo.playWhenReady) toggle()
+        return true
+    }
+
     fun playSong(t: Track) {
-        if (track?.id == t.id && playing) {
-            Nav.player = true
-            return
-        }
+        if (reopen(t)) return
         play(listOf(t))
         if (Prefs.autoplay) fill()
     }

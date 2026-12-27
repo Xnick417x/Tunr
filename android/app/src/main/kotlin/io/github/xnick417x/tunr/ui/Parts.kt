@@ -241,6 +241,8 @@ fun TrackRow(
     val place = remember { Place() }
     Row(
         modifier.arrive().squeeze(touch, 0.95f).fillMaxWidth().height(60.dp).clip(CardShape).background(if (current) Ink.fill else Color.Transparent).tap(hold = menu, touch = touch) {
+            // In the queue the song itself can be there twice.
+            if (trailing == null && Playback.reopen(t)) return@tap
             Fly.ready(t, place.rect)
             onTap()
         }.padding(start = 8.dp),
