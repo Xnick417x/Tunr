@@ -25,9 +25,11 @@ import io.github.xnick417x.tunr.data.moved
 import io.github.xnick417x.tunr.data.trusted
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonPrimitive
 
 // The playing song's lyrics, from every source that has them, best first.
 object Lyric {
@@ -48,17 +50,18 @@ object Lyric {
 
     val now get() = sources.getOrNull(picked)
 
-    fun load(t: Track?, again: Boolean = false) {
-        if (t?.id == id && !again) return
-        id = t?.id
+    fun load(asked: Track?, again: Boolean = false) {
+        if (asked?.id == id && !again) return
+        id = asked?.id
         job?.cancel()
         sources = emptyList()
         picked = 0
         shift = 0
         problem = null
-        loading = t != null && !t.episode
-        if (t == null || t.episode) return
+        loading = asked != null && !asked.episode
+        if (asked == null || asked.episode) return
         job = scope.launch {
+            val t = measured(asked)
             val ms = (t.duration ?: 0) * 1000L
             var failed: EngineError? = null
             var found = try {
@@ -104,6 +107,25 @@ object Lyric {
         picked = pick
     }
 
+    // Songs from Home come without their length, and most sources can't be asked without it.
+    private suspend fun measured(t: Track): Track {
+        if ((t.duration ?: 0) > 0) return t
+        fun played() = if (Playback.track?.id == t.id && !Playback.live) (Playback.exo.duration / 1000).toInt().takeIf { it > 0 } else null
+        var long = played() ?: told(t)
+        var tries = 0
+        while (long == null && tries++ < 20 && !Playback.live && Playback.track?.id == t.id) {
+            delay(200)
+            long = played()
+        }
+        return if (long == null) t else t.copy(duration = long)
+    }
+
+    private suspend fun told(t: Track): Int? = try {
+        Engine.ask<Track?>("song", "id" to JsonPrimitive(t.id))?.duration?.takeIf { it > 0 }
+    } catch (e: EngineError) {
+        null
+    }
+
     private suspend fun intro(t: Track): Int = try {
         Engine.ask<Int?>("intro", "track" to json.encodeToJsonElement(Track.serializer(), t)) ?: 0
     } catch (e: EngineError) {
@@ -139,7 +161,9 @@ object Lyric {
     // Those with a time for each word go first, then those for each line, as the sources come.
     private fun List<Lyrics>.and(more: List<Lyrics>) = (this + more).sortedByDescending { it.timing }
 
-    suspend fun fetch(t: Track): List<Lyrics> = first(t).let { l -> if (l.any { it.sync == "Word" }) l else l.and(backup(t)) }
+    suspend fun fetch(asked: Track): List<Lyrics> = fetched(if ((asked.duration ?: 0) > 0) asked else asked.copy(duration = told(asked)))
+
+    private suspend fun fetched(t: Track): List<Lyrics> = first(t).let { l -> if (l.any { it.sync == "Word" }) l else l.and(backup(t)) }
 
     val list = ListSerializer(Lyrics.serializer())
 }
