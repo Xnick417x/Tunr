@@ -60,8 +60,11 @@ object Lyric {
             val chosen = now
             if (sources.isNotEmpty()) loading = false
             if (sources.none { it.synced }) {
-                val all = sources.and(backup(t))
-                val at = if (now === chosen) all.best(ms) else all.indexOf(now)
+                // Without a connection, those saved with a download can be better than what was answered.
+                val found = sources.and(backup(t))
+                val saved = if (found.any { it.synced }) null else Downloads.lyrics(t.id)
+                val all = if (saved != null && (found.isEmpty() || saved.any { it.synced })) saved else found
+                val at = if (now === chosen) all.best(ms) else all.indexOf(now).coerceAtLeast(0)
                 sources = all
                 picked = at
             }
