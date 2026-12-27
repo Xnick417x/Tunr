@@ -87,9 +87,12 @@ object ThemePort {
         r["dim"] = read(hex(f.text("app.text_dim")) ?: if (pale) "#505050" else "#aaaaaa", 4.5, true)
         r["accent"] = if (accent == "system") "system" else hex(accent)?.let { read(it, 3.5, true) } ?: "cover"
         r["menu"] = menu
-        r["bar"] = hex(f.text("chrome.bar_color")) ?: hex(f.text("app.menu_color")) ?: "#16131a"
-        r["barAlpha"] = f.num("app.bar_alpha", 0.6).fit(0.3, 0.8)
-        (f.num("app.menu_border") ?: f.num("chrome.bar_border_alpha"))?.takeIf { it > 0 }?.let { r["edge"] = it.fit(0.05, 0.4) }
+        // White words can't sit on a pale bar.
+        val bar = hex(f.text("chrome.bar_color")) ?: hex(f.text("app.menu_color")) ?: "#16131a"
+        val glare = !pale && light(bar) > 0.4
+        r["bar"] = if (glare) toward(bar, 0, 0.68) else bar
+        r["barAlpha"] = f.num("app.bar_alpha", 0.6).fit(if (glare) 0.45 else 0.3, 0.8)
+        (f.num("chrome.bar_border_alpha") ?: f.num("app.menu_border"))?.takeIf { it > 0 }?.let { r["edge"] = it.fit(0.05, 0.4) }
         val face = font(f.text("app.font"))
         r["font"] = face
         r["lyricFont"] = if (f.text("lyrics.font") == null) face else font(f.text("lyrics.font"))
@@ -124,9 +127,9 @@ object ThemePort {
         r["sheetRadius"] = (f.num("app.menu_radius", 12.0) * 1.4).fit(4.0, 28.0)
         f.num("app.chip_radius")?.let { r["pillRadius"] = it.fit(0.0, 100.0) }
         r["coverRadius"] = f.num("cover.radius", f.num("cover.radius_pct", 0.04) * 300).fit(0.0, 24.0)
-        (f.list("cover.outline")?.getOrNull(1) as? JsonPrimitive)?.doubleOrNull?.let { r["coverEdge"] = it.fit(0.0, 0.3) }
+        (f.list("cover.outline")?.getOrNull(1) as? JsonPrimitive)?.doubleOrNull?.let { r["coverEdge"] = it.fit(0.0, 0.5) }
         if (f.text("cover.shape") == "record") r["cover"] = "record"
-        else if (f.has("cover.fullscreen.layout") || f.text("cover.layout") == "cover_hero") r["cover"] = "wide"
+        else if (f.has("cover.fullscreen.layout") || (f.at("cover.fullscreen") as? JsonObject)?.isEmpty() == true || f.text("cover.layout") == "cover_hero") r["cover"] = "wide"
         (f.num("chrome.disc_secs") ?: f.num("chrome.thumb_disc_secs"))?.takeIf { it >= 1 }?.let { r["vinyl"] = it.fit(2.0, 120.0).toInt() }
 
         val bold = maxOf(500, weights[f.text("now_playing.title_weight")] ?: 700)
@@ -153,7 +156,7 @@ object ThemePort {
         f.num("lyrics.letter_spacing_em")?.let { r["lyricSpacing"] = it.fit(-0.08, 0.2) }
         // Where only its strength tells a sung word from the next, the next has to be weaker.
         val alike = listOf("sung_color", "sweep_band", "agent_colors").none { f.has("lyrics.$it") && f.text("lyrics.$it") != "accent" }
-        r["unsung"] = f.num("lyrics.dim_alpha", 0.3).fit(0.28, 1.0).let { if (alike && it > 0.7) 0.45 else it }
+        r["unsung"] = f.num("lyrics.dim_alpha", 0.3).fit(0.28, 1.0).let { if (alike && it > 0.7 && (it < 1.0 || f.has("lyrics.sung_color"))) 0.45 else it }
         for (k in listOf("past", "upcoming")) f.list("lyrics.$k")?.let { l ->
             val steps = l.mapNotNull { s -> (s as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }?.takeIf { it.size == 2 } }
             if (steps.isNotEmpty()) r[k] = steps.take(8).map { (a, b) -> listOf(a.fit(0.0, 1.0), (b * 0.6).fit(0.0, 4.2)) }
@@ -166,7 +169,7 @@ object ThemePort {
         val band = f.words("lyrics.sweep_band")?.takeIf { it.size in 1..12 }
         r["sung"] = read(sung ?: if (pale) "#101010" else "#ffffff")
         if (band != null) r["band"] = colors(band)
-        else if (!pale && (sung != null || singers != null)) r["waiting"] = if (f.yes("lyrics.dim_from_agent", false)) "singer" else "white"
+        else if (!pale && (sung != null || singers != null || f.text("lyrics.sung_color") == "accent")) r["waiting"] = if (f.yes("lyrics.dim_from_agent", false)) "singer" else "white"
         if (f.num("lyrics.stroke_em", 0.0) > 0) hex(f.text("lyrics.stroke_color"))?.let { r["stroke"] = it }
         val (lift, grow) = f.num("lyrics.word_bounce.lift", 0.0) to f.num("lyrics.word_bounce.scale", 0.0)
         if (lift != 0.0 || grow != 0.0) r["bounce"] = listOf(lift.fit(0.0, 0.5), (if (grow == 0.0) 1.0 else grow).fit(0.8, 1.4))
