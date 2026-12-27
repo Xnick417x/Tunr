@@ -91,9 +91,19 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     val state = rememberLazyListState()
     var time by remember { mutableLongStateOf(Playback.exo.currentPosition) }
     // Words light up as they're sung: measured, they're a touch late without this. A line alone comes a bit earlier.
-    val lead = if (l.lines.any { it.parts.isNotEmpty() }) 80 else 115
+    val lead = if (l.lines.any { it.parts.isNotEmpty() }) 120 else 115
     LaunchedEffect(l) {
-        if (l.synced) while (true) withFrameNanos { time = Playback.exo.currentPosition + lead - Lyric.shift }
+        // The player's own clock moves in small jumps, so this one runs by the screen and follows it gently.
+        var at = Playback.exo.currentPosition.toDouble()
+        var last = 0L
+        if (l.synced) while (true) withFrameNanos { now ->
+            val exo = Playback.exo
+            val real = exo.currentPosition
+            if (exo.isPlaying && last > 0) at += (now - last) / 1e6 * exo.playbackParameters.speed
+            at = if (!exo.isPlaying || abs(real - at) > 120) real.toDouble() else at + (real - at) * 0.08
+            last = now
+            time = at.toLong() + lead - Lyric.shift
+        }
     }
     val active by remember(l) { derivedStateOf { if (l.synced) l.lines.indexOfLast { it.start <= time } else -1 } }
     // The list moves a little before a line is sung, but never past one that hasn't started.
@@ -285,7 +295,9 @@ private fun Sung(text: String, parts: List<LyricPart>, line: LyricLine, active: 
             for ((i, p) in parts.withIndex()) {
                 if (p.text.isBlank()) continue
                 val dur = p.dur.coerceAtLeast(60)
-                val done = ((now - p.start + dur * 0.1f) / (dur * 1.1f)).coerceIn(0f, 1f)
+                // It starts while the word before still fills, so quick words flow into each other.
+                val early = (dur * 0.1f).coerceAtLeast(70f)
+                val done = ((now - p.start + early) / (dur + early)).coerceIn(0f, 1f)
                 if (done <= 0f && !inks.moves) continue
                 val r = ranges[i]
                 val back = l.getBidiRunDirection(r.first) == ResolvedTextDirection.Rtl
