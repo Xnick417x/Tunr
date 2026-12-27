@@ -374,6 +374,7 @@ class CoreTest {
         val video = sound(2_000) + album.copyOfRange(0, 6_000) + sound(1_100) + album.copyOfRange(6_000, 12_000) + sound(500)
         val twin = Twin.of(album, video)!!
         assertEquals(listOf(20_000, 20_000, 31_000, 31_000), listOf(5_000, 58_000, 60_500, 110_000).map { twin.later(it) })
+        assertEquals(listOf(20_000, 31_000), listOf(5_000, 110_000).map { Twin.read(twin.save())!!.later(it) })
         assertEquals(null, Twin.of(album, sound(14_000)))
         // Its opening is talked over, and sounds like a part that comes later.
         val loop = album.copyOf().also { it.copyInto(it, 7_000, 0, 1_500) }

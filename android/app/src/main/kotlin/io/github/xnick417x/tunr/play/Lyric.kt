@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.Twin
 import io.github.xnick417x.tunr.data.behind
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.borrows
@@ -34,6 +35,8 @@ import io.github.xnick417x.tunr.data.without
 import io.github.xnick417x.tunr.data.trusted
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -157,6 +160,16 @@ object Lyric {
                 show(emptyList(), 0)
                 loading = false
             }
+            // Looked for while the lyrics load.
+            val began = System.nanoTime()
+            val start = CompletableDeferred<Twin?>()
+            val twin = if (!asked.moves) null else async {
+                try {
+                    Listen.twin(asked) { start.complete(it) }
+                } catch (e: EngineError) {
+                    null
+                }.also { start.complete(null) }
+            }
             val (order, off) = Prefs.sources to Prefs.sourcesOff
             val t = measured(asked)
             val ms = (t.duration ?: 0) * 1000L
@@ -193,24 +206,21 @@ object Lyric {
             val lent = (if (intro != 0) ", starts $intro ms later" else "") + (if (by != 0) ", moved by $by ms" else "") + now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty() + (if (now?.duet == true) ", singers" else "")
             Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" } + lent)
             loading = false
-            if (t.moves) beside(t, told, ms)
+            if (twin != null) {
+                val by = own
+                start.await()?.let { beside(t, it, by, told, ms, "start", began) }
+                beside(t, twin.await(), by, told, ms, "version", began)
+            }
             listen(t)
         }
     }
 
     // The singing itself says where the words belong, as the sources can be off by a little.
     // The album's version tells where each part of the song is in a video.
-    private suspend fun beside(t: Track, found: List<Lyrics>, ms: Long) {
-        if (found.none { it.synced } && own?.synced != true) return
-        val began = System.nanoTime()
-        val twin = try {
-            Listen.twin(t)
-        } catch (e: EngineError) {
-            null
-        }
-        Log.i("Tunr", "beside the album's version, ${t.id}: ${twin ?: "none like it"} (after ${(System.nanoTime() - began) / 1_000_000} ms)")
+    private suspend fun beside(t: Track, twin: Twin?, by: Lyrics?, found: List<Lyrics>, ms: Long, what: String, began: Long) {
+        Log.i("Tunr", "beside the album's $what, ${t.id}: ${twin ?: "none like it"} (after ${(System.nanoTime() - began) / 1_000_000} ms)")
         if (twin == null || twin.most < 150) return
-        val (mine, all) = withContext(Dispatchers.Default) { own?.let(twin::fit) to found.map(twin::fit) }
+        val (mine, all) = withContext(Dispatchers.Default) { by?.let(twin::fit) to found.map(twin::fit) }
         own = mine
         show(all, ms)
     }

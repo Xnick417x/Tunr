@@ -220,20 +220,21 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     val target by remember(l, move) { derivedStateOf { if (l.synced) l.lines.indices.indexOfLast { leaves(l.lines, it, move) <= time } else -1 } }
     val springs = remember(l) { Springs() }
     LaunchedEffect(springs) { springs.run() }
-    var reading by remember { mutableStateOf(false) }
+    var scrolled by remember { mutableStateOf(false) }
+    val reading = scrolled || Picking.on
     LaunchedEffect(l, Prefs.translate, Prefs.translateAll, Lyric.into(l)) { Lyric.translate(l) }
     val extra = Lyric.translated?.takeIf { it.first == Lyric.words(l) }?.second
     DisposableEffect(Unit) { onDispose { Picking.stop() } }
     BackHandler(Picking.on) { Picking.stop() }
-    LaunchedEffect(Picking.on) { reading = Picking.on }
+    LaunchedEffect(Picking.on) { if (Picking.on) scrolled = false }
     LaunchedEffect(state) {
-        state.interactionSource.interactions.collect { if (it is DragInteraction.Start) reading = true }
+        state.interactionSource.interactions.collect { if (it is DragInteraction.Start && !Picking.on) scrolled = true }
     }
     // Goes back to following the song a while after the last scroll.
     LaunchedEffect(reading, state.isScrollInProgress, Picking.on) {
         if (reading && !Picking.on && !state.isScrollInProgress) {
             delay(4000)
-            reading = false
+            scrolled = false
         }
     }
     val height = with(LocalDensity.current) { maxHeight.roundToPx() }
@@ -309,7 +310,7 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
                     if (line.text.isNotBlank()) Picking.tap(i)
                 } else if (l.synced) {
                     Playback.seek((line.start + Lyric.late(l)).toLong())
-                    reading = false
+                    scrolled = false
                     if (!Playback.playing) Playback.toggle()
                 }
             }
@@ -322,7 +323,7 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
         }
     }
     if (Picking.on) PickBar(Modifier.align(Alignment.BottomCenter).aboveThePlayer(), Picking.lines.sorted().mapNotNull { l.lines.getOrNull(it)?.text?.trim() })
-    else if (reading && l.synced) Pill(stringResource(R.string.player_resume_autoscroll), Modifier.align(Alignment.BottomCenter).aboveThePlayer().padding(bottom = 14.dp), bright = true, small = true) { reading = false }
+    else if (scrolled && l.synced) Pill(stringResource(R.string.player_resume_autoscroll), Modifier.align(Alignment.BottomCenter).aboveThePlayer().padding(bottom = 14.dp), small = true) { scrolled = false }
 }
 
 @Composable

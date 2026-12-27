@@ -70,6 +70,7 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.play.BANDS
 import io.github.xnick417x.tunr.play.EqMath
+import io.github.xnick417x.tunr.play.Listen
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
 import kotlin.math.log2
@@ -198,6 +199,7 @@ fun SettingsScreen() {
                     withContext(Dispatchers.IO) {
                         // The playing song keeps what it has loaded.
                         Streams.clear(Playback.track?.id)
+                        Listen.clear()
                         SingletonImageLoader.get(context).diskCache?.clear()
                     }
                     tell("clear_cache")

@@ -13,6 +13,15 @@ class Twin private constructor(private val album: FloatArray, private val video:
         return 10 * if (told.size == 1) told[0] else told.maxBy { alike(album, video, at, it, 120) }
     }
 
+    // For the next time the video plays.
+    fun save(): ByteArray = java.nio.ByteBuffer.allocate(12 + by.size * 4 + album.size + video.size).run {
+        putInt(by.size).putInt(album.size).putInt(video.size)
+        by.forEach(::putInt)
+        for (a in listOf(album, video)) for (x in a) put((x * 20).toInt().coerceIn(0, 127).toByte())
+        array()
+    }
+
+    val sound get() = video
     val most get() = by.maxOf(::abs) * 10
 
     override fun toString() = by.toList().fold(mutableListOf<Int>()) { l, b -> l.also { if (it.isEmpty() || abs(it.last() - b) > 3) it += b } }.joinToString { "%+.2f s".format(it / 100f) }
@@ -20,7 +29,7 @@ class Twin private constructor(private val album: FloatArray, private val video:
     // Lyrics with the album's times are moved part by part, and those made for the video stay.
     fun fit(l: Lyrics): Lyrics {
         if (!l.synced) return l
-        val told = l.lines.filter { it.text.isNotBlank() && !it.instrumental }.flatMap { x -> listOf(x.start) + x.parts.filter { it.text.isNotBlank() }.map { it.start } }.distinct()
+        val told = l.lines.filter { it.text.isNotBlank() && !it.instrumental }.flatMap { x -> listOf(x.start) + x.parts.filter { it.text.isNotBlank() }.map { it.start } }.distinct().filter { it < minOf(album.size, video.size) * 10 - 3_000 }
         if (told.size < 8 || fits(told, album) <= fits(told, video)) return l
         return l.copy(lines = l.lines.map { x -> later(x.start).let { d -> x.copy(start = x.start + d, parts = x.parts.map { it.copy(start = it.start + d) }) } })
     }
@@ -29,6 +38,15 @@ class Twin private constructor(private val album: FloatArray, private val video:
         private const val STEP = 200
         private const val WIDE = 800
         private const val ROUGH = 5
+
+        fun read(saved: ByteArray): Twin? = runCatching {
+            java.nio.ByteBuffer.wrap(saved).run {
+                val (n, a, v) = List(3) { getInt() }
+                val by = IntArray(n) { getInt() }
+                val album = FloatArray(a) { get() / 20f }
+                Twin(album, FloatArray(v) { get() / 20f }, by)
+            }
+        }.getOrNull()
 
         // Null when it isn't the same recording.
         fun of(album: FloatArray, video: FloatArray): Twin? {

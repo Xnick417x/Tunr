@@ -26,6 +26,8 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.float
@@ -149,17 +151,23 @@ object Streams {
         }
     }
 
-    // All of a file. What isn't on the phone yet is loaded, and kept for playing it.
-    fun file(id: String, s: Stream): ByteArray? {
+    // A file's first seconds, or all of it, in parts at the same time. What isn't on the phone yet is loaded, and kept for playing it.
+    suspend fun file(id: String, s: Stream, seconds: Int): ByteArray? = withContext(Dispatchers.IO) {
         val size = Downloads.folder(id).resolve("audio").takeIf { s.source == "saved" }?.length() ?: s.size
-        if (size !in 1..40_000_000) return null
+        if (size !in 1..40_000_000) return@withContext null
+        val all = ByteArray(minOf(size, size * seconds * 1_200L / s.durationMs).toInt())
+        val part = all.size / 4 + 1
+        (0 until 4).map { n -> async { fill(id, s, all, n * part, minOf(all.size, (n + 1) * part)) } }.awaitAll()
+        all
+    }
+
+    private fun fill(id: String, s: Stream, all: ByteArray, start: Int, end: Int) {
+        if (start >= end) return
         val from = source(id, s).createDataSource()
-        return try {
-            from.open(DataSpec(Uri.parse("tunr://$id/"), 0, size))
-            ByteArray(size.toInt()).also { b ->
-                var at = 0
-                while (at < b.size) at += from.read(b, at, b.size - at).also { if (it < 0) return null }
-            }
+        try {
+            from.open(DataSpec(Uri.parse("tunr://$id/"), start.toLong(), (end - start).toLong()))
+            var at = start
+            while (at < end) at += from.read(all, at, end - at).also { if (it < 0) throw IOException("the file ended early") }
         } finally {
             from.close()
         }
