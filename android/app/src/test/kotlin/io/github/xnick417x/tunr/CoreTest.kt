@@ -183,6 +183,9 @@ class CoreTest {
         // The same words, but timed for a version with a longer opening.
         assertEquals(1, listOf(of("A", song, 9_000, "Word"), of("B", song), of("C", song, 300)).best())
         assertEquals(0, listOf(of("A", song, 400, "Word"), of("B", song), of("C", song)).best())
+        // Each word's own times win over the order, unless they're off.
+        assertEquals(1, listOf(of("A", song), of("B", song, 300, "Word")).best())
+        assertEquals(0, listOf(of("A", song), of("B", song, 700, "Word")).best())
         // Right at first, and later by the end.
         val drifts = of("A", song, sync = "Word").let { l -> l.copy(lines = l.lines.mapIndexed { i, x -> x.copy(start = x.start + if (i > 2) 2_000 else 0) }) }
         assertEquals(1, listOf(drifts, of("B", song), of("C", song)).best())

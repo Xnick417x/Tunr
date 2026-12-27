@@ -65,6 +65,8 @@ fun List<Lyrics>.trusted(songMs: Long = 0): List<Int> {
 // Which lyrics to show: the first to trust, or the first timed as well that also say who sings what.
 fun List<Lyrics>.best(songMs: Long = 0): Int {
     val good = trusted(songMs).ifEmpty { indices.toList() }
-    val first = good.firstOrNull() ?: return 0
+    val top = good.firstOrNull() ?: return 0
+    // Times for each word are worth more than the order, where the lines start together.
+    val first = if (this[top].sync != "Line") top else good.firstOrNull { this[it].sync == "Word" && abs(this[it].behind(this[top]) ?: Int.MAX_VALUE) <= 500 } ?: top
     return good.firstOrNull { this[it].duet && this[it].timing >= this[first].timing } ?: first
 }
