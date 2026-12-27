@@ -271,6 +271,11 @@ impl Engine {
             "related" => json!(ytm::related(api, need(a, "id")?, auth).await?),
             "credits" => json!(ytm::credits(api, need(a, "id")?).await?.iter().map(|c| json!({ "role": c.role, "names": c.names })).collect::<Vec<_>>()),
             "lyrics" => self.lyrics(a).await?,
+            "intro" => {
+                let t: Track = serde_json::from_value(a["track"].clone())?;
+                let (song, artist) = ytm::lyrics_names(&t);
+                json!(words::intro(&proxy::http(), &song, &artist, t.duration.unwrap_or(0)).await?)
+            }
             "sponsor" => {
                 let long = a["duration"].as_f64().unwrap_or(0.0);
                 let found = sponsorblock::segments(&proxy::http(), need(a, "id")?).await?;

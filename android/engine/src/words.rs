@@ -1,4 +1,5 @@
 // Word times from any release of a song, for lyrics that only have a time for each line.
+use std::collections::HashMap;
 use std::time::Duration;
 
 use serde_json::Value;
@@ -76,11 +77,69 @@ pub async fn find(http: &reqwest::Client, song: &str, artist: &str, seconds: u32
     Ok(None)
 }
 
+// The first time each line of a sheet is sung, in milliseconds.
+fn starts(sheet: &str) -> HashMap<String, i64> {
+    let mut all = HashMap::new();
+    for l in sheet.lines() {
+        let Some((at, text)) = l.trim().strip_prefix('[').and_then(|l| l.split_once(']')) else { continue };
+        let Some((m, s)) = at.split_once(':') else { continue };
+        let (Ok(m), Ok(s)) = (m.parse::<i64>(), s.parse::<f64>()) else { continue };
+        let text = plain(text);
+        if text.len() > 5 {
+            all.entry(text).or_insert(m * 60_000 + (s * 1000.0) as i64);
+        }
+    }
+    all
+}
+
+fn middle(mut all: Vec<i64>) -> Option<i64> {
+    all.sort_unstable();
+    all.get(all.len() / 2).copied()
+}
+
+// How much later the singing starts in the version of this length than in the usual one, by sheets made for each.
+fn later(hits: &Value, song: &str, artist: &str, seconds: f64) -> Option<i64> {
+    let (title, by) = (bare(song), plain(artist));
+    let sheets: Vec<(f64, HashMap<String, i64>)> = hits
+        .as_array()?
+        .iter()
+        .filter(|h| h["trackName"].as_str().is_some_and(|t| bare(t) == title) && h["artistName"].as_str().is_some_and(|a| plain(a).contains(&by)))
+        .filter_map(|h| Some((h["duration"].as_f64()?, starts(h["syncedLyrics"].as_str()?))))
+        .collect();
+    let (mine, others): (Vec<_>, Vec<_>) = sheets.iter().partition(|(d, _)| (d - seconds).abs() <= 1.0);
+    let near = |a: f64, b: f64| (a - b).abs() <= 1.0;
+    let usual = others.iter().map(|(d, _)| *d).filter(|d| (d - seconds).abs() <= 60.0).max_by_key(|d| others.iter().filter(|(o, _)| near(*o, *d)).count())?;
+    let gaps = mine.iter().take(8).flat_map(|(_, a)| {
+        others.iter().filter(|(d, _)| near(*d, usual)).take(8).filter_map(|(_, b)| {
+            let gaps: Vec<i64> = a.iter().filter_map(|(k, at)| Some(at - b.get(k)?)).collect();
+            if gaps.len() < 4 { None } else { middle(gaps) }
+        })
+    });
+    middle(gaps.collect())
+}
+
+pub async fn intro(http: &reqwest::Client, song: &str, artist: &str, seconds: u32) -> anyhow::Result<Option<i64>> {
+    let sent = http.get("https://lrclib.net/api/search").header(reqwest::header::USER_AGENT, "Tunr").timeout(Duration::from_secs(8));
+    let hits: Value = sent.query(&[("track_name", song), ("artist_name", artist)]).send().await?.error_for_status()?.json().await?;
+    Ok(later(&hits, song, artist, f64::from(seconds)))
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
 
-    use super::releases;
+    use super::{later, releases};
+
+    #[test]
+    fn a_longer_opening_is_measured_from_sheets_of_both_versions() {
+        let sheet = |by: i64| (0..6).map(|i| format!("[00:{:02}.{:02}] Line number {} of it\n", 10 + i * 5 + by / 1000, by % 1000 / 10, ["one", "two", "three", "four", "five", "six"][i as usize])).collect::<String>();
+        let hit = |length: f64, by: i64| json!({ "trackName": "Skyfall", "artistName": "Adele", "duration": length, "syncedLyrics": sheet(by) });
+        let hits = json!([hit(286.0, 0), hit(286.0, 100), hit(286.1, 0), hit(289.0, 1600), hit(289.0, 1600)]);
+        assert_eq!(later(&hits, "Skyfall", "Adele", 289.0), Some(1600));
+        assert_eq!(later(&hits, "Skyfall", "Adele", 286.0), Some(-1600));
+        assert_eq!(later(&hits, "Skyfall", "Adele", 250.0), None);
+        assert_eq!(later(&hits, "Another", "Adele", 289.0), None);
+    }
 
     #[test]
     fn a_songs_own_releases_are_found_and_other_versions_are_not() {
