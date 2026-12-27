@@ -32,6 +32,7 @@ private class Offer(
     val blurb: String = "",
     val version: Int = 1,
     val official: Boolean = false,
+    val downloads: Long = 0,
     val owner: Maker = Maker(),
     val body: JsonObject? = null,
 )
@@ -59,9 +60,13 @@ object ThemeSite {
     var offered by mutableStateOf<List<Theme>>(emptyList())
         private set
     val here = mutableStateListOf<Theme>()
+    private var counts by mutableStateOf<Map<String, Long>>(emptyMap())
     val busy = mutableStateListOf<String>()
 
     fun has(t: Theme) = here.any { it.id == t.id }
+
+    // How often a theme was downloaded from the site, once it has answered.
+    fun downloads(t: Theme) = if (t.version > 0) counts[t.id] else null
 
     // For the tests: a look that comes with Tunr can be put on without a download.
     fun lend(id: String) {
@@ -123,13 +128,15 @@ object ThemeSite {
                     all += page.items
                     if (!page.more || page.items.isEmpty()) break
                 }
+                val many = all.filter { it.downloads >= 0 }.associate { it.slug to it.downloads }
                 val own = Themes.made.filter { it.version == 0 }.mapTo(HashSet()) { it.id }
-                all.filter { ID.matches(it.slug) && it.slug !in own && it.body != null }.distinctBy { it.slug }.mapNotNull { o -> runCatching { look(kept(o)) }.getOrNull() }
+                all.filter { ID.matches(it.slug) && it.slug !in own && it.body != null }.distinctBy { it.slug }.mapNotNull { o -> runCatching { look(kept(o)) }.getOrNull() } to many
             }.onFailure { Log.w("Tunr", "no answer from the theme site: ${it.javaClass.simpleName}") }.getOrNull()
         }
-        if (found.isNullOrEmpty()) return
+        if (found == null || found.first.isEmpty()) return
         askedAt = now
-        offered = found
+        offered = found.first
+        counts = found.second
     }
 
     // The one tapped last, which goes on when it's here.
