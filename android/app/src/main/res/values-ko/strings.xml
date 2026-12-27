@@ -93,4 +93,5 @@
     <string name="song_refused">YouTube에서 이 노래를 거부했습니다. 나중에 다시 시도하세요.</string>
     <string name="not_changed">YouTube Music에서 변경사항을 적용하지 않았습니다. 다시 시도하세요.</string>
     <string name="went_wrong">문제가 발생했습니다. 다시 시도하세요.</string>
+    <string name="upload_date">업로드 날짜</string>
 </resources>

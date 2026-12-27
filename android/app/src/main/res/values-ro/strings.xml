@@ -93,4 +93,5 @@
     <string name="song_refused">YouTube a refuzat această melodie. Încearcă din nou mai târziu.</string>
     <string name="not_changed">YouTube Music nu a acceptat modificarea. Încearcă din nou.</string>
     <string name="went_wrong">Ceva nu a mers bine. Încearcă din nou.</string>
+    <string name="upload_date">Data încărcării</string>
 </resources>

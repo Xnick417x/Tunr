@@ -39,6 +39,7 @@
     <string name="player_full_screen">Повноекранний режим</string>
     <string name="player_go_to_album">До альбому</string>
     <string name="player_go_to_artist">До виконавця</string>
+    <string name="player_likes">Вподобання · %1$s</string>
     <string name="player_lyrics_copied">Текст скопійовано</string>
     <string name="player_lyrics_from_unison">Текст від Unison</string>
     <string name="player_lyrics_source">Джерело тексту</string>

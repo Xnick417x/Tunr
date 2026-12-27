@@ -20,6 +20,8 @@ mod dns;
 mod downloads;
 #[path = "shim/elsewhere.rs"]
 mod elsewhere;
+#[path = "../../../src/heatmap.rs"]
+mod heatmap;
 #[path = "shim/hls.rs"]
 mod hls;
 #[path = "../../../src/innertube.rs"]

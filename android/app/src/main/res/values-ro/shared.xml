@@ -39,6 +39,7 @@
     <string name="player_full_screen">Ecran complet</string>
     <string name="player_go_to_album">Accesează albumul</string>
     <string name="player_go_to_artist">Accesează pagina artistului</string>
+    <string name="player_likes">Aprecieri · %1$s</string>
     <string name="player_lyrics_copied">Versuri copiate</string>
     <string name="player_lyrics_from_unison">Versuri de pe Unison</string>
     <string name="player_lyrics_source">Sursa versurilor</string>

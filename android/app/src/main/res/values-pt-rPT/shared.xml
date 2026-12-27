@@ -39,6 +39,7 @@
     <string name="player_full_screen">Ecrã inteiro</string>
     <string name="player_go_to_album">Ir para o álbum</string>
     <string name="player_go_to_artist">Ir para o artista</string>
+    <string name="player_likes">Gostos · %1$s</string>
     <string name="player_lyrics_copied">Letra copiada</string>
     <string name="player_lyrics_from_unison">Letras do Unison</string>
     <string name="player_lyrics_source">Fonte da letra</string>

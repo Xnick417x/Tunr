@@ -93,4 +93,5 @@
     <string name="song_refused">YouTube đã từ chối bài hát này. Hãy thử lại sau.</string>
     <string name="not_changed">YouTube Music không nhận thay đổi này. Hãy thử lại.</string>
     <string name="went_wrong">Đã xảy ra lỗi. Hãy thử lại.</string>
+    <string name="upload_date">Ngày tải lên</string>
 </resources>

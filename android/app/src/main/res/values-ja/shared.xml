@@ -39,6 +39,7 @@
     <string name="player_full_screen">全画面表示</string>
     <string name="player_go_to_album">アルバムへ移動</string>
     <string name="player_go_to_artist">アーティストへ移動</string>
+    <string name="player_likes">高評価 · %1$s</string>
     <string name="player_lyrics_copied">歌詞をコピーしました</string>
     <string name="player_lyrics_from_unison">Unison の歌詞</string>
     <string name="player_lyrics_source">歌詞の配信元</string>

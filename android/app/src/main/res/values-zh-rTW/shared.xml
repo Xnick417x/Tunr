@@ -39,6 +39,7 @@
     <string name="player_full_screen">全螢幕</string>
     <string name="player_go_to_album">前往專輯</string>
     <string name="player_go_to_artist">前往藝人</string>
+    <string name="player_likes">喜歡 · %1$s</string>
     <string name="player_lyrics_copied">已複製歌詞</string>
     <string name="player_lyrics_from_unison">歌詞來自 Unison</string>
     <string name="player_lyrics_source">歌詞來源</string>

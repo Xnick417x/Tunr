@@ -39,6 +39,7 @@
     <string name="player_full_screen">Tam ekran</string>
     <string name="player_go_to_album">Albüme git</string>
     <string name="player_go_to_artist">Sanatçıya git</string>
+    <string name="player_likes">Beğeniler · %1$s</string>
     <string name="player_lyrics_copied">Şarkı sözleri kopyalandı</string>
     <string name="player_lyrics_from_unison">Unison şarkı sözleri</string>
     <string name="player_lyrics_source">Şarkı sözü kaynağı</string>

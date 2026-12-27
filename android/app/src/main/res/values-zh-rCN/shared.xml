@@ -39,6 +39,7 @@
     <string name="player_full_screen">全屏</string>
     <string name="player_go_to_album">前往相册</string>
     <string name="player_go_to_artist">前往艺术家</string>
+    <string name="player_likes">点赞 · %1$s</string>
     <string name="player_lyrics_copied">已复制歌词</string>
     <string name="player_lyrics_from_unison">来自 Unison 的歌词</string>
     <string name="player_lyrics_source">歌词来源</string>

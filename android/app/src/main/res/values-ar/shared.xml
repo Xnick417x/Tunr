@@ -39,6 +39,7 @@
     <string name="player_full_screen">ملء الشاشة</string>
     <string name="player_go_to_album">الانتقال إلى الألبوم</string>
     <string name="player_go_to_artist">الانتقال إلى الفنّان</string>
+    <string name="player_likes">الإعجابات · %1$s</string>
     <string name="player_lyrics_copied">تم نسخ الكلمات</string>
     <string name="player_lyrics_from_unison">كلمات من Unison</string>
     <string name="player_lyrics_source">مصدر الكلمات</string>

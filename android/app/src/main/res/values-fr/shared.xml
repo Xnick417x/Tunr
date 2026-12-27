@@ -39,6 +39,7 @@
     <string name="player_full_screen">Plein écran</string>
     <string name="player_go_to_album">Aller à l’album</string>
     <string name="player_go_to_artist">Aller à l’artiste</string>
+    <string name="player_likes">J’aime · %1$s</string>
     <string name="player_lyrics_copied">Paroles copiées</string>
     <string name="player_lyrics_from_unison">Paroles d’Unison</string>
     <string name="player_lyrics_source">Source des paroles</string>

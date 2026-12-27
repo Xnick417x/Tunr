@@ -226,6 +226,8 @@ private fun ThemeCard(t: Theme, here: Boolean) {
     val menu = { Sheets.show { ThemeMenu(t, here) } }
     val touch = rememberTouch()
     val get = !here || ThemeSite.newer(t)
+    val many = ThemeSite.downloads(t)
+    val downloads = stringResource(R.string.settings_downloads)
     val tap = Modifier.semantics { selected = on }.tap(role = Role.RadioButton, hold = menu.takeIf { t.link != null || t.version > 0 }, touch = touch) {
         ThemeSite.pick(t)
     }
@@ -247,8 +249,10 @@ private fun ThemeCard(t: Theme, here: Boolean) {
             if (t.id in ThemeSite.busy) Spinner(Modifier.padding(start = 7.dp).size(13.dp))
             else if (get) Icon(Glyph.Download, Modifier.padding(start = 6.dp).semantics { contentDescription = load }, 15.dp, Ink.dim)
             else if (on) Icon(Glyph.Check, Modifier.padding(start = 6.dp), 15.dp, LocalAccent.current)
+            if (get && many != null) T(count(many), Modifier.padding(start = 3.dp).semantics { contentDescription = "$downloads · ${count(many)}" }, size = 12.sp, color = Ink.dim)
         }
         T(by, Modifier.padding(start = 4.dp, top = 2.dp), size = 12.sp, color = Ink.dim)
+        if (!get && many != null) T("$downloads · ${count(many)}", Modifier.padding(start = 4.dp, top = 2.dp), size = 12.sp, color = Ink.dim)
         if (t.about.isNotEmpty()) T(t.about, Modifier.padding(start = 4.dp, top = 3.dp, bottom = 6.dp), size = 12.sp, color = Ink.faint, lines = 3, height = 15.5.sp)
     }
 }

@@ -32,6 +32,7 @@ private class Offer(
     val blurb: String = "",
     val version: Int = 1,
     val official: Boolean = false,
+    val downloads: Long = 0,
     val owner: Maker = Maker(),
     val body: JsonObject? = null,
 )
@@ -46,6 +47,7 @@ private class Kept(val id: String, val name: String, val by: String, val about: 
 // Aeri's theme site. It's asked on the Themes page only, and for a download only when someone taps for one.
 object ThemeSite {
     private const val SITE = "https://themes.aerimusic.app"
+    private const val OWNER = "Xnick417x"
     private const val MOST = 8L * 1024 * 1024
     private const val FRESH = 10 * 60_000L
     private val ID = Regex("[a-z0-9][a-z0-9-]{0,79}")
@@ -59,9 +61,13 @@ object ThemeSite {
     var offered by mutableStateOf<List<Theme>>(emptyList())
         private set
     val here = mutableStateListOf<Theme>()
+    private var counts by mutableStateOf<Map<String, Long>>(emptyMap())
     val busy = mutableStateListOf<String>()
 
     fun has(t: Theme) = here.any { it.id == t.id }
+
+    // How often a theme was downloaded from the site, once it has answered.
+    fun downloads(t: Theme) = counts[t.id]
 
     // For the tests: a look that comes with Tunr can be put on without a download.
     fun lend(id: String) {
@@ -124,12 +130,15 @@ object ThemeSite {
                     if (!page.more || page.items.isEmpty()) break
                 }
                 val own = Themes.made.filter { it.version == 0 }.mapTo(HashSet()) { it.id }
-                all.filter { ID.matches(it.slug) && it.slug !in own && it.body != null }.distinctBy { it.slug }.mapNotNull { o -> runCatching { look(kept(o)) }.getOrNull() }
+                // Someone else's theme can have the name of one that comes with Tunr.
+                val many = all.filter { it.downloads >= 0 && (it.slug !in own || it.owner.login == OWNER) }.associate { it.slug to it.downloads }
+                all.filter { ID.matches(it.slug) && it.slug !in own && it.body != null }.distinctBy { it.slug }.mapNotNull { o -> runCatching { look(kept(o)) }.getOrNull() } to many
             }.onFailure { Log.w("Tunr", "no answer from the theme site: ${it.javaClass.simpleName}") }.getOrNull()
         }
-        if (found.isNullOrEmpty()) return
+        if (found == null || found.first.isEmpty()) return
         askedAt = now
-        offered = found
+        offered = found.first
+        counts = found.second
     }
 
     // The one tapped last, which goes on when it's here.

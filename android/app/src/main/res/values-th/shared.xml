@@ -39,6 +39,7 @@
     <string name="player_full_screen">เต็มหน้าจอ</string>
     <string name="player_go_to_album">ไปที่อัลบั้ม</string>
     <string name="player_go_to_artist">ไปที่ศิลปิน</string>
+    <string name="player_likes">ถูกใจ · %1$s</string>
     <string name="player_lyrics_copied">คัดลอกเนื้อเพลงแล้ว</string>
     <string name="player_lyrics_from_unison">เนื้อเพลงจาก Unison</string>
     <string name="player_lyrics_source">แหล่งที่มาของเนื้อเพลง</string>

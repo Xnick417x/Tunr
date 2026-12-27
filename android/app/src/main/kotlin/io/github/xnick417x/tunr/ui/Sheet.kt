@@ -97,6 +97,9 @@ import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.Unwanted
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -250,13 +253,21 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     if (forget != null) MenuRow(Glyph.Trash2, stringResource(R.string.remove_from_history)) { pick(forget) }
 }
 
+// How many people like a song on YouTube. Nothing when that's hidden or not known yet.
+@Composable
+fun rememberLikes(t: Track): Long? = rememberLoad("likes/${t.id}") { Engine.ask<Long?>("likes", "id" to t.id) }.value
+
 @Composable
 private fun SongInfo(t: Track) = Sheet(stringResource(R.string.ui_song_info)) {
     val credits = rememberLoad("credits/${t.id}") { Engine.ask<List<Credit>>("credits", "id" to t.id) }
+    val likes = rememberLikes(t)
+    val day = rememberLoad("uploaded/${t.id}") { Engine.ask<Long?>("upload_date", "id" to t.id) }
     Fact(stringResource(R.string.ui_title), t.title)
     Fact(stringResource(R.string.ui_artist), t.artist)
     t.album?.let { Fact(stringResource(R.string.ui_album), it.name) }
     t.duration?.let { Fact(stringResource(R.string.ui_duration), clock(it.toLong())) }
+    day.value?.let { Fact(stringResource(R.string.upload_date), LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))) }
+    likes?.let { n -> stringResource(R.string.player_likes, count(n)).split(" · ").let { Fact(it.first(), it.last()) } }
     Streams.known[t.id]?.let { s ->
         val kind = if (s.opus) "Opus" else "AAC"
         val rate = s.bitrate?.let { stringResource(R.string.ui_audio_kbps, "${it / 1000}") } ?: if (s.itag == 234) stringResource(R.string.ui_audio_kbps, "128") else null
