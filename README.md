@@ -38,14 +38,16 @@ Get the APK from [Releases](https://github.com/Xnick417x/Tunr/releases/latest) a
 ## Features
 
 - **Plays in the background**: controls in the notification, on the lock screen and on headphones. The queue is still there after a restart.
-- **Lyrics that follow the song**: word by word where available, with translations and romanization. Tap a line to jump to it. Tap the cover or swipe it up to open them, and swipe across or pull down to close them.
+- **Lyrics that follow the song**: word by word, also where only whole lines are timed, with translations and romanization. Tap a line to jump to it. Tap the cover or swipe it up to open them, and swipe across or pull down to close them.
 - **70 themes**, light and dark. See [Themes](#themes).
 - **Blurred glass**: the bars and menus blur what's behind them, over a background that drifts in the cover's colors.
 - **Your library**: sign in to see your playlists, albums, artists and liked songs, to like songs, and to make, edit and sort playlists. Browsing and playing work without an account too.
 - **Full-size covers**: the player shows the cover edge to edge, fading into the background.
+- **Landscape**: the cover or video on one half of the player, lyrics or queue on the other.
 - **Music videos**: switch a song to its video and back while it plays. Tap it to see the whole picture, or fill the screen with it.
 - **Podcasts**: search shows and episodes, skip back 10 or ahead 30 seconds, and go on where you left off.
-- **Home, Explore and search**: recommendations, charts, moods, new releases, and search with filters.
+- **Home, Explore and search**: recommendations, charts, moods, new releases, and search with filters. **Show more** at the end of a row on Home adds more like it.
+- **Not interested**: hold something YouTube Music recommends to see less like it, with undo. Needs an account.
 - **Queue**: drag to reorder, play next, radio with other mixes to pick from, shuffle, repeat, and autoplay of similar songs at the end.
 - **Live streams**: play them like songs, with the sound going on in the background.
 - **Downloads**: keep songs, albums and playlists on the phone and play them without a connection. They're `.opus` or `.m4a` files with the cover inside, and show in Android's Files app, to copy, share or delete.
