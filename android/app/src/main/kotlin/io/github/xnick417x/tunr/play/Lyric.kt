@@ -1,5 +1,6 @@
 package io.github.xnick417x.tunr.play
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,7 @@ import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import io.github.xnick417x.tunr.data.trusted
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -54,7 +56,10 @@ object Lyric {
                 sources = Downloads.lyrics(t.id).orEmpty()
                 if (sources.isEmpty()) problem = e
             }
-            picked = sources.best()
+            val ms = (t.duration ?: 0) * 1000L
+            picked = sources.best(ms)
+            val good = sources.trusted(ms)
+            Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" })
             loading = false
         }
     }

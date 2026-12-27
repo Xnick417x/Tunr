@@ -1,0 +1,56 @@
+package io.github.xnick417x.tunr.data
+
+import kotlin.math.abs
+
+// Most sources find lyrics by a song's names, so one can have another song's or another version's.
+private class Heard(l: Lyrics) {
+    private val sung = l.lines.filter { !it.instrumental && it.text.isNotBlank() }
+    val foreign = sung.sumOf { it.text.count { c -> c.isLetter() && c.code > 0x24F } } * 3 > sung.sumOf { it.text.count(Char::isLetter) }
+
+    // Short words are in every song, and some scripts don't put spaces between theirs.
+    val words = sung.flatMap { line ->
+        plain(line.text).split(' ').flatMap { w -> if (foreign && w.length > 2) w.windowed(2) else listOf(w) }
+    }.filterTo(HashSet()) { it.length >= if (foreign) 2 else 4 }
+    val starts = sung.groupBy { plain(it.text) }.filterValues { it.size == 1 }.mapValues { it.value[0].start }
+    val last = sung.maxOfOrNull { it.start } ?: 0
+
+    private fun plain(s: String) = s.lowercase().map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("").replace("  ", " ").trim()
+}
+
+// Whether both have the same song's words. Null: it can't be told.
+private fun same(a: Heard, b: Heard): Boolean? {
+    val few = minOf(a.words.size, b.words.size)
+    if (few < 8 || a.foreign != b.foreign) return null
+    val part = a.words.count { it in b.words }.toFloat() / few
+    return if (part >= 0.6f) true else if (part <= 0.35f) false else null
+}
+
+// How much later the lines of one start than the same lines of the other, in milliseconds.
+private fun later(a: Heard, b: Heard): Int? {
+    val off = a.starts.mapNotNull { (k, at) -> b.starts[k]?.let { at - it } }.sorted()
+    return if (off.size < 4) null else off[off.size / 2]
+}
+
+// Those the other sources don't speak against: with other words, or with the same ones at another time.
+fun List<Lyrics>.trusted(songMs: Long = 0): List<Int> {
+    val heard = map(::Heard)
+    return indices.filter { i ->
+        val me = heard[i]
+        val others = indices.filter { this[it].provider != this[i].provider }
+        val by = others.associateWith { same(me, heard[it]) }
+        val against = by.filterValues { it == false }.keys
+        if (against.size > by.values.count { it == true } && (against.size > 1 || against.any { this[it].provider == "YouTube Music" })) return@filter false
+        if (!this[i].synced) return@filter true
+        if (songMs > 0 && me.last > songMs + 1_500) return@filter false
+        val off = others.filter { this[it].synced && by[it] == true }.mapNotNull { later(me, heard[it]) }
+        val far = off.filter { abs(it) > 1_500 }.sorted()
+        !(far.size >= 2 && far.size > off.size - far.size && far.last() - far.first() <= 1_000)
+    }
+}
+
+// Which lyrics to show: the first to trust, or the first timed as well that also say who sings what.
+fun List<Lyrics>.best(songMs: Long = 0): Int {
+    val good = trusted(songMs).ifEmpty { indices.toList() }
+    val first = good.firstOrNull() ?: return 0
+    return good.firstOrNull { this[it].duet && this[it].timing >= this[first].timing } ?: first
+}

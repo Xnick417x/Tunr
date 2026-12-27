@@ -182,6 +182,25 @@ class CoreTest {
     }
 
     @Test
+    fun `lyrics of another song or version are left aside`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
+        val other = listOf("Concrete towers burning brightly", "Engines screaming down the highway", "Midnight dealers counting money", "Broken bottles, crooked policemen", "Sirens chasing after shadows")
+        fun of(by: String, lines: List<String>, late: Int = 0, sync: String = "Line") =
+            io.github.xnick417x.tunr.data.Lyrics(by, sync, lines = lines.mapIndexed { i, s -> io.github.xnick417x.tunr.data.LyricLine(start = 10_000 + i * 5_000 + late, dur = 4_000, text = s) })
+        // Two against one, or YouTube Music's own words against it.
+        assertEquals(1, listOf(of("A", other, sync = "Word"), of("B", song), of("C", song)).best())
+        assertEquals(1, listOf(of("A", other, sync = "Word"), of("YouTube Music", song)).best())
+        assertEquals(0, listOf(of("A", other, sync = "Word"), of("B", song)).best())
+        // The same words, but timed for a version with a longer opening.
+        assertEquals(1, listOf(of("A", song, 9_000, "Word"), of("B", song), of("C", song, 300)).best())
+        assertEquals(0, listOf(of("A", song, 400, "Word"), of("B", song), of("C", song)).best())
+        // One that goes on after the song has ended.
+        assertEquals(1, listOf(of("A", song, 60_000, "Word"), of("B", song)).best(40_000))
+        // Another script says nothing about the words.
+        assertEquals(0, listOf(of("A", listOf("君が好きだと叫びたい", "明日を変えてみよう", "凍りついてく時間を"), sync = "Word"), of("YouTube Music", song)).best())
+    }
+
+    @Test
     fun `lyrics that name the singers come first when timed as well`() {
         fun of(sync: String, vararg singers: String?) = io.github.xnick417x.tunr.data.Lyrics("x", sync, lines = singers.map { io.github.xnick417x.tunr.data.LyricLine(agent = it) })
         assertEquals(1, listOf(of("Word", null, null), of("Word", "v1", "v2")).best())

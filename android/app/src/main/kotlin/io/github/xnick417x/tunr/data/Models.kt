@@ -239,9 +239,6 @@ data class Lyrics(
     val duet get() = lines.mapNotNull { it.agent }.filter { it != "v1000" }.distinct().size > 1
 }
 
-// Which lyrics to show: the first, or the first timed as well that also say who sings what.
-fun List<Lyrics>.best() = indexOfFirst { it.duet && it.timing >= first().timing }.coerceAtLeast(0)
-
 @Serializable
 data class Stream(
     val source: String,
