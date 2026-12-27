@@ -29,6 +29,9 @@ fun begins(end: Long, length: Long, sung: Long?): Long {
     return if (sung == null) usual else maxOf(usual, minOf(sung, end - minOf(length, 2_000)))
 }
 
+// How long it takes (ms): as long as chosen, also over what follows the last words. In a very short one the next song would jump in.
+fun lasts(length: Long, rest: Long): Long = minOf(length, maxOf(rest - 100, 4_000))
+
 // As Aeri does it: a second player has the queue and the next song ready, and the two trade places when it's due.
 // The old one then only plays its song to the end, getting quieter.
 class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPlayer, private val edges: suspend (Int, Int) -> Edges, private val sung: () -> Long?, private val swap: (ExoPlayer) -> ExoPlayer) {
@@ -88,7 +91,7 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
             cutting = false
             missed = null
             Log.i("Tunr", "crossfade from ${main.currentPosition} ms, the music ends at $end, the last words at $words")
-            job = scope.launch { fade(next, minOf(length, (if (left > 1_000) left else rest) - 100)) }
+            job = scope.launch { fade(next, lasts(length, rest)) }
         } else if (due) missed = "the next song is in state ${next.playbackState}, ${next.playerError?.errorCodeName ?: "no error"}, with $rest ms left"
     }
 
@@ -109,7 +112,8 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
             if (old.currentMediaItemIndex + 1 < old.mediaItemCount) old.removeMediaItems(old.currentMediaItemIndex + 1, old.mediaItemCount)
             var gone = 0L
             var last = SystemClock.elapsedRealtime()
-            while (gone < length && !cutting && old.playbackState == Player.STATE_READY) {
+            // The next song goes on getting louder when the old one is over first.
+            while (gone < length && !cutting && next.playbackState != Player.STATE_IDLE && next.playbackState != Player.STATE_ENDED) {
                 // Both stop when the music is paused, and the old song waits for a new one that still loads.
                 old.playWhenReady = next.playWhenReady
                 val now = SystemClock.elapsedRealtime()

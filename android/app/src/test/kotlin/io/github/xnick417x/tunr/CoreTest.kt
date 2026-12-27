@@ -44,6 +44,7 @@ import io.github.xnick417x.tunr.play.Stereo
 import io.github.xnick417x.tunr.play.begins
 import io.github.xnick417x.tunr.data.over
 import io.github.xnick417x.tunr.play.crossfade
+import io.github.xnick417x.tunr.play.lasts
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.min
@@ -242,6 +243,10 @@ class CoreTest {
         assertEquals(196_500L, begins(200_000, 6_000, 196_500))
         assertEquals(198_000L, begins(200_000, 6_000, 199_900))
         assertEquals(199_000L, begins(200_000, 1_000, 210_000))
+        assertEquals(6_000L, lasts(6_000, 9_000))
+        assertEquals(4_900L, lasts(6_000, 5_000))
+        assertEquals(4_000L, lasts(6_000, 2_000))
+        assertEquals(1_000L, lasts(1_000, 2_000))
         val line = LyricLine(start = 190_000, dur = 40_000, text = "the last one")
         assertEquals(196_000, Lyrics("x", "Line", lines = listOf(line, LyricLine(start = 230_000, text = ""))).over())
         val parts = listOf(LyricPart(190_000, 500, "the "), LyricPart(190_500, 900, "last"))
