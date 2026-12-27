@@ -8,14 +8,15 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asinh
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sinh
 import kotlin.math.sqrt
-import kotlin.math.tanh
 
 val BANDS = floatArrayOf(31.25f, 62.5f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f)
 const val MAX_DB = 12f
@@ -97,12 +98,6 @@ object EqMath {
         for (c in n - 1 downTo 0) x[c] = (b[c] - (c + 1 until n).sumOf { a[c][it] * x[it] }) / a[c][c]
         return x
     }
-
-    // How far to turn down so the curve's highest point doesn't clip.
-    fun headroom(coefs: List<Coefs>, rate: Double): Double {
-        val peak = (0..480).maxOf { curve(coefs, 10 * (rate / 20.0).pow(it / 480.0), rate) }
-        return if (peak > 0) -(peak + 0.1) else 0.0
-    }
 }
 
 // The desktop app's bass boost: a low shelf at 100 Hz on top of the equalizer, up to 10 dB.
@@ -114,8 +109,6 @@ class Bass(private val rate: Double, channels: Int, amount: Int) {
     private var at = 0
     private var k = shelf()
     private val state = Array(channels) { DoubleArray(2) }
-    private var gain = 1.0
-    private val rest = 1.0 / (0.25 * rate)
     var on = amount > 0
         private set
 
@@ -136,31 +129,71 @@ class Bass(private val rate: Double, channels: Int, amount: Int) {
         return EqMath.Coefs(a * (up - down * c + slope) / a0, 2 * a * (down - up * c) / a0, a * (up - down * c - slope) / a0, -2 * (down + up * c) / a0, (up + down * c - slope) / a0)
     }
 
-    // What it lifts past full scale is turned down at once, and comes back slowly.
     fun process(frame: DoubleArray) {
         if (at == 0) {
             if (step < 1) {
                 step = min(1.0, step + 32 / (0.15 * rate))
                 db = from + (target - from) * step
                 k = shelf()
-            } else if (db == 0.0 && gain == 1.0 && state.all { z -> z.all { abs(it) < 1e-7 } }) {
+            } else if (db == 0.0 && state.all { z -> z.all { abs(it) < 1e-7 } }) {
                 on = false
                 return
             }
         }
         at = (at + 1) % 32
-        var peak = 0.0
         for (c in frame.indices) {
             val (x, z) = frame[c] to state[c]
             val y = k.b0 * x + z[0]
             z[0] = k.b1 * x - k.a1 * y + z[1]
             z[1] = k.b2 * x - k.a2 * y
             frame[c] = y
-            peak = max(peak, abs(y))
         }
-        gain = min(1.0, gain + rest)
-        if (peak * gain > 0.9) gain = 0.9 / peak
-        for (c in frame.indices) frame[c] *= gain
+    }
+}
+
+// The desktop app's limiter: what is boosted keeps its strength, and only peaks past -1 dB are turned down.
+// It looks 5 ms ahead, so it's down before a peak comes out. The sound is always that much behind.
+class Limiter(rate: Int, private val channels: Int) {
+    private val ahead = max(2, rate / 200)
+    private val delay = DoubleArray(ahead * channels)
+    val held get() = min(n, ahead.toLong()).toInt()
+    // The loudest of the frames still to come out, in falling order: each one's number and height.
+    private val numbers = LongArray(ahead + 1)
+    private val heights = DoubleArray(ahead + 1)
+    private var first = 0
+    private var count = 0
+    private var n = 0L
+    private var gain = 1.0
+    private val attack = 1 - exp(-6.0 / (ahead - 1))
+    private val release = 1 - exp(-1.0 / (0.1 * rate))
+
+    // Off, it only lets go of what it still holds.
+    fun process(frame: DoubleArray, on: Boolean) {
+        var peak = 0.0
+        val at = (n % ahead).toInt() * channels
+        for (c in 0 until channels) {
+            val x = frame[c]
+            peak = max(peak, abs(x))
+            frame[c] = delay[at + c] * gain
+            delay[at + c] = x
+        }
+        if (!on) peak = 0.0
+        while (count > 0 && heights[(first + count - 1) % heights.size] <= peak) count--
+        val end = (first + count++) % heights.size
+        numbers[end] = n
+        heights[end] = peak
+        while (numbers[first] + ahead <= n) {
+            first = (first + 1) % heights.size
+            count--
+        }
+        n++
+        val want = if (heights[first] > CEILING) CEILING / heights[first] else 1.0
+        gain += (want - gain) * if (want < gain) attack else release
+        if (want == 1.0 && gain > 0.99999) gain = 1.0
+    }
+
+    companion object {
+        const val CEILING = 0.891
     }
 }
 
@@ -176,6 +209,7 @@ class SoundProcessor : BaseAudioProcessor() {
     private var state = Array(0) { DoubleArray(20) }
     private var frame = DoubleArray(0)
     private var bass: Bass? = null
+    private var limiter: Limiter? = null
     private var step = 0.001
 
     fun set(gainDb: Float, eq: FloatArray?, bass: Int = 0) {
@@ -191,6 +225,7 @@ class SoundProcessor : BaseAudioProcessor() {
         state = Array(inputAudioFormat.channelCount) { DoubleArray(20) }
         frame = DoubleArray(inputAudioFormat.channelCount)
         bass = Bass(inputAudioFormat.sampleRate.toDouble(), inputAudioFormat.channelCount, want.bass)
+        limiter = Limiter(inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
         step = 1.0 / (0.05 * inputAudioFormat.sampleRate)
         made = null
         prepare()
@@ -202,7 +237,7 @@ class SoundProcessor : BaseAudioProcessor() {
         if (w === made) return
         val rate = inputAudioFormat.sampleRate.toDouble()
         coefs = w.eq?.let { EqMath.design(it, rate) }.orEmpty()
-        goal = w.gain * if (coefs.isEmpty()) 1.0 else 10.0.pow(EqMath.headroom(coefs, rate) / 20)
+        goal = w.gain.toDouble()
         bass?.set(w.bass)
         made = w
     }
@@ -212,17 +247,14 @@ class SoundProcessor : BaseAudioProcessor() {
         if (size == 0) return
         prepare()
         val out = replaceOutputBuffer(size)
-        val low = bass?.takeIf { it.on }
-        if (coefs.isEmpty() && goal == 1.0 && level == 1.0 && low == null) {
-            out.put(inputBuffer)
-        } else {
-            val channels = inputAudioFormat.channelCount
-            while (inputBuffer.remaining() >= 2 * channels) {
-                level = if (level < goal) min(goal, level + step) else max(goal, level - step)
-                for (c in 0 until channels) frame[c] = filter(inputBuffer.short / 32768.0, state[c]) * level
-                low?.process(frame)
-                for (x in frame) out.putShort(limit(x))
-            }
+        val channels = inputAudioFormat.channelCount
+        while (inputBuffer.remaining() >= 2 * channels) {
+            level = if (level < goal) min(goal, level + step) else max(goal, level - step)
+            for (c in 0 until channels) frame[c] = filter(inputBuffer.short / 32768.0, state[c]) * level
+            val low = bass?.takeIf { it.on }
+            low?.process(frame)
+            limiter?.process(frame, coefs.isNotEmpty() || low != null || level > 1)
+            for (x in frame) out.putShort(whole(x))
         }
         out.flip()
     }
@@ -239,10 +271,18 @@ class SoundProcessor : BaseAudioProcessor() {
         return x
     }
 
-    // Untouched up to 90 %, then rounded off instead of cut.
-    private fun limit(x: Double): Short {
-        val a = abs(x)
-        val y = if (a <= 0.9) a else 0.9 + 0.1 * tanh((a - 0.9) / 0.1)
-        return ((if (x < 0) -y else y) * 32767).toInt().toShort()
+    // What was held back in the limiter at the end of the music.
+    override fun onQueueEndOfStream() {
+        val l = limiter ?: return
+        val out = replaceOutputBuffer(l.held * 2 * inputAudioFormat.channelCount)
+        repeat(l.held) {
+            frame.fill(0.0)
+            l.process(frame, true)
+            for (x in frame) out.putShort(whole(x))
+        }
+        out.flip()
     }
+
+    // Exactly what came in, when nothing was changed.
+    private fun whole(x: Double): Short = (x * 32768).roundToInt().coerceIn(-32768, 32767).toShort()
 }

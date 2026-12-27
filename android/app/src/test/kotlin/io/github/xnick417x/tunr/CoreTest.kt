@@ -40,6 +40,7 @@ import androidx.media3.common.audio.AudioProcessor
 import io.github.xnick417x.tunr.play.SoundProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.min
 import org.junit.Assert.assertEquals
 import io.github.xnick417x.tunr.data.sung
 import org.junit.Assert.assertNotSame
@@ -56,8 +57,6 @@ class CoreTest {
         for (rate in listOf(44_100.0, 48_000.0)) for (gains in shapes) {
             val coefs = EqMath.design(gains, rate)
             BANDS.forEachIndexed { i, f -> assertEquals("$rate $f", gains[i].toDouble(), EqMath.curve(coefs, f.toDouble(), rate), 0.4) }
-            val room = EqMath.headroom(coefs, rate)
-            for (f in 20..20_000 step 50) assertTrue(EqMath.curve(coefs, f.toDouble(), rate) + room <= 0.05)
         }
     }
 
@@ -93,6 +92,81 @@ class CoreTest {
         return 10 * kotlin.math.log10(power)
     }
 
+    // One side of what comes out of the player for a sound, with the end that was held back.
+    private fun heard(eq: FloatArray?, bass: Int, long: Int, of: (Int) -> Double): DoubleArray {
+        val sound = SoundProcessor()
+        sound.set(0f, eq, bass)
+        sound.configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
+        sound.flush(AudioProcessor.StreamMetadata.DEFAULT)
+        val out = ArrayList<Double>()
+        fun take() = sound.output.let { o -> while (o.hasRemaining()) { out += o.short / 32768.0; o.short } }
+        for (from in 0 until long step 960) {
+            val given = ByteBuffer.allocateDirect(960 * 4).order(ByteOrder.nativeOrder())
+            for (n in from until min(from + 960, long)) repeat(2) { given.putShort((of(n) * 32767).toInt().toShort()) }
+            given.flip()
+            sound.queueInput(given)
+            take()
+        }
+        sound.queueEndOfStream()
+        take()
+        assertTrue(sound.isEnded)
+        return out.toDoubleArray()
+    }
+
+    private fun band(i: Int) = FloatArray(10) { if (it == i) 12f else 0f }
+
+    private fun power(a: DoubleArray) = 10 * kotlin.math.log10(a.drop(24_000).sumOf { it * it })
+
+    @Test
+    fun `a boosted band is louder and the others stay`() {
+        for (i in 1..8) {
+            val hz = BANDS[i].toDouble()
+            fun lift(at: Double) = { of: (Int) -> Double -> power(heard(band(i), 0, 96_000, of)) - power(heard(null, 0, 96_000, of)) }.let { it { n -> tone(at, 0.1, n) } }
+            assertEquals("$hz itself", 12.0, lift(hz), 0.5)
+            assertEquals("far from $hz", 0.0, lift(if (i < 5) 12_000.0 else 60.0), 0.5)
+        }
+    }
+
+    @Test
+    fun `a boost never clips or makes a loud song quieter`() {
+        val dice = java.util.Random(7)
+        val noise = DoubleArray(96_000) { n -> 0.25 * tone(110.0, 1.0, n) + 0.2 * tone(440.0, 1.0, n) + 0.12 * tone(2_000.0, 1.0, n) + 0.08 * tone(9_000.0, 1.0, n) + 0.3 * (dice.nextDouble() - 0.5) }
+        val flat = power(heard(null, 0, noise.size) { noise[it] })
+        for (i in 0..9) heard(band(i), 0, noise.size) { noise[it] }.let { out ->
+            assertTrue("band $i clips at ${out.maxOf { kotlin.math.abs(it) }}", out.all { kotlin.math.abs(it) < 0.93 })
+            assertTrue("band $i: ${power(out) - flat}", power(out) > flat - 0.1)
+        }
+    }
+
+    @Test
+    fun `without a boost the sound is untouched`() {
+        val dice = java.util.Random(3)
+        val song = DoubleArray(20_000) { dice.nextDouble() * 1.99 - 0.995 }
+        val out = heard(null, 0, song.size) { song[it] }
+        val late = out.size - song.size
+        assertEquals(240, late)
+        assertTrue(song.indices.all { out[it + late] == (song[it] * 32767).toInt() / 32768.0 })
+    }
+
+    // For measuring by hand: puts build/pcm/in*.pcm through the player's sound with some settings.
+    @Test
+    fun `songs through the equalizer`() {
+        val dir = java.io.File("build/pcm")
+        val sets = mapOf("flat" to FloatArray(10), "2k" to FloatArray(10) { if (it == 6) 12f else 0f }, "bass" to floatArrayOf(6f, 5f, 4f, 2f, 0.5f, 0f, 0f, 0f, 0f, 0f), "rock" to floatArrayOf(4f, 3f, 2f, 0f, -1f, -1f, 1f, 2f, 3f, 4f), "all" to FloatArray(10) { 12f })
+        for (f in dir.listFiles().orEmpty().filter { it.name.matches(Regex("in\\d+\\.pcm")) }) for ((name, eq) in sets) {
+            val sound = SoundProcessor()
+            sound.set(0f, eq, 0)
+            sound.configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
+            sound.flush(AudioProcessor.StreamMetadata.DEFAULT)
+            java.io.File(dir, "$name-${f.name}").outputStream().use { to ->
+                f.readBytes().asSequence().chunked(3840).forEach { part ->
+                    sound.queueInput(ByteBuffer.allocateDirect(part.size).order(ByteOrder.nativeOrder()).put(part.toByteArray()).apply { flip() })
+                    sound.output.let { o -> ByteArray(o.remaining()).also(o::get).let(to::write) }
+                }
+            }
+        }
+    }
+
     @Test
     fun `bass boost is heard in what the player puts out`() {
         assertEquals(9.0, played(50.0, 100) - played(50.0, 0), 1.0)
@@ -102,9 +176,8 @@ class CoreTest {
 
     @Test
     fun `bass boost keeps loud songs clean`() {
-        val bass = Bass(48_000.0, 1, 100)
-        val out = DoubleArray(96_000) { n -> doubleArrayOf(tone(50.0, 0.9, n)).also(bass::process)[0] }.copyOfRange(48_000, 96_000)
-        assertTrue(out.all { kotlin.math.abs(it) <= 0.9001 })
+        val out = heard(null, 100, 96_000) { tone(50.0, 0.9, it) }.copyOfRange(48_000, 96_000)
+        assertTrue(out.all { kotlin.math.abs(it) <= 0.9 })
         // How much of the second to tenth overtone there is, against the tone itself.
         fun part(hz: Double) = kotlin.math.hypot(out.indices.sumOf { out[it] * kotlin.math.sin(2 * Math.PI * hz * it / 48_000) }, out.indices.sumOf { out[it] * kotlin.math.cos(2 * Math.PI * hz * it / 48_000) })
         val dirt = kotlin.math.sqrt((2..10).sumOf { part(50.0 * it).let { p -> p * p } }) / part(50.0)
