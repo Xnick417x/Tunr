@@ -6,4 +6,5 @@
 - The equalizer is in the player's tools
 - History loads older songs
 - Error messages in your language
+- Fixed: equalizer boosts made songs quieter
 - Fixed: missing lyrics and singer colors for songs opened from Home
