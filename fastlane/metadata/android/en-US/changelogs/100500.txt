@@ -1,0 +1,8 @@
+- Words light up closer to the singing, and flow from one to the next
+- Lyrics for more songs, also for many uploads by fans
+- New themes from Aeri's site, downloaded with a tap, with their download counts
+- Like counts in the player, and the upload date in Song info
+- Tapping the song that's playing opens the player
+- History loads older songs
+- Error messages in your language
+- Fixed: missing lyrics and singer colors for songs opened from Home

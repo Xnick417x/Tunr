@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.xnick417x.tunr"
         minSdk = 31
         targetSdk = 36
-        versionCode = 100400
-        versionName = "0.1.4"
+        versionCode = 100500
+        versionName = "0.1.5"
         ndk { abiFilters += "arm64-v8a" }
     }
 
