@@ -13,6 +13,7 @@ import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.FileDataSource
 import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.ContentMetadata
@@ -156,6 +157,8 @@ object Streams {
         val saved = Downloads.folder(id).takeIf { s.source == "saved" }
         val cached = CacheDataSource.Factory()
             .setCache(cache)
+            // A piece can only be read once it's whole, and the lyrics wait for the song's opening.
+            .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setFragmentSize(512 * 1024L))
             .setCacheKeyFactory(CacheKeyFactory { key(id, s, it.uri.path.orEmpty().ifEmpty { "/" }) })
             .setUpstreamDataSourceFactory { Fetch(s) }
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
