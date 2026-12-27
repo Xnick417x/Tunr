@@ -93,4 +93,5 @@
     <string name="song_refused">O YouTube recusou esta música. Tente novamente mais tarde.</string>
     <string name="not_changed">O YouTube Music não aceitou a alteração. Tente novamente.</string>
     <string name="went_wrong">Algo correu mal. Tente novamente.</string>
+    <string name="upload_date">Data de carregamento</string>
 </resources>

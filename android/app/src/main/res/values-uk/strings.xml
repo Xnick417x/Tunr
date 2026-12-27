@@ -93,4 +93,5 @@
     <string name="song_refused">YouTube відхилив цю пісню. Спробуйте пізніше.</string>
     <string name="not_changed">YouTube Music не прийняв зміну. Спробуйте ще раз.</string>
     <string name="went_wrong">Щось пішло не так. Спробуйте ще раз.</string>
+    <string name="upload_date">Дата завантаження</string>
 </resources>

@@ -94,4 +94,5 @@
     <string name="song_refused">YouTube refused this song. Try again later.</string>
     <string name="not_changed">YouTube Music didn\'t take the change. Try again.</string>
     <string name="went_wrong">Something went wrong. Try again.</string>
+    <string name="upload_date">Upload date</string>
 </resources>

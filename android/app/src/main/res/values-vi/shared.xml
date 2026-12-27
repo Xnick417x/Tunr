@@ -39,6 +39,7 @@
     <string name="player_full_screen">Toàn màn hình</string>
     <string name="player_go_to_album">Đi tới album</string>
     <string name="player_go_to_artist">Tới nghệ sĩ</string>
+    <string name="player_likes">Lượt thích · %1$s</string>
     <string name="player_lyrics_copied">Đã sao chép lời bài hát</string>
     <string name="player_lyrics_from_unison">Lời từ Unison</string>
     <string name="player_lyrics_source">Nguồn lời bài hát</string>

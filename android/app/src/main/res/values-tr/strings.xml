@@ -93,4 +93,5 @@
     <string name="song_refused">YouTube bu şarkıyı reddetti. Daha sonra tekrar deneyin.</string>
     <string name="not_changed">YouTube Music değişikliği kabul etmedi. Tekrar deneyin.</string>
     <string name="went_wrong">Bir şeyler ters gitti. Tekrar deneyin.</string>
+    <string name="upload_date">Yüklenme tarihi</string>
 </resources>

@@ -93,4 +93,5 @@
     <string name="song_refused">YouTube 拒絕播放這首歌曲。請稍後再試。</string>
     <string name="not_changed">YouTube Music 未接受這項變更。請再試一次。</string>
     <string name="went_wrong">發生錯誤。請再試一次。</string>
+    <string name="upload_date">上傳日期</string>
 </resources>

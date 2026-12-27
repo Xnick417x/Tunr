@@ -39,6 +39,7 @@
     <string name="player_full_screen">पूर्ण स्क्रीन</string>
     <string name="player_go_to_album">एल्बम पर जाएँ</string>
     <string name="player_go_to_artist">कलाकार के पास जाएँ</string>
+    <string name="player_likes">लाइक · %1$s</string>
     <string name="player_lyrics_copied">गीत कॉपी किए गए</string>
     <string name="player_lyrics_from_unison">Unison के बोल</string>
     <string name="player_lyrics_source">गीत स्रोत</string>

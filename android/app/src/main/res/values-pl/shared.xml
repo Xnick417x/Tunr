@@ -39,6 +39,7 @@
     <string name="player_full_screen">Pełny ekran</string>
     <string name="player_go_to_album">Przejdź do albumu</string>
     <string name="player_go_to_artist">Przejdź do wykonawcy</string>
+    <string name="player_likes">Polubienia · %1$s</string>
     <string name="player_lyrics_copied">Skopiowano tekst</string>
     <string name="player_lyrics_from_unison">Tekst z Unison</string>
     <string name="player_lyrics_source">Źródło tekstu</string>

@@ -39,6 +39,7 @@
     <string name="player_full_screen">Layar penuh</string>
     <string name="player_go_to_album">Buka album</string>
     <string name="player_go_to_artist">Buka artis</string>
+    <string name="player_likes">Suka · %1$s</string>
     <string name="player_lyrics_copied">Lirik disalin</string>
     <string name="player_lyrics_from_unison">Lirik dari Unison</string>
     <string name="player_lyrics_source">Sumber lirik</string>

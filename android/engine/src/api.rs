@@ -270,6 +270,9 @@ impl Engine {
             }
             "related" => json!(ytm::related(api, need(a, "id")?, auth).await?),
             "credits" => json!(ytm::credits(api, need(a, "id")?).await?.iter().map(|c| json!({ "role": c.role, "names": c.names })).collect::<Vec<_>>()),
+            "likes" => json!(heatmap::fetch(&proxy::http(), need(a, "id")?).await?.likes),
+            // In days since 1970.
+            "upload_date" => json!(innertube::upload_date(&proxy::http(), need(a, "id")?).await?),
             "lyrics" => self.lyrics(a).await?,
             "intro" => {
                 let t: Track = serde_json::from_value(a["track"].clone())?;
@@ -615,6 +618,8 @@ mod tests {
             ("charts", json!({})),
             ("new_albums", json!({})),
             ("credits", json!({ "id": id })),
+            ("likes", json!({ "id": id })),
+            ("upload_date", json!({ "id": id })),
             ("sponsor", json!({ "id": id })),
             ("link", json!({ "url": format!("https://music.youtube.com/watch?v={id}") })),
             ("lyrics", json!({ "track": track })),

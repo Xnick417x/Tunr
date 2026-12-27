@@ -39,6 +39,7 @@
     <string name="player_full_screen">전체 화면</string>
     <string name="player_go_to_album">앨범 바로가기</string>
     <string name="player_go_to_artist">아티스트로 이동</string>
+    <string name="player_likes">좋아요 · %1$s</string>
     <string name="player_lyrics_copied">가사가 복사되었습니다</string>
     <string name="player_lyrics_from_unison">Unison의 가사</string>
     <string name="player_lyrics_source">가사 출처</string>

@@ -39,6 +39,7 @@
     <string name="player_full_screen">Volledig scherm</string>
     <string name="player_go_to_album">Naar album</string>
     <string name="player_go_to_artist">Naar artiest</string>
+    <string name="player_likes">Likes · %1$s</string>
     <string name="player_lyrics_copied">Songtekst gekopieerd</string>
     <string name="player_lyrics_from_unison">Songtekst van Unison</string>
     <string name="player_lyrics_source">Songtekstbron</string>
