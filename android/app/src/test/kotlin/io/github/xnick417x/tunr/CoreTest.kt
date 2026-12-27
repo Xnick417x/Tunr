@@ -48,6 +48,7 @@ import io.github.xnick417x.tunr.data.translateInto
 import io.github.xnick417x.tunr.data.without
 import io.github.xnick417x.tunr.ui.decoded
 import io.github.xnick417x.tunr.ui.leaves
+import io.github.xnick417x.tunr.data.Twin
 import io.github.xnick417x.tunr.ui.spans
 import io.github.xnick417x.tunr.ui.sprung
 import org.junit.Assert.assertEquals
@@ -360,6 +361,24 @@ class CoreTest {
         // Right after another it waits for it to end, and after a break it comes a little early.
         assertEquals(listOf(800, 4_000, 8_800, 9_100), lines.indices.map { leaves(lines, it, "fade") })
         assertEquals(listOf(850, 4_000, 8_850, 9_100), lines.indices.map { leaves(lines, it, "spring") })
+    }
+
+    @Test
+    fun `lyrics of the album follow a video with scenes in it`() {
+        val dice = java.util.Random(7)
+        fun sound(n: Int) = FloatArray(n) { if (dice.nextInt(20) == 0) dice.nextFloat() * 3 else dice.nextFloat() * 0.3f }
+        val album = sound(12_000)
+        // 20 s come before it, and 11 s after its first minute.
+        val video = sound(2_000) + album.copyOfRange(0, 6_000) + sound(1_100) + album.copyOfRange(6_000, 12_000) + sound(500)
+        val twin = Twin.of(album, video)!!
+        assertEquals(listOf(20_000, 20_000, 31_000, 31_000), listOf(5_000, 58_000, 60_500, 110_000).map { twin.later(it) })
+        assertEquals(null, Twin.of(album, sound(14_000)))
+        // Words start where the sound does, in the album's version or already in the video's.
+        val at = album.indices.filter { album[it] > 2f && it % 100 < 50 }.map { it * 10 }
+        val made = Lyrics("A", "Line", lines = at.map { LyricLine(it, 300, "words of it") })
+        val fit = twin.fit(made)
+        assertEquals(at.map { it + if (it < 60_000) 20_000 else 31_000 }, fit.lines.map { it.start })
+        assertEquals(fit, twin.fit(fit))
     }
 
     @Test

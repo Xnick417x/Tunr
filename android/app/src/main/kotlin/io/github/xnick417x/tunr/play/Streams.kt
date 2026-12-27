@@ -149,6 +149,22 @@ object Streams {
         }
     }
 
+    // All of a file. What isn't on the phone yet is loaded, and kept for playing it.
+    fun file(id: String, s: Stream): ByteArray? {
+        val size = Downloads.folder(id).resolve("audio").takeIf { s.source == "saved" }?.length() ?: s.size
+        if (size !in 1..40_000_000) return null
+        val from = source(id, s).createDataSource()
+        return try {
+            from.open(DataSpec(Uri.parse("tunr://$id/"), 0, size))
+            ByteArray(size.toInt()).also { b ->
+                var at = 0
+                while (at < b.size) at += from.read(b, at, b.size - at).also { if (it < 0) return null }
+            }
+        } finally {
+            from.close()
+        }
+    }
+
     private fun key(id: String, s: Stream, path: String) = "$id/${s.itag}$path"
 
     fun source(id: String, s: Stream): DataSource.Factory {

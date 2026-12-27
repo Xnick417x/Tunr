@@ -178,6 +178,7 @@ object Lyric {
                 show(found, ms)
             }
             // A video often opens later than the album's version, which most lyrics are made for.
+            val told = found
             val made = found.madeForIt()
             val intro = if (made == null) 0 else intro(t)
             if (made != null && intro != 0) {
@@ -190,11 +191,28 @@ object Lyric {
             val lent = (if (intro != 0) ", starts $intro ms later" else "") + (if (by != 0) ", moved by $by ms" else "") + now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty() + (if (now?.duet == true) ", singers" else "")
             Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" } + lent)
             loading = false
+            if (t.moves) beside(t, told, ms)
             listen(t)
         }
     }
 
     // The singing itself says where the words belong, as the sources can be off by a little.
+    // The album's version tells where each part of the song is in a video.
+    private suspend fun beside(t: Track, found: List<Lyrics>, ms: Long) {
+        if (found.none { it.synced } && own?.synced != true) return
+        val began = System.nanoTime()
+        val twin = try {
+            Listen.twin(t)
+        } catch (e: EngineError) {
+            null
+        }
+        Log.i("Tunr", "beside the album's version, ${t.id}: ${twin ?: "none like it"} (after ${(System.nanoTime() - began) / 1_000_000} ms)")
+        if (twin == null || twin.most < 150) return
+        val (mine, all) = withContext(Dispatchers.Default) { own?.let(twin::fit) to found.map(twin::fit) }
+        own = mine
+        show(all, ms)
+    }
+
     private suspend fun listen(t: Track) {
         if (sources.none { l -> l.lines.any { it.parts.isNotEmpty() } }) return
         val starts = Listen.starts(t.id) ?: return

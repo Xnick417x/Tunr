@@ -6,8 +6,15 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.util.Log
 import io.github.xnick417x.tunr.data.Onsets
+import io.github.xnick417x.tunr.data.Stream
+import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.TrackPage
+import io.github.xnick417x.tunr.data.Twin
+import io.github.xnick417x.tunr.engine.Engine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -22,13 +29,39 @@ object Listen {
         var tries = 0
         while (tries++ < 120) {
             val file = withContext(Dispatchers.IO) { runCatching { Streams.opening(id, SECONDS) }.getOrNull() }
-            if (file != null) return withContext(Dispatchers.Default) { heard(file) }?.also { last = id to it }
+            if (file != null) return heard(file, SECONDS)?.also { last = id to it }
             delay(1_000)
         }
         return null
     }
 
-    private suspend fun heard(file: ByteArray): FloatArray? = withContext(Dispatchers.Default) {
+    // A video beside the album's version of its song, which lyrics are made for. A video can have scenes between the verses.
+    suspend fun twin(t: Track): Twin? = coroutineScope {
+        var tries = 0
+        while (Streams.known[t.id] == null) if (tries++ < 60) delay(500) else return@coroutineScope null
+        val video = async {
+            // The player goes first, for a while. It leaves out openings without music, so they may never come by themselves.
+            var left = 6
+            while (left-- > 0 && withContext(Dispatchers.IO) { runCatching { Streams.opening(t.id, 100) }.getOrNull() } == null) delay(500)
+            Streams.known[t.id]?.let { whole(t.id, it) }?.also { last = t.id to it }
+        }
+        val songs = Engine.ask<TrackPage>("search_tracks", "query" to "${t.title.replace(Regex("[(\\[].*?[)\\]]"), " ")} ${t.artists.firstOrNull()?.name.orEmpty()}", "quiet" to true).tracks
+        val names = "${t.title} ${t.artist}".lowercase()
+        // Covers have the same title, so one of the singers has to be named too.
+        songs.filter { s -> s.id != t.id && !s.moves && s.artists.any { it.name.lowercase() in names } }.take(2).firstNotNullOfOrNull { s ->
+            val album = whole(s.id, Streams.resolve(s.id, false, false))
+            val mine = video.await()
+            if (album == null || mine == null) null else withContext(Dispatchers.Default) { Twin.of(album, mine) }
+        }
+    }
+
+    private suspend fun whole(id: String, s: Stream): FloatArray? {
+        if (s.live || s.segments.isNotEmpty() || s.durationMs !in 1..900_000) return null
+        val file = withContext(Dispatchers.IO) { runCatching { Streams.file(id, s) }.getOrNull() } ?: return null
+        return heard(file, (s.durationMs / 1000).toInt() + 1)
+    }
+
+    private suspend fun heard(file: ByteArray, seconds: Int): FloatArray? = withContext(Dispatchers.Default) {
         val x = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -59,7 +92,7 @@ object Listen {
                 }
                 if (n < 0) continue
                 // A quarter of the samples is enough for a voice.
-                val into = onsets ?: Onsets(rate / 4, SECONDS).also { onsets = it }
+                val into = onsets ?: Onsets(rate / 4, seconds).also { onsets = it }
                 val sound = codec.getOutputBuffer(n)!!.position(info.offset).limit(info.offset + info.size).let { (it as java.nio.ByteBuffer).slice().order(java.nio.ByteOrder.nativeOrder()).asShortBuffer() }
                 while (sound.hasRemaining()) {
                     sum += sound.get()
