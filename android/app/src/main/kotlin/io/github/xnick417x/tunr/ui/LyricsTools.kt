@@ -125,15 +125,15 @@ fun PickBar(modifier: Modifier, lines: List<String>) = Row(modifier.padding(bott
     val context = LocalContext.current
     val copied = stringResource(R.string.player_lyrics_copied)
     if (lines.isEmpty()) {
-        Pill(stringResource(R.string.pick_lines, "${Picking.MOST}"), bright = true, small = true) { }
+        Pill(stringResource(R.string.pick_lines, "${Picking.MOST}"), small = true) { }
     } else {
         Pill("${lines.size} / ${Picking.MOST}", small = true) { }
-        Pill(stringResource(R.string.settings_copy), glyph = Glyph.Copy, bright = true, small = true) {
+        Pill(stringResource(R.string.settings_copy), glyph = Glyph.Copy, small = true) {
             context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, lines.joinToString("\n")))
             Picking.stop()
             Toasts.show(copied)
         }
-        Pill(stringResource(R.string.ui_share), glyph = Glyph.Share2, bright = true, small = true) { Playback.track?.let { t -> Sheets.show { SharedLines(t, lines) } } }
+        Pill(stringResource(R.string.ui_share), glyph = Glyph.Share2, small = true) { Playback.track?.let { t -> Sheets.show { SharedLines(t, lines) } } }
     }
     Pill(stringResource(R.string.ui_cancel), small = true) { Picking.stop() }
 }
