@@ -200,13 +200,12 @@ fun SettingsScreen() {
                 Loudness.entries.map { stringResource(mapOf(Loudness.Off to R.string.level_off, Loudness.Quiet to R.string.level_quiet, Loudness.Normal to R.string.level_normal, Loudness.Loud to R.string.level_loud).getValue(it)) },
                 Prefs.loudnessMode.ordinal,
             ) {
-                Prefs.loudness = Loudness.entries[it].name
-                Playback.applySound()
+                Playback.setLeveling(Loudness.entries[it])
             }
             Action(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), stringResource(R.string.settings_equalizer_desc), words = stringResource(R.string.headphones)) { Nav.open(Page.Equalizer) }
             Action(Glyph.Gauge, stringResource(R.string.settings_playback_speed), stringResource(R.string.speed_desc)) { Sheets.show { SpeedSheet() } }
             val lengths = listOf(0, 3, 6, 9, 12)
-            Choice(stringResource(R.string.settings_crossfade_songs), lengths.map { if (it == 0) stringResource(R.string.ui_off) else stringResource(R.string.ui_duration_seconds, "$it") }, lengths.indexOf(Prefs.crossfade), stringResource(R.string.settings_crossfade_songs_desc)) { Prefs.crossfade = lengths[it] }
+            Choice(stringResource(R.string.settings_crossfade_songs), lengths.map { if (it == 0) stringResource(R.string.ui_off) else stringResource(R.string.ui_duration_seconds, "$it") }, lengths.indexOf(Prefs.crossfade), stringResource(R.string.settings_crossfade_songs_desc)) { Playback.setCrossfade(lengths[it]) }
             Choice(stringResource(R.string.settings_headphone_crossfeed), listOf(R.string.ui_off, R.string.ui_crossfeed_light, R.string.ui_crossfeed_medium, R.string.ui_crossfeed_strong).map { stringResource(it) }, CROSSFEEDS.indexOf(Prefs.crossfeed), stringResource(R.string.settings_headphone_crossfeed_desc)) {
                 Prefs.crossfeed = CROSSFEEDS[it]
                 Playback.applySound()

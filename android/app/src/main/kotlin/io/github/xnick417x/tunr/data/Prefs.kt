@@ -10,6 +10,13 @@ import kotlin.reflect.KProperty
 
 enum class Loudness(val offset: Float) { Off(0f), Quiet(-5f), Normal(0f), Loud(3f) }
 
+// The volume leveling once crossfade goes from "was" to "now" seconds, and whether crossfade turned it on. Only one that's off is changed.
+internal fun leveled(was: Int, now: Int, mode: Loudness, byFade: Boolean): Pair<Loudness, Boolean> = when {
+    was == 0 && now > 0 && mode == Loudness.Off -> Loudness.Normal to true
+    now == 0 && byFade -> Loudness.Off to false
+    else -> mode to byFade
+}
+
 // Settings as Compose state, written through to the phone at once.
 object Prefs {
     private lateinit var sp: SharedPreferences
@@ -36,6 +43,9 @@ object Prefs {
     var pitch by pref(0f)
     var bass by pref(0)
     var crossfade by pref(0)
+
+    // Volume leveling is only on because crossfade is.
+    var fadeLevels by pref(false)
     var reverb by pref(0)
     var room by pref("room")
     var mono by pref(false)

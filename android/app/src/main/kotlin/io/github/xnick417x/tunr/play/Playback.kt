@@ -47,6 +47,7 @@ import io.github.xnick417x.tunr.data.Tempo
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.data.at
+import io.github.xnick417x.tunr.data.leveled
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
@@ -608,6 +609,24 @@ object Playback {
             exo.replaceMediaItems(0, was, sorted.take(at).map(::item))
             exo.replaceMediaItems(at + 1, at + 1 + rest, sorted.drop(at + 1).map(::item))
         }
+    }
+
+    // Songs that are as loud as each other blend better.
+    fun setCrossfade(seconds: Int) {
+        val before = Prefs.loudnessMode
+        val (mode, byFade) = leveled(Prefs.crossfade, seconds, before, Prefs.fadeLevels)
+        Prefs.crossfade = seconds
+        Prefs.fadeLevels = byFade
+        if (mode == before) return
+        Prefs.loudness = mode.name
+        applySound()
+        Toasts.show("${app.getString(R.string.volume_leveling)}: ${app.getString(if (mode == io.github.xnick417x.tunr.data.Loudness.Off) R.string.level_off else R.string.level_normal)}")
+    }
+
+    fun setLeveling(mode: io.github.xnick417x.tunr.data.Loudness) {
+        Prefs.loudness = mode.name
+        Prefs.fadeLevels = false
+        applySound()
     }
 
     fun setSpeed(speed: Float, semitones: Float) {

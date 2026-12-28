@@ -12,6 +12,8 @@ import io.github.xnick417x.tunr.data.at
 import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.json
+import io.github.xnick417x.tunr.data.Loudness
+import io.github.xnick417x.tunr.data.leveled
 import io.github.xnick417x.tunr.play.BANDS
 import io.github.xnick417x.tunr.play.Bass
 import io.github.xnick417x.tunr.play.EqMath
@@ -239,6 +241,18 @@ class CoreTest {
         assertTrue("$room", room in 0.15..0.8)
         assertTrue("$hall", hall in 1.4..2.8 && hall > 2.5 * room)
         assertTrue("$big", big in 3.2..6.5 && big > 1.7 * hall)
+    }
+
+    @Test
+    fun `crossfade turns volume leveling on, and off again only if it did`() {
+        assertEquals(Loudness.Normal to true, leveled(0, 6, Loudness.Off, false))
+        assertEquals(Loudness.Normal to true, leveled(6, 12, Loudness.Normal, true))
+        assertEquals(Loudness.Off to false, leveled(12, 0, Loudness.Normal, true))
+        // One that was picked by hand stays as it is, before crossfade and during it.
+        assertEquals(Loudness.Quiet to false, leveled(0, 6, Loudness.Quiet, false))
+        assertEquals(Loudness.Quiet to false, leveled(6, 0, Loudness.Quiet, false))
+        assertEquals(Loudness.Off to false, leveled(6, 9, Loudness.Off, false))
+        assertEquals(Loudness.Normal to false, leveled(6, 0, Loudness.Normal, false))
     }
 
     @Test
