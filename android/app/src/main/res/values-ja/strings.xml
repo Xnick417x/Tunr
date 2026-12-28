@@ -133,4 +133,5 @@
     <string name="repeat_part">一部をリピート</string>
     <string name="data_saver">データセーバー</string>
     <string name="data_saver_desc">モバイルデータでは曲が最小のファイルで再生され、データ量は約3分の1になりますが、音の鮮明さは下がります。動画は360pで再生されます。</string>
+    <string name="see_all">すべて表示</string>
 </resources>

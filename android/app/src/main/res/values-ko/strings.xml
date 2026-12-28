@@ -133,4 +133,5 @@
     <string name="repeat_part">일부분 반복</string>
     <string name="data_saver">데이터 절약</string>
     <string name="data_saver_desc">모바일 데이터에서는 노래가 가장 작은 파일로 재생되어 데이터를 약 3분의 1만 쓰지만 음질이 덜 선명합니다. 동영상은 360p로 재생됩니다.</string>
+    <string name="see_all">모두 표시</string>
 </resources>

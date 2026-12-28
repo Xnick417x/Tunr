@@ -133,4 +133,5 @@
     <string name="repeat_part">Повторять фрагмент</string>
     <string name="data_saver">Экономия трафика</string>
     <string name="data_saver_desc">Через мобильную сеть треки играют из самого маленького файла: около трети трафика, но звук менее чёткий. Видео идут в 360p.</string>
+    <string name="see_all">Показать все</string>
 </resources>

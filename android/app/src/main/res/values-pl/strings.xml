@@ -133,4 +133,5 @@
     <string name="repeat_part">Powtarzaj fragment</string>
     <string name="data_saver">Oszczędzanie danych</string>
     <string name="data_saver_desc">Przy danych komórkowych utwory używają najmniejszego pliku, około jednej trzeciej danych, i brzmią mniej wyraźnie. Filmy są odtwarzane w 360p.</string>
+    <string name="see_all">Pokaż wszystko</string>
 </resources>

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -33,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -179,22 +177,7 @@ fun ExploreScreen() {
                 if (c.playlists.isNotEmpty()) CardRow(c.playlists)
             }
         }
-        moods.value?.let { groups ->
-            groups.forEach { g ->
-                item { Heading(g.title) }
-                items(g.moods.chunked(2)) { pair ->
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { m ->
-                            Row(Modifier.weight(1f).height(48.dp).clip(CardShape).background(Ink.fill).tap { Nav.open(Page.Mood(m.params, m.title)) }, verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.width(5.dp).height(48.dp).background(Color((m.color ?: 0xFFFFFF) or 0xFF000000)))
-                                T(m.title, Modifier.padding(horizontal = 12.dp), weight = FontWeight.SemiBold)
-                            }
-                        }
-                        if (pair.size == 1) Box(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
+        moods.value?.let { moods(it) }
         if (listOf(moods, fresh, charts).any { it.loading && it.value == null }) item { Waiting() }
     }
 }
@@ -219,6 +202,7 @@ private fun CountrySheet(c: Charts) = Sheet(stringResource(R.string.nav_charts_c
 @Composable
 fun MoodScreen(p: Page.Mood) {
     val load = rememberLoad("mood/${p.params}") { Engine.ask<MoodPage>("mood", "params" to p.params) }
+    LaunchedEffect(load.value) { load.value?.let { MoodCovers.learn(p.params, it) } }
     Shelves(p.title, load.value?.shelves, load.problem) { load.refresh() }
 }
 

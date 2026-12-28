@@ -133,4 +133,5 @@
     <string name="repeat_part">Bir bölümü tekrarla</string>
     <string name="data_saver">Veri tasarrufu</string>
     <string name="data_saver_desc">Mobil veride şarkılar en küçük dosyalarını kullanır, verinin yaklaşık üçte biri harcanır ve ses daha az net olur. Videolar 360p oynatılır.</string>
+    <string name="see_all">Tümünü göster</string>
 </resources>

@@ -133,4 +133,5 @@
     <string name="repeat_part">Ripeti una parte</string>
     <string name="data_saver">Risparmio dati</string>
     <string name="data_saver_desc">Con i dati mobili i brani usano il file più piccolo, circa un terzo dei dati, e suonano meno nitidi. I video sono in 360p.</string>
+    <string name="see_all">Mostra tutti</string>
 </resources>

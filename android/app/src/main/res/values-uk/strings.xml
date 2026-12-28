@@ -133,4 +133,5 @@
     <string name="repeat_part">Повторювати частину</string>
     <string name="data_saver">Заощадження трафіку</string>
     <string name="data_saver_desc">Через мобільні дані пісні грають із найменшого файлу: близько третини трафіку, але звук менш чіткий. Відео йдуть у 360p.</string>
+    <string name="see_all">Показати всі</string>
 </resources>

@@ -133,4 +133,5 @@
     <string name="repeat_part">Lặp lại một đoạn</string>
     <string name="data_saver">Tiết kiệm dữ liệu</string>
     <string name="data_saver_desc">Khi dùng dữ liệu di động, bài hát dùng tệp nhỏ nhất, khoảng một phần ba dữ liệu, và âm thanh kém rõ hơn. Video phát ở 360p.</string>
+    <string name="see_all">Hiển thị tất cả</string>
 </resources>

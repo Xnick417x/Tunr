@@ -133,4 +133,5 @@
     <string name="repeat_part">Ulangi satu bagian</string>
     <string name="data_saver">Penghemat data</string>
     <string name="data_saver_desc">Dengan data seluler, lagu memakai file terkecilnya, sekitar sepertiga data, dan suaranya kurang jernih. Video diputar dalam 360p.</string>
+    <string name="see_all">Tampilkan semua</string>
 </resources>

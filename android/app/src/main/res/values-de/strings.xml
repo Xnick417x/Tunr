@@ -133,4 +133,5 @@
     <string name="repeat_part">Einen Teil wiederholen</string>
     <string name="data_saver">Datensparmodus</string>
     <string name="data_saver_desc">Über mobile Daten nutzen Songs ihre kleinste Datei, etwa ein Drittel der Daten, und klingen weniger klar. Videos laufen in 360p.</string>
+    <string name="see_all">Alle anzeigen</string>
 </resources>

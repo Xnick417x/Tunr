@@ -419,6 +419,7 @@ private fun Show(p: Page) = when (p) {
     is Page.Album -> CollectionScreen(p.id, true)
     is Page.Playlist -> CollectionScreen(p.id, false)
     is Page.Artist -> ArtistScreen(p.id)
+    is Page.Moods -> MoodsScreen(p)
     is Page.Mood -> MoodScreen(p)
     is Page.ReleaseList -> ReleasesScreen(p)
     is Page.Cards -> CardGrid(p.title, p.cards)

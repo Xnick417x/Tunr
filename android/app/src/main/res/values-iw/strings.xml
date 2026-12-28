@@ -133,4 +133,5 @@
     <string name="repeat_part">חזרה על קטע</string>
     <string name="data_saver">חיסכון בנתונים</string>
     <string name="data_saver_desc">בנתונים סלולריים השירים משתמשים בקובץ הקטן ביותר שלהם, כשליש מהנתונים, ונשמעים פחות ברורים. סרטונים מוצגים ב-360p.</string>
+    <string name="see_all">הצגת הכול</string>
 </resources>

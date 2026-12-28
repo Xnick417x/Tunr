@@ -133,4 +133,5 @@
     <string name="repeat_part">Repetir una parte</string>
     <string name="data_saver">Ahorro de datos</string>
     <string name="data_saver_desc">Con datos móviles, las canciones usan su archivo más pequeño, cerca de un tercio de los datos, y suenan con menos claridad. Los vídeos se ven en 360p.</string>
+    <string name="see_all">Mostrar todo</string>
 </resources>

@@ -133,4 +133,5 @@
     <string name="repeat_part">Een deel herhalen</string>
     <string name="data_saver">Databesparing</string>
     <string name="data_saver_desc">Via mobiele data gebruiken nummers hun kleinste bestand, ongeveer een derde van de data, en klinken ze minder helder. Video\'s spelen in 360p.</string>
+    <string name="see_all">Alles tonen</string>
 </resources>

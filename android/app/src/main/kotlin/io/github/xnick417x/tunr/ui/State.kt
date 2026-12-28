@@ -33,6 +33,7 @@ sealed interface Page {
     data class Album(val id: String) : Page
     data class Playlist(val id: String) : Page
     data class Artist(val id: String) : Page
+    data class Moods(val title: String, val moods: List<io.github.xnick417x.tunr.data.Mood>) : Page
     data class Mood(val params: String, val title: String) : Page
     data class ReleaseList(val title: String, val source: JsonElement, val cards: List<Card>) : Page
     data class Cards(val title: String, val cards: List<Card>) : Page

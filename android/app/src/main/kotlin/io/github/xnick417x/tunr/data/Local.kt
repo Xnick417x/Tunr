@@ -107,6 +107,12 @@ object Local {
 
     fun loadHidden(): HiddenList? = read("hidden", HiddenList.serializer())
 
+    private val arts = MapSerializer(String.serializer(), MoodArt.serializer())
+
+    fun saveMoods(m: Map<String, MoodArt>) = write("moods", arts, m)
+
+    fun loadMoods(): Map<String, MoodArt> = read("moods", arts).orEmpty()
+
     private fun <T> read(name: String, s: KSerializer<T>): T? {
         val f = AtomicFile(dir.resolve("$name.json"))
         if (!f.baseFile.exists()) return null

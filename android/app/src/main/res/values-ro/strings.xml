@@ -133,4 +133,5 @@
     <string name="repeat_part">Repetă o parte</string>
     <string name="data_saver">Economizor de date</string>
     <string name="data_saver_desc">Pe date mobile, melodiile folosesc cel mai mic fișier, cam o treime din date, și se aud mai puțin clar. Videoclipurile rulează la 360p.</string>
+    <string name="see_all">Arată tot</string>
 </resources>

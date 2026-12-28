@@ -133,4 +133,5 @@
     <string name="repeat_part">เล่นซ้ำบางส่วน</string>
     <string name="data_saver">ประหยัดข้อมูล</string>
     <string name="data_saver_desc">เมื่อใช้เน็ตมือถือ เพลงจะใช้ไฟล์ที่เล็กที่สุด ใช้ข้อมูลราวหนึ่งในสาม และเสียงคมชัดน้อยลง วิดีโอเล่นที่ 360p</string>
+    <string name="see_all">แสดงทั้งหมด</string>
 </resources>

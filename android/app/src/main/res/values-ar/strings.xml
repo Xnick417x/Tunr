@@ -133,4 +133,5 @@
     <string name="repeat_part">تكرار جزء</string>
     <string name="data_saver">توفير البيانات</string>
     <string name="data_saver_desc">عند استخدام بيانات الجوال، تستخدم الأغاني أصغر ملف لها، أي نحو ثلث البيانات، ويكون صوتها أقل وضوحًا. وتُعرض الفيديوهات بدقة 360p.</string>
+    <string name="see_all">عرض الكل</string>
 </resources>

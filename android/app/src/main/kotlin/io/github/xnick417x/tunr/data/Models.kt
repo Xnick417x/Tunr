@@ -110,6 +110,10 @@ data class HomePage(val chips: List<Chip> = emptyList(), val shelves: List<Shelf
 @Serializable
 data class Mood(val title: String, val params: String, val color: Long? = null)
 
+// The covers on a mood's card, and when they were found.
+@Serializable
+data class MoodArt(val covers: List<Thumb>, val at: Long)
+
 @Serializable
 data class MoodGroup(val title: String, val moods: List<Mood>)
 

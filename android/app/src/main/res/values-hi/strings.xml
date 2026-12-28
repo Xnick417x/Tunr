@@ -133,4 +133,5 @@
     <string name="repeat_part">एक हिस्सा दोहराएँ</string>
     <string name="data_saver">डेटा सेवर</string>
     <string name="data_saver_desc">मोबाइल डेटा पर गाने अपनी सबसे छोटी फ़ाइल से चलते हैं, लगभग एक तिहाई डेटा में, और आवाज़ कम साफ़ होती है। वीडियो 360p में चलते हैं।</string>
+    <string name="see_all">सभी दिखाएँ</string>
 </resources>

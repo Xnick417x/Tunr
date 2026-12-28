@@ -36,6 +36,8 @@ import io.github.xnick417x.tunr.data.paced
 import io.github.xnick417x.tunr.data.withSingers
 import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.ui.Theme
+import io.github.xnick417x.tunr.ui.colorShare
+import io.github.xnick417x.tunr.ui.pickCovers
 import androidx.compose.ui.graphics.luminance
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
@@ -965,5 +967,22 @@ class CoreTest {
         assertNull(p.to(50_000, 200_000).from(60_000).end)
         assertEquals(199_500L, p.to(300_000, 199_500).end)
         assertNull(Part("a").to(900, 200_000).end)
+    }
+
+    @Test
+    fun `a mood takes two covers, first those no other card shows`() {
+        val card = { n: String, round: Boolean -> Card(n, thumbs = listOf(Thumb("$n-s", 60, 60), Thumb(n, 544, 544)), target = Target.Playlist(n), round = round) }
+        val cards = listOf(card("artist", true), card("a", false), card("a", false), card("b", false), card("c", false))
+        assertEquals(listOf("a", "b"), pickCovers(cards, emptySet()).map { it.url })
+        assertEquals(listOf("b", "c"), pickCovers(cards, setOf("a")).map { it.url })
+        assertEquals(1, pickCovers(cards.take(2), emptySet()).size)
+    }
+
+    @Test
+    fun `a mood's title can be read on its color`() {
+        val (black, white) = androidx.compose.ui.graphics.Color.Black to androidx.compose.ui.graphics.Color.White
+        assertEquals(0.8f, colorShare(androidx.compose.ui.graphics.Color(0xFF1030A0), black, white))
+        assertTrue(colorShare(androidx.compose.ui.graphics.Color.Yellow, black, white) < 0.6f)
+        assertTrue(colorShare(androidx.compose.ui.graphics.Color(0xFF1030A0), white, black) < 0.8f)
     }
 }

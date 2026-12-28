@@ -133,4 +133,5 @@
     <string name="repeat_part">重複播放片段</string>
     <string name="data_saver">省數據模式</string>
     <string name="data_saver_desc">使用行動數據時，歌曲會用最小的檔案播放，數據用量約三分之一，音質會差一些。影片以 360p 播放。</string>
+    <string name="see_all">顯示全部</string>
 </resources>

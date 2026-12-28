@@ -133,4 +133,5 @@
     <string name="repeat_part">Répéter un passage</string>
     <string name="data_saver">Économiseur de données</string>
     <string name="data_saver_desc">Sur les données mobiles, les titres utilisent leur plus petit fichier, environ un tiers des données, et le son est moins net. Les vidéos passent en 360p.</string>
+    <string name="see_all">Tout afficher</string>
 </resources>

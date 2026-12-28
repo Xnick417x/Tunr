@@ -134,4 +134,5 @@
     <string name="repeat_part">Repeat a part</string>
     <string name="data_saver">Data saver</string>
     <string name="data_saver_desc">On mobile data, songs use their smallest file, about a third of the data, and sound less clear. Videos play in 360p.</string>
+    <string name="see_all">See all</string>
 </resources>
