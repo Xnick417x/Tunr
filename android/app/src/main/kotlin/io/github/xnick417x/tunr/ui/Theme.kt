@@ -171,11 +171,11 @@ fun Modifier.tap(label: String? = null, enabled: Boolean = true, role: Role? = R
 }
 
 @Composable
-fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 21.dp, color: Color = Ink.text, enabled: Boolean = true, shadow: Shadow? = null, onTap: () -> Unit) {
+fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 21.dp, color: Color = Ink.text, enabled: Boolean = true, shadow: Shadow? = null, hold: (() -> Unit)? = null, onTap: () -> Unit) {
     val touch = rememberTouch()
     val ink by animateColorAsState(if (enabled) color else color.copy(alpha = 0.35f), label = "ink")
     // Pops when it comes to mean something else, such as shuffle being on.
-    Box(modifier.squeeze(touch, 0.78f, label).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(enabled = enabled, touch = touch, onTap = onTap), Alignment.Center) {
+    Box(modifier.squeeze(touch, 0.78f, label).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(enabled = enabled, hold = hold, touch = touch, onTap = onTap), Alignment.Center) {
         Icon(glyph, size = icon, color = ink, shadow = shadow)
     }
 }

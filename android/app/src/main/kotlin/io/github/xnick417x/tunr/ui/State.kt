@@ -33,6 +33,7 @@ sealed interface Page {
     data class Album(val id: String) : Page
     data class Playlist(val id: String) : Page
     data class Artist(val id: String) : Page
+    data class Moods(val title: String, val moods: List<io.github.xnick417x.tunr.data.Mood>) : Page
     data class Mood(val params: String, val title: String) : Page
     data class ReleaseList(val title: String, val source: JsonElement, val cards: List<Card>) : Page
     data class Cards(val title: String, val cards: List<Card>) : Page
@@ -43,10 +44,20 @@ sealed interface Page {
     data object Downloaded : Page
     data object Settings : Page
     data object Equalizer : Page
+    data object Lyrics : Page
     data object Themes : Page
     data object Credits : Page
+    data object Hidden : Page
     data object SignIn : Page
+    data object Import : Page
+    data object HomeSections : Page
+    data object Stats : Page
+    data class Recap(val year: Int) : Page
+    data object SpotifySignIn : Page
 }
+
+// Settings and what it opens come and go quickly.
+val Page.ofSettings get() = this in setOf(Page.Settings, Page.Equalizer, Page.Lyrics, Page.Themes, Page.Credits, Page.Hidden, Page.SignIn, Page.Import, Page.SpotifySignIn, Page.HomeSections, Page.Stats)
 
 enum class Tab(val root: Page) { Home(Page.Home), Explore(Page.Explore), Search(Page.Search), Library(Page.Library) }
 
@@ -65,7 +76,10 @@ object Nav {
         private set
 
     // The card a page was opened from, which it grows out of and returns to.
-    class Origin(val at: Rect, val thumbs: List<Thumb>, val round: Boolean)
+    class Origin(val at: Rect, val thumbs: List<Thumb>, val round: Boolean, val row: Boolean = false)
+
+    // Opened from a menu or a link, a page has no card. It comes from the middle and goes there.
+    private val middle = Origin(Rect.Zero, emptyList(), false, row = true)
 
     private val origins = HashMap<Spot, Origin>()
     private var card: Origin? = null
@@ -82,6 +96,10 @@ object Nav {
     val page get() = stack.last()
     val canGoBack get() = stack.size > 1 || tab != Tab.Home
     val spot get() = Spot(tab, stack.size, page)
+
+    // While songs are picked, a finger on the page doesn't leave it.
+    var picking = false
+    val leaves get() = stack.size > 1 && !player && !picking
 
     // Where going back leads.
     val before get() = if (stack.size > 1) Spot(tab, stack.size - 1, stack[stack.size - 2]) else stacks.getValue(Tab.Home).let { Spot(Tab.Home, it.size, it.last()) }
@@ -102,7 +120,7 @@ object Nav {
         Sheets.close()
         if (page == p) return
         stack.add(p)
-        card.let { if (it != null) origins[spot] = it else origins.remove(spot) }
+        origins[spot] = card ?: middle
     }
 
     fun open(t: Target, tracks: List<Track>? = null) = when (t) {

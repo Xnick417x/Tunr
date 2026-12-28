@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -81,20 +82,28 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Card
 import io.github.xnick417x.tunr.data.Collection
 import io.github.xnick417x.tunr.data.Credit
+import io.github.xnick417x.tunr.data.ArtistPage
+import io.github.xnick417x.tunr.data.Hidden
+import io.github.xnick417x.tunr.data.HiddenArtist
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.Engine
+import io.github.xnick417x.tunr.play.CROSSFEEDS
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.ROOMS
+import io.github.xnick417x.tunr.play.Sources
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.Unwanted
 import java.time.LocalDate
@@ -122,7 +131,7 @@ fun SheetHost() {
 }
 
 @Composable
-fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+fun Sheet(title: String? = null, scroll: Boolean = true, part: Float = 0.68f, content: @Composable ColumnScope.() -> Unit) {
     val scope = rememberCoroutineScope()
     val slide = remember { Animatable(0f) }
     var height by remember { mutableFloatStateOf(1f) }
@@ -131,7 +140,7 @@ fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable Co
     val come = if (motion == null) Modifier else with(motion) { Modifier.animateEnterExit(slideInVertically(Motion.settle()) { it }, slideOutVertically(tween(260, easing = FastOutLinearInEasing)) { it }) }
     Column(
         Modifier.then(come).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)).widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 8.dp)
-            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(bottom = 8.dp)
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).union(WindowInsets.statusBars)).padding(bottom = 8.dp)
             .onSizeChanged { height = it.height.coerceAtLeast(1).toFloat() }
             .graphicsLayer { translationY = slide.value * size.height }
             .glass(Themes.now.sheet, if (Nav.player) Themes.now.sheetOnPlayer else Themes.now.sheetColor, 36.dp)
@@ -146,21 +155,24 @@ fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable Co
             Box(Modifier.padding(top = 9.dp, bottom = 7.dp).size(36.dp, 4.dp).clip(CircleShape).background(Ink.veil(0.25f)))
             if (title != null) T(title, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), size = 18.sp, weight = FontWeight.ExtraBold, lines = 2, height = 22.sp)
         }
-        if (scroll) Column(Modifier.heightIn(max = sheetRoom()).verticalScroll(rememberScrollState()).padding(bottom = 10.dp), content = content)
+        if (scroll) Column(Modifier.heightIn(max = sheetRoom(part)).verticalScroll(rememberScrollState()).padding(bottom = 10.dp), content = content)
         else Column(Modifier.padding(bottom = 10.dp), content = content)
     }
 }
 
 // How tall a sheet's list may be, also on a phone held sideways.
 @Composable
-fun sheetRoom() = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.68f).toDp() }
+fun sheetRoom(part: Float = 0.68f) = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * part).toDp() }
+
+// A song's menu has the most rows.
+private const val MENU = 0.78f
 
 private val LocalFitted = staticCompositionLocalOf { false }
 
 // A menu whose rows move closer together, as far as it takes to show them all at once.
 @Composable
-private fun Menu(title: String? = null, content: @Composable () -> Unit) = Sheet(title) {
-    val room = sheetRoom() - 10.dp
+private fun Menu(title: String? = null, content: @Composable () -> Unit) = Sheet(title, part = MENU) {
+    val room = sheetRoom(MENU) - 10.dp
     CompositionLocalProvider(LocalFitted provides true) {
         Layout(content, Modifier.fillMaxWidth()) { all, within ->
             val free = within.copy(minHeight = 0)
@@ -210,7 +222,7 @@ fun share(context: android.content.Context, url: String) {
 }
 
 @Composable
-fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, load: Load<Collection>? = null, queueKey: Long? = null, playing: Boolean = false, forget: (() -> Unit)? = null) = Menu {
+fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, load: Load<Collection>? = null, queueKey: Long? = null, playing: Boolean = false, forget: (() -> Unit)? = null, select: (() -> Unit)? = null) = Menu {
     val context = LocalContext.current
     LaunchedEffect(t.id) { Likes.look(t) }
     fun pick(run: () -> Unit) {
@@ -223,17 +235,12 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     MenuRow(Glyph.Radio, stringResource(R.string.player_start_radio)) { pick { Playback.startRadio(t) } }
     MenuRow(Glyph.ListStart, stringResource(R.string.player_play_next)) { pick { Playback.playNext(listOf(t)).also { Toasts.show(next) } } }
     MenuRow(Glyph.ListEnd, stringResource(R.string.ui_add_queue)) { pick { Playback.enqueue(listOf(t)).also { Toasts.show(queued) } } }
+    if (playing && !t.episode && !Playback.live) MenuRow(Glyph.Repeat, stringResource(R.string.repeat_part)) { Sheets.show { PartSheet() } }
     if (queueKey != null) MenuRow(Glyph.ListMinus, stringResource(R.string.ui_remove_queue)) { pick { Playback.remove(queueKey) } }
     if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { Sheets.show { AddToPlaylist(listOf(t)) } }
     if (playlist != null && setId != null) MenuRow(Glyph.Trash2, stringResource(R.string.ui_remove_playlist)) {
         pick {
-            act {
-                tell("remove_from_playlist", "playlist" to playlist.id, "items" to listOf(listOf(t.id, setId)))
-                load?.value?.let { c ->
-                    val i = c.setIds.indexOf(setId)
-                    if (i >= 0) load.value = c.copy(tracks = c.tracks.filterIndexed { n, _ -> n != i }, setIds = c.setIds.filterIndexed { n, _ -> n != i })
-                }
-            }
+            act { playlist.dropAt(listOf(playlist.setIds.indexOf(setId)), load) }
         }
     }
     val kept = Downloads.all[t.id]
@@ -247,7 +254,10 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
         all.forEach { a -> MenuRow(Glyph.User, if (all.size == 1 && !t.episode) stringResource(R.string.player_go_to_artist) else a.name) { Nav.open(Page.Artist(a.id!!)) } }
     }
     val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
+    MenuRow(Glyph.Users, stringResource(R.string.player_comments)) { Sheets.show { CommentsSheet(t) } }
     if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
+    if (!t.episode) MenuRow(Glyph.X, stringResource(R.string.hide_what)) { Sheets.show { HideSheet(t) } }
+    if (select != null) MenuRow(Glyph.ListChecks, stringResource(R.string.ui_select_songs)) { pick(select) }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, t.url) } }
     MenuRow(Glyph.Info, stringResource(R.string.ui_song_info)) { Sheets.show { SongInfo(t) } }
     if (forget != null) MenuRow(Glyph.Trash2, stringResource(R.string.remove_from_history)) { pick(forget) }
@@ -269,10 +279,8 @@ private fun SongInfo(t: Track) = Sheet(stringResource(R.string.ui_song_info)) {
     day.value?.let { Fact(stringResource(R.string.upload_date), LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))) }
     likes?.let { n -> stringResource(R.string.player_likes, count(n)).split(" · ").let { Fact(it.first(), it.last()) } }
     Streams.known[t.id]?.let { s ->
-        val kind = if (s.opus) "Opus" else "AAC"
-        val rate = s.bitrate?.let { stringResource(R.string.ui_audio_kbps, "${it / 1000}") } ?: if (s.itag == 234) stringResource(R.string.ui_audio_kbps, "128") else null
-        val from = if (s.source == "saved") stringResource(R.string.ui_downloaded) else null
-        Fact(stringResource(R.string.ui_audio_quality), listOfNotNull(kind, rate, from).joinToString(" • "))
+        val from = if (s.source == "saved") stringResource(R.string.ui_downloaded) else Sources.name(s)?.let { stringResource(R.string.ui_audio_origin_source, it) }
+        Fact(stringResource(R.string.ui_audio_quality), listOfNotNull(soundOf(s), from).joinToString(" • "))
     }
     credits.value?.forEach { c -> Fact(c.role, c.names.joinToString(", ")) }
     if (credits.loading) Waiting(Modifier.height(60.dp))
@@ -296,7 +304,7 @@ fun playCard(c: Card, shuffle: Boolean = false) {
             is Target.Playlist -> Playback.playAll(Engine.ask("playlist", "id" to t.id), shuffle = shuffle)
             is Target.Artist -> {
                 val a = Engine.ask<io.github.xnick417x.tunr.data.ArtistPage>("artist", "id" to t.id)
-                if (a.mix != null && !shuffle) Playback.playMix(a.mix, a.name) else Playback.play(a.top.shown(), from = a.name, shuffle = shuffle)
+                if (a.mix != null && !shuffle) Playback.playMix(a.mix, a.name) else Playback.play(a.top.shown(Hidden.list.artist(a.id)), from = a.name, shuffle = shuffle)
             }
         }
     }
@@ -341,7 +349,27 @@ fun CardMenu(c: Card) = Menu {
         MenuRow(Glyph.Download, stringResource(R.string.settings_download)) { pick { act { Downloads.add(songsOf(c)) } } }
     }
     if (Unwanted.can(Unwanted.key(c))) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.card(c) } }
+    (c.target as? Target.Artist)?.let { a -> HideArtistRow(HiddenArtist(c.title, setOf(a.id))) }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, linkOf(c.target)) } }
+}
+
+@Composable
+private fun HideArtistRow(a: HiddenArtist) {
+    val gone = a.ids.any(Hidden.list::artist)
+    MenuRow(Glyph.X, stringResource(if (gone) R.string.ui_unhide_artist else R.string.ui_hide_artist)) {
+        Sheets.close()
+        if (gone) Hidden.set(Hidden.list.without(a)) else hideArtist(a)
+    }
+}
+
+@Composable
+fun ArtistMenu(a: ArtistPage) = Menu(a.name) {
+    val context = LocalContext.current
+    HideArtistRow(HiddenArtist(a.name, setOfNotNull(a.id, a.channelId)))
+    MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) {
+        Sheets.close()
+        share(context, linkOf(Target.Artist(a.id)))
+    }
 }
 
 @Composable
@@ -465,7 +493,7 @@ private fun EditPlaylist(c: Collection, load: Load<Collection>) = Sheet(stringRe
 }
 
 @Composable
-private fun AddToPlaylist(tracks: List<Track>) = Sheet(stringResource(R.string.ui_add_playlist), scroll = false) {
+fun AddToPlaylist(tracks: List<Track>) = Sheet(stringResource(R.string.ui_add_playlist), scroll = false) {
     val lists = rememberLoad("library/saved_playlists") { Engine.ask<List<Card>>("saved_playlists") }
     val with = rememberLoad("with/${tracks.singleOrNull()?.id}") { tracks.singleOrNull()?.let { Engine.ask<Set<String>>("playlists_with", "id" to it.id) } ?: emptySet() }
     val added = stringResource(R.string.added_to_playlist)
@@ -514,31 +542,85 @@ fun SleepSheet() = Sheet(stringResource(R.string.player_sleep_timer)) {
     MenuRow(Glyph.Music, stringResource(R.string.player_sleep_song_end)) { pick(-1) }
 }
 
+private data class Way(val speed: Float, val pitch: Float, val bass: Int, val reverb: Int, val room: String)
+
+// Such as "Opus 139 kbps".
 @Composable
-fun SpeedSheet() = Sheet(stringResource(R.string.settings_speed)) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-        Row {
-            T(stringResource(R.string.settings_speed), Modifier.weight(1f), color = Ink.dim)
-            T("%.2f×".format(Prefs.speed), weight = FontWeight.SemiBold)
+fun soundOf(s: Stream): String {
+    val rate = s.bitrate?.let { it / 1000 } ?: if (s.itag == 234) 128 else null
+    // "FLAC 24/96" says more than how many bits a second it takes.
+    if (s.depth != null) return "${s.codec} ${s.depth}/${((s.rate ?: 44_100) / 1000f).toString().removeSuffix(".0")}"
+    return listOfNotNull(s.codec ?: if (s.opus) "Opus" else "AAC", rate?.let { stringResource(R.string.ui_audio_kbps, "$it") }).joinToString(" ")
+}
+
+// A slider with its name and value beside it, so that all of them fit on one page.
+@Composable
+private fun Knob(name: String, value: Float, range: ClosedFloatingPointRange<Float>, shown: String, step: Float, onChange: (Float) -> Unit) = Row(Modifier.height(34.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    T(name, Modifier.width(88.dp), size = 13.sp, color = Ink.dim)
+    Slider(value, range, name, Modifier.weight(1f), step = step, onChange = onChange)
+    T(shown, Modifier.width(46.dp), size = 13.sp, weight = FontWeight.SemiBold, align = TextAlign.End)
+}
+
+@Composable
+private fun Pick(name: String, names: List<String>, now: Int, onPick: (Int) -> Unit) {
+    T(name, Modifier.padding(top = 10.dp, bottom = 5.dp), size = 13.sp, color = Ink.dim)
+    Segments(names, now, onPick = onPick)
+}
+
+val CROSSFADES = listOf(0, 3, 6, 9, 12)
+
+@Composable
+fun SpeedSheet() = Sheet(stringResource(R.string.settings_playback_speed)) {
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        // Slowed takes the pitch down with it, and sped up leaves it, as on Aeri.
+        val ways = listOf(Way(0.85f, -2.8f, 30, 55, "hall"), Way(1.15f, 0f, 15, 10, "room"))
+        val now = Way(Prefs.speed, Prefs.pitch, Prefs.bass, Prefs.reverb, Prefs.room)
+        Segments(listOf(R.string.slowed, R.string.sped_up).map { stringResource(it) }, ways.indexOf(now), Modifier.padding(bottom = 6.dp)) {
+            val way = if (ways[it] == now) Way(1f, 0f, 0, 0, "room") else ways[it]
+            Prefs.bass = way.bass
+            Prefs.reverb = way.reverb
+            Prefs.room = way.room
+            Playback.setSpeed(way.speed, way.pitch)
         }
-        Slider(Prefs.speed, 0.5f..2f, stringResource(R.string.settings_speed), step = 0.05f) { Playback.setSpeed(it, Prefs.pitch) }
-        Row(Modifier.padding(top = 10.dp)) {
-            T(stringResource(R.string.pitch), Modifier.weight(1f), color = Ink.dim)
-            T("%+.0f".format(Prefs.pitch), weight = FontWeight.SemiBold)
-        }
-        Slider(Prefs.pitch, -12f..12f, stringResource(R.string.pitch), step = 1f) { Playback.setSpeed(Prefs.speed, it) }
         fun bass(percent: Int) {
             Prefs.bass = percent
             Playback.applySound()
         }
-        Row(Modifier.padding(top = 10.dp)) {
-            T(stringResource(R.string.settings_eq_bass_boost), Modifier.weight(1f), color = Ink.dim)
-            T("+${Prefs.bass}%", weight = FontWeight.SemiBold)
+        fun reverb(percent: Int, room: String = Prefs.room) {
+            Prefs.reverb = percent
+            Prefs.room = room
+            Playback.applySound()
         }
-        Slider(Prefs.bass.toFloat(), 0f..100f, stringResource(R.string.settings_eq_bass_boost), step = 5f) { bass(it.roundToInt()) }
-        Pill(stringResource(R.string.ui_back_normal), Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally), small = true) {
+        fun balance(percent: Int) {
+            Prefs.balance = percent
+            Playback.applySound()
+        }
+        Knob(stringResource(R.string.settings_speed), Prefs.speed, 0.5f..2f, "%.2f×".format(Prefs.speed), 0.05f) { Playback.setSpeed(it, Prefs.pitch) }
+        Knob(stringResource(R.string.pitch), Prefs.pitch, -12f..12f, "%+.0f".format(Prefs.pitch), 1f) { Playback.setSpeed(Prefs.speed, it) }
+        Knob(stringResource(R.string.settings_eq_bass_boost), Prefs.bass.toFloat(), 0f..100f, "+${Prefs.bass}%", 5f) { bass(it.roundToInt()) }
+        Knob(stringResource(R.string.settings_balance), Prefs.balance.toFloat(), -100f..100f, if (Prefs.balance == 0) "0%" else "%+d%%".format(Prefs.balance), 5f) { balance(it.roundToInt()) }
+        Knob(stringResource(R.string.settings_reverb), Prefs.reverb.toFloat(), 0f..100f, "${Prefs.reverb}%", 5f) { reverb(it.roundToInt()) }
+        Segments(listOf(R.string.settings_reverb_room, R.string.settings_reverb_hall, R.string.settings_reverb_big_hall).map { stringResource(it) }, if (Prefs.reverb == 0) -1 else ROOMS.indexOf(Prefs.room), Modifier.padding(top = 2.dp)) {
+            // Tapped again, the room is off.
+            if (Prefs.reverb > 0 && ROOMS[it] == Prefs.room) reverb(0, "room") else reverb(if (Prefs.reverb == 0) 30 else Prefs.reverb, ROOMS[it])
+        }
+        Pick(stringResource(R.string.settings_crossfade_songs), CROSSFADES.map { if (it == 0) stringResource(R.string.ui_off) else stringResource(R.string.ui_duration_seconds, "$it") }, CROSSFADES.indexOf(Prefs.crossfade)) { Prefs.crossfade = CROSSFADES[it] }
+        Pick(stringResource(R.string.settings_headphone_crossfeed), listOf(R.string.ui_off, R.string.ui_crossfeed_light, R.string.ui_crossfeed_medium, R.string.ui_crossfeed_strong).map { stringResource(it) }, CROSSFEEDS.indexOf(Prefs.crossfeed)) {
+            Prefs.crossfeed = CROSSFEEDS[it]
+            Playback.applySound()
+        }
+        Flip(stringResource(R.string.settings_mono_audio), Prefs.mono, Modifier.padding(top = 6.dp)) {
+            Prefs.mono = it
+            Playback.applySound()
+        }
+        Playback.track?.let { t -> Flip(stringResource(R.string.player_remember_song), Playback.sounds.song(t.id) != null) { Playback.remember(it) } }
+        // The sliders go back. What is switched on stays on.
+        Pill(stringResource(R.string.ui_back_normal), Modifier.padding(top = 6.dp).align(Alignment.CenterHorizontally), small = true) {
             bass(0)
+            reverb(0, "room")
+            balance(0)
             Playback.setSpeed(1f, 0f)
+            Playback.settle()
         }
     }
 }

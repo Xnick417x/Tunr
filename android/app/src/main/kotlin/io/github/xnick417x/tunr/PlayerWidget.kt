@@ -76,6 +76,8 @@ open class PlayerWidget : AppWidgetProvider() {
 
         private fun now() = Playback.track.let { Now(it, Playback.playing || Playback.loading, it != null && Likes.liked(it)) }
 
+        fun press(context: Context, what: String): Intent = Intent(context, PlayerWidget::class.java).setAction(ACT + what)
+
         fun follow(context: Context, scope: CoroutineScope) = scope.launch {
             snapshotFlow(::now).collectLatest {
                 delay(120)
@@ -132,8 +134,7 @@ open class PlayerWidget : AppWidgetProvider() {
             val open = Intent(context, MainActivity::class.java).putExtra(MainActivity.PLAYER, true)
             setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 2, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             for ((id, what) in listOf(R.id.play to "play", R.id.next to "next", R.id.back to "back", R.id.like to "like")) {
-                val tap = Intent(context, PlayerWidget::class.java).setAction(ACT + what)
-                setOnClickPendingIntent(id, PendingIntent.getBroadcast(context, 0, tap, PendingIntent.FLAG_IMMUTABLE))
+                setOnClickPendingIntent(id, PendingIntent.getBroadcast(context, 0, press(context, what), PendingIntent.FLAG_IMMUTABLE))
             }
         }
     }

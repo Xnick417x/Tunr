@@ -7,6 +7,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.request.crossfade
+import io.github.xnick417x.tunr.data.Backups
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Safe
@@ -14,14 +15,16 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.Host
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Sources
 import io.github.xnick417x.tunr.play.Streams
+import io.github.xnick417x.tunr.ui.Toasts
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toOkioPath
-import java.util.Locale
 
 class App : Application(), SingletonImageLoader.Factory {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -30,10 +33,13 @@ class App : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         app = this
         Crash.init(this)
+        val back = Backups(this).apply()
         Prefs.init(this)
+        if (back) Toasts.show(getString(R.string.backup_back))
         Local.init(this)
         Downloads.init(this)
         Streams.init(this)
+        Sources.init()
         val host = object : Host {
             override fun turnstile() = LyricsCheck.token()
             override fun seal(secret: ByteArray) = Safe.seal(secret)
@@ -66,9 +72,19 @@ class App : Application(), SingletonImageLoader.Factory {
     companion object {
         private lateinit var app: App
 
-        fun text(id: Int): String = app.getString(id)
+        fun text(id: Int, vararg values: Any): String = if (values.isEmpty()) app.getString(id) else app.getString(id, *values)
+
+        fun <T : Any> system(kind: Class<T>): T = app.getSystemService(kind)
+
+        fun files(): android.content.ContentResolver = app.contentResolver
+
+        fun files(name: String) = app.filesDir.resolve(name)
+
+        fun context(): android.content.Context = app
 
         fun folder(name: String) = app.noBackupFilesDir.resolve(name)
+
+        fun store(name: String): android.content.SharedPreferences = app.getSharedPreferences(name, MODE_PRIVATE)
 
         // Languages YouTube Music has by region; the rest go by their two letters.
         private val REGIONAL = setOf("zh-CN", "zh-TW", "zh-HK", "en-GB", "en-IN", "es-US", "fr-CA", "pt-PT")

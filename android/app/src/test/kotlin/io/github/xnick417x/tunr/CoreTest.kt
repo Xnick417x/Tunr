@@ -2,6 +2,8 @@ package io.github.xnick417x.tunr
 
 import io.github.xnick417x.tunr.data.Card
 import io.github.xnick417x.tunr.data.Link
+import io.github.xnick417x.tunr.data.HiddenArtist
+import io.github.xnick417x.tunr.data.HiddenList
 import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Thumb
@@ -34,13 +36,39 @@ import io.github.xnick417x.tunr.data.paced
 import io.github.xnick417x.tunr.data.withSingers
 import io.github.xnick417x.tunr.data.withWords
 import io.github.xnick417x.tunr.ui.Theme
+import io.github.xnick417x.tunr.ui.colorShare
+import io.github.xnick417x.tunr.ui.pickCovers
 import androidx.compose.ui.graphics.luminance
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
+import io.github.xnick417x.tunr.play.Curves
+import io.github.xnick417x.tunr.play.Part
+import io.github.xnick417x.tunr.play.Reverb
 import io.github.xnick417x.tunr.play.SoundProcessor
+import io.github.xnick417x.tunr.play.Stereo
+import io.github.xnick417x.tunr.play.begins
+import io.github.xnick417x.tunr.play.crossfade
+import io.github.xnick417x.tunr.play.mixSlots
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.min
+import io.github.xnick417x.tunr.data.Eq
+import io.github.xnick417x.tunr.data.Kept
+import io.github.xnick417x.tunr.data.Levels
+import io.github.xnick417x.tunr.data.SongSound
+import io.github.xnick417x.tunr.data.Tempo
+import io.github.xnick417x.tunr.data.LYRIC_SOURCES
+import io.github.xnick417x.tunr.data.preferred
+import io.github.xnick417x.tunr.data.romanized
+import io.github.xnick417x.tunr.data.translateInto
+import io.github.xnick417x.tunr.data.without
+import io.github.xnick417x.tunr.ui.decoded
+import io.github.xnick417x.tunr.ui.leaves
+import io.github.xnick417x.tunr.data.Sung
+import io.github.xnick417x.tunr.data.Twin
+import io.github.xnick417x.tunr.data.follow
+import io.github.xnick417x.tunr.ui.spans
+import io.github.xnick417x.tunr.ui.sprung
 import org.junit.Assert.assertEquals
 import io.github.xnick417x.tunr.data.sung
 import org.junit.Assert.assertNotSame
@@ -111,6 +139,150 @@ class CoreTest {
         take()
         assertTrue(sound.isEnded)
         return out.toDoubleArray()
+    }
+
+    // Both sides of what comes out, for a sound that differs on each.
+    private fun sides(reverb: Reverb.Want, stereo: Stereo.Want, long: Int, of: (Int) -> Pair<Double, Double>): Pair<DoubleArray, DoubleArray> {
+        val sound = SoundProcessor()
+        sound.set(0f, null, 0, reverb, stereo)
+        sound.configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
+        sound.flush(AudioProcessor.StreamMetadata.DEFAULT)
+        val (l, r) = ArrayList<Double>() to ArrayList<Double>()
+        for (from in 0 until long step 960) {
+            val given = ByteBuffer.allocateDirect(960 * 4).order(ByteOrder.nativeOrder())
+            for (n in from until from + 960) of(n).let { (a, b) -> given.putShort((a * 32767).toInt().toShort()); given.putShort((b * 32767).toInt().toShort()) }
+            given.flip()
+            sound.queueInput(given)
+            sound.output.let { o -> while (o.hasRemaining()) { l += o.short / 32768.0; r += o.short / 32768.0 } }
+        }
+        return l.toDoubleArray() to r.toDoubleArray()
+    }
+
+    @Test
+    fun `a headphone's curve becomes the bands, and is found by its name`() {
+        val hd650 = listOf(7.0, 2.6, -1.2, -2.2, 0.5, -1.0, 0.7, -1.2, 5.1, -3.6)
+        val hz = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+        val got = Curves.gains("Preamp: -7.4 dB\n" + hz.indices.joinToString("\n") { "Filter ${it + 1}: ON PK Fc ${hz[it]} Hz Gain ${hd650[it]} dB Q 1.41" })!!
+        assertTrue(got[0] > 6.5 && got[8] > 4 && got[3] < -1.5)
+        // What the equalizer then does is what the headphones need.
+        val made = EqMath.design(got.toFloatArray(), 48_000.0)
+        got.forEachIndexed { i, db -> assertEquals(db.toDouble(), EqMath.curve(made, BANDS[i].toDouble(), 48_000.0), 0.3) }
+        assertNull(Curves.gains("404: Not Found"))
+        val all = Curves.list("# Index\n- [Sony WH-1000XM4](./oratory1990/over-ear/Sony%20WH-1000XM4) by oratory1990\n- [Sennheiser HD 650](./x/Sennheiser%20HD%20650) by crinacle on 711")
+        assertEquals("Sony WH-1000XM4", Curves.find(all, "wh1000 xm4").single().name)
+        assertEquals("crinacle on 711", Curves.find(all, "hd650").single().by)
+    }
+
+    @Test
+    fun `a song keeps its sound, headphones their equalizer, and the others go on as before`() {
+        val (flat, loud, own) = Triple(Eq(), Eq(true, "6,0,0,0,0,0,0,0,0,0"), Eq(true, "0,0,0,0,0,0,0,0,0,6"))
+        val slow = Tempo(speed = 0.85f, reverb = 55, room = "hall")
+        var k = Kept()
+        val before = k.live("a", null)
+        k = k.change("a", null, own to slow)
+        k = k.remember(SongSound("a", "A", "X", own, slow), null, before)
+        assertEquals(own to slow, k.live("a", null))
+        assertEquals(flat to Tempo(), k.live("b", null))
+        // The headphones' own goes before the usual one, and behind the song's.
+        k = k.keep("buds", true, loud)
+        assertEquals(loud to Tempo(), k.live("b", "buds"))
+        assertEquals(flat to Tempo(), k.live("b", "speaker"))
+        assertEquals(own to slow, k.live("a", "buds"))
+        // A change goes to the one that is in, and nowhere else.
+        k = k.change("b", "buds", own to Tempo(speed = 1.2f))
+        assertEquals(own to Tempo(speed = 1.2f), k.live("b", "buds"))
+        assertEquals(flat to Tempo(speed = 1.2f), k.live("b", "speaker"))
+        assertEquals(own to slow, k.live("a", "speaker"))
+        assertEquals(k, json.decodeFromString<Kept>(json.encodeToString(k)))
+        k = k.forget("a").keep("buds", false, own)
+        assertEquals(flat to Tempo(speed = 1.2f), k.live("a", "buds"))
+    }
+
+    @Test
+    fun `what was set on headphones before keeping it there doesn't stay on the phone`() {
+        val own = Eq(true, "6,0,0,0,0,0,0,0,0,0")
+        var k = Kept().arrive("speaker").arrive("buds")
+        k = k.change("a", "buds", own to Tempo()).arrive("buds").keep("buds", true, own)
+        assertEquals(own, k.live("b", "buds").first)
+        assertEquals(Eq(), k.arrive("speaker").live("b", "speaker").first)
+    }
+
+    @Test
+    fun `where the music ends and begins is found, and a quiet intro stays`() {
+        fun of(vararg parts: Pair<Double, Double>) = Levels(12_000, 40).also { l ->
+            var n = 0
+            for ((seconds, loud) in parts) repeat((seconds * 12_000).toInt()) { l.add((tone(300.0, loud, n++) * 32768).toFloat()) }
+        }.starts()
+        assertEquals(20f, Levels.end(of(20.0 to 0.3, 10.0 to 0.0005)), 0.1f)
+        assertEquals(30f, Levels.end(of(30.0 to 0.3)), 0.1f)
+        // Soft last notes are still music.
+        assertEquals(26f, Levels.end(of(20.0 to 0.3, 6.0 to 0.02, 5.0 to 0.0005)), 0.1f)
+        assertEquals(2.9f, Levels.start(of(3.0 to 0.0, 10.0 to 0.3)), 0.1f)
+        assertEquals(0f, Levels.start(of(5.0 to 0.01, 10.0 to 0.3)), 0.01f)
+    }
+
+    @Test
+    fun `the three rooms sound clearly different`() {
+        fun wet(kind: String): DoubleArray {
+            val click = sides(Reverb.Want(50, kind), Stereo.Want(), 336_000) { n -> if (n == 100) 0.9 to 0.9 else 0.0 to 0.0 }.first
+            return click.drop(4_900).toDoubleArray()
+        }
+        // Until what's left is 60 dB below all of it.
+        fun rings(a: DoubleArray): Double {
+            val left = DoubleArray(a.size + 1)
+            for (i in a.indices.reversed()) left[i] = left[i + 1] + a[i] * a[i]
+            return left.indexOfFirst { it < left[0] * 1e-4 } * 1.5 / 48_000
+        }
+        val (room, hall, big) = listOf("room", "hall", "big_hall").map { rings(wet(it)) }
+        println("rings for $room, $hall, $big s")
+        assertTrue("$room", room in 0.15..0.8)
+        assertTrue("$hall", hall in 1.4..2.8 && hall > 2.5 * room)
+        assertTrue("$big", big in 3.2..6.5 && big > 1.7 * hall)
+    }
+
+    @Test
+    fun `a crossfade goes by the end of the music`() {
+        assertEquals(196_000L, begins(200_000, 6_000))
+        assertEquals(192_000L, begins(200_000, 12_000))
+    }
+
+    @Test
+    fun `a crossfade begins and ends whole, and stays as loud in between`() {
+        assertEquals(1f, crossfade(0f).first, 1e-3f)
+        assertEquals(1f, crossfade(1f).second, 1e-3f)
+        for (n in 0..10) crossfade(n / 10f).let { (a, b) -> assertEquals(1f, a * a + b * b, 1e-3f) }
+        // The new song is far below the old one at first.
+        assertTrue(crossfade(0.17f).second < 0.2f)
+        for (n in 0..10) assertEquals(crossfade(n / 10f).first, crossfade(1 - n / 10f).second, 1e-3f)
+    }
+
+    @Test
+    fun `mono, balance and crossfeed do to each side what they say`() {
+        val left = { n: Int -> tone(300.0, 0.3, n) to 0.0 }
+        val none = sides(Reverb.Want(), Stereo.Want(), 48_000, left)
+        assertEquals(0.0, none.second.maxOf { kotlin.math.abs(it) }, 0.0)
+        val mono = sides(Reverb.Want(), Stereo.Want(mono = true), 48_000, left)
+        assertTrue(mono.first.contentEquals(mono.second))
+        assertEquals(power(none.first) - 6, power(mono.first), 0.1)
+        val over = sides(Reverb.Want(), Stereo.Want(balance = 100), 48_000) { n -> tone(300.0, 0.3, n).let { it to it } }
+        assertTrue(over.first.all { kotlin.math.abs(it) < 1e-3 })
+        assertEquals(power(none.first) + 3, power(over.second), 0.1)
+        // The other ear hears the lows, and hardly any of the highs.
+        fun other(kind: String, hz: Double) = sides(Reverb.Want(), Stereo.Want(crossfeed = kind), 48_000) { n -> tone(hz, 0.3, n) to 0.0 }.let { (a, b) -> power(b) - power(a) }
+        assertTrue(other("strong", 100.0) > other("light", 100.0) + 3)
+        assertTrue(other("medium", 100.0) > other("medium", 8_000.0) + 10)
+    }
+
+    @Test
+    fun `reverb rings on after a sound, longer in a bigger room, and never clips`() {
+        val click = { n: Int -> (if (n < 4_800) tone(800.0, 0.5, n) else 0.0).let { it to it } }
+        fun tail(w: Reverb.Want) = sides(w, Stereo.Want(), 96_000, click).first.let { a -> a.drop(4_800 + 24_000).take(24_000).sumOf { it * it } }
+        assertEquals(0.0, tail(Reverb.Want(0, "hall")), 0.0)
+        assertTrue(tail(Reverb.Want(50, "room")) > 0)
+        assertTrue(tail(Reverb.Want(50, "hall")) > 4 * tail(Reverb.Want(50, "room")))
+        assertTrue(tail(Reverb.Want(50, "big_hall")) > 2 * tail(Reverb.Want(50, "hall")))
+        val loud = sides(Reverb.Want(100, "big_hall"), Stereo.Want(), 144_000) { n -> tone(220.0, 0.95, n).let { it to it } }
+        assertTrue(loud.first.maxOf { kotlin.math.abs(it) } < 0.99)
     }
 
     private fun band(i: Int) = FloatArray(10) { if (it == i) 12f else 0f }
@@ -324,6 +496,141 @@ class CoreTest {
         assertEquals(1, listOf(of("A", another, sync = "Word"), of("B", russian), of("C", russian)).best())
         // Another script says nothing about the words.
         assertEquals(0, listOf(of("A", listOf("君が好きだと叫びたい", "明日を変えてみよう", "凍りついてく時間を"), sync = "Word"), of("YouTube Music", song)).best())
+    }
+
+    @Test
+    fun `the listener's own order of lyrics sources is kept`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
+        fun of(by: String, sync: String) = Lyrics(by, sync, lines = song.mapIndexed { i, w -> LyricLine(10_000 + i * 5_000, 4_000, w) })
+        val found = listOf(of("Better Lyrics", "Word"), of("QQ Music (Portato)", "Word"), of("LRCLib", "Line"), of("Timed from the original", "Line"), of("YouTube Music", "None"))
+        // Untouched, it's what Tunr picks by itself.
+        assertEquals(found.best(), found.preferred(LYRIC_SOURCES))
+        fun first(vararg by: String) = found.preferred(by.toList() + (LYRIC_SOURCES - by.toSet()))
+        assertEquals(1, first("QQ Music"))
+        assertEquals(2, first("LRCLib"))
+        // One without any times only when nobody has them.
+        assertEquals(0, first("YouTube Music"))
+        assertEquals(0, listOf(of("YouTube Music", "None")).preferred(listOf("LRCLib")))
+        assertEquals(0, emptyList<Lyrics>().preferred(listOf("LRCLib")))
+        assertEquals(listOf("Better Lyrics", "QQ Music (Portato)", "YouTube Music"), found.without(setOf("LRCLib")).map { it.provider })
+        assertEquals(found, found.without(emptySet()))
+    }
+
+    @Test
+    fun `lines are only left once they're over, unless the list glides`() {
+        val lines = listOf(LyricLine(1_000, 3_000, "a"), LyricLine(4_000, 1_000, "b"), LyricLine(9_000, 1_000, "c"), LyricLine(9_100, 1_000, "d"))
+        assertEquals(listOf(600, 3_600, 8_600, 9_000), lines.indices.map { leaves(lines, it, "glide") })
+        // Right after another it waits for it to end, and after a break it comes a little early.
+        assertEquals(listOf(800, 4_000, 8_800, 9_100), lines.indices.map { leaves(lines, it, "fade") })
+        assertEquals(listOf(850, 4_000, 8_850, 9_100), lines.indices.map { leaves(lines, it, "spring") })
+    }
+
+    @Test
+    fun `a video's own lyrics stay, and only those of the album are moved`() {
+        val dice = java.util.Random(9)
+        fun sound(n: Int) = FloatArray(n) { if (dice.nextInt(20) == 0) dice.nextFloat() * 3 else dice.nextFloat() * 0.3f }
+        val album = sound(12_000)
+        val twin = Twin.of(album, sound(1_100) + album)!!
+        val words = listOf("river", "mountain", "summer", "window", "silver", "thunder", "garden", "morning", "shadow", "candle", "harbour", "winter")
+        fun lyrics(by: String, later: Int) = Lyrics(by, "Line", lines = words.mapIndexed { i, w -> LyricLine(9_000 * i + 5_003 + later, 2_000, "$w falling over ${words[(i + 5) % 12]}") })
+        fun moved(vararg later: Pair<String, Int>) = later.map { (by, at) -> lyrics(by, at) }.let { all -> twin.fit(all).zip(all) { a, b -> a.lines[6].start - b.lines[6].start } }
+        // Nobody sings before the video's music begins, so all of these are the album's, also what LRCLib has for its length.
+        assertEquals(listOf(11_000, 11_000, 11_000), moved("QQ Music" to 0, "BiniLyrics" to 600, "LRCLib" to -400))
+        assertEquals(listOf(11_000, 0), moved("Better Lyrics" to 0, "LRCLib" to 10_800))
+        // One is made for the video, one goes with it, and one is far too late.
+        assertEquals(listOf(11_000, 0, 0, 0), moved("KuGou" to 9_000, "LRCLib" to 19_800, "Better Lyrics" to 18_600, "YouTube Music" to 29_800))
+    }
+
+    @Test
+    fun `lyrics follow a slower video of a song with an even beat`() {
+        val dice = java.util.Random(5)
+        // A sound's start is seen for about 60 ms.
+        fun wide(a: FloatArray) = FloatArray(a.size) { i -> (maxOf(0, i - 5)..i).sumOf { a[it].toDouble() }.toFloat() }
+        val own = FloatArray(19_000) { if (dice.nextInt(40) == 0) dice.nextFloat() * 1.4f else 0f }
+        val album = wide(FloatArray(own.size) { own[it] + if (it % 47 == 0) 2f else 0f })
+        val video = FloatArray(1_147) { dice.nextFloat() } + FloatArray(19_100) { album.getOrElse((it * 0.9948).toInt()) { 0f } }
+        val twin = Twin.of(album, video)!!
+        for (ms in listOf(5_000, 60_000, 120_000, 180_000)) assertEquals(11_470 + ms * 0.0052, twin.later(ms).toDouble(), 80.0)
+    }
+
+    @Test
+    fun `lyrics of the album follow a video with scenes in it`() {
+        val dice = java.util.Random(7)
+        fun sound(n: Int) = FloatArray(n) { if (dice.nextInt(20) == 0) dice.nextFloat() * 3 else dice.nextFloat() * 0.3f }
+        val album = sound(12_000)
+        // 20 s come before it, and 11 s after its first minute.
+        val video = sound(2_000) + album.copyOfRange(0, 6_000) + sound(1_100) + album.copyOfRange(6_000, 12_000) + sound(500)
+        val twin = Twin.of(album, video)!!
+        assertEquals(listOf(20_000, 20_000, 31_000, 31_000), listOf(5_000, 58_000, 60_500, 110_000).map { twin.later(it) })
+        assertEquals(listOf(20_000, 31_000), listOf(5_000, 110_000).map { Twin.read(twin.save())!!.later(it) })
+        assertEquals(null, Twin.of(album, sound(14_000)))
+        // Its opening is talked over, and sounds like a part that comes later.
+        val loop = album.copyOf().also { it.copyInto(it, 7_000, 0, 1_500) }
+        val talk = sound(1_500) + loop.copyOfRange(1_500, 12_000)
+        assertEquals(listOf(0, 0, 0), listOf(2_000, 30_000, 75_000).map { Twin.of(loop, talk)!!.later(it) })
+        // A video without the song's second half minute.
+        val short = album.copyOfRange(0, 3_000) + album.copyOfRange(6_000, 12_000)
+        assertEquals(listOf(0, -30_000), listOf(20_000, 80_000).map { Twin.of(album, short)!!.later(it) })
+        // Words start where the sound does, in the album's version or already in the video's.
+        val at = album.indices.filter { album[it] > 2f && it % 100 < 50 }.map { it * 10 }
+        val made = Lyrics("A", "Line", lines = at.map { LyricLine(it, 300, "words of it") })
+        val fit = twin.fit(made)
+        assertEquals(at.map { it + if (it < 60_000) 20_000 else 31_000 }, fit.lines.map { it.start })
+        assertEquals(fit, twin.fit(fit))
+    }
+
+    @Test
+    fun `a source that's off goes by the clearest one`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
+        fun of(by: String, late: Int) = Lyrics(by, "Word", lines = song.mapIndexed { i, w -> LyricLine(10_000 + i * 5_000 + late, 4_000, w) })
+        val (clear, unclear) = Sung(100, 5.0, 2.0) to Sung(400, 2.5, 2.5)
+        assertEquals(listOf(10_100, 10_100, 10_300), listOf(of("A", 0), of("B", -3_200), of("C", 300)).follow(listOf(clear, unclear, null)).map { it.lines[0].start })
+        // None is clear, but three agree.
+        assertEquals(listOf(10_000, 10_000, 10_100, 9_900), listOf(of("QQ Music", 5_000), of("Better Lyrics", 0), of("BiniLyrics", 100), of("KuGou", -100)).follow(List(4) { null }).map { it.lines[0].start })
+        assertEquals(listOf(10_000, 6_800), listOf(of("A", 0), of("B", -3_200)).follow(listOf(unclear, unclear)).map { it.lines[0].start })
+    }
+
+    @Test
+    fun `a part of a word without letters is no trouble`() {
+        val parts = listOf(LyricPart(0, 100, "Hel"), LyricPart(100, 100, "lo "), LyricPart(200, 100, "you"), LyricPart(300, 50, ""), LyricPart(400, 100, "there"))
+        assertEquals(listOf(0 to 200, 0 to 200, 200 to 350, 200 to 350, 400 to 500), spans(parts))
+        assertEquals(listOf(0 to 10), spans(listOf(LyricPart(0, 10, ""))))
+        assertEquals(emptyList<Pair<Int, Int>>(), spans(emptyList()))
+    }
+
+    @Test
+    fun `a sprung line goes a little past its place and comes to rest`() {
+        val way = (0..250).map { sprung(it / 100f, 11f) }
+        assertEquals(1f, way[0], 0.001f)
+        assertTrue(way.min() in -0.2f..-0.08f)
+        assertTrue(way.drop(120).all { kotlin.math.abs(it) < 0.01f })
+    }
+
+    @Test
+    fun `lyrics are translated into the right language or not at all`() {
+        assertEquals("en", translateInto("es", "en", "", emptySet()))
+        assertEquals("en", translateInto(null, "en", "", emptySet()))
+        assertEquals(null, translateInto("en-US", "en", "", emptySet()))
+        assertEquals("de", translateInto("en", "en", "de", emptySet()))
+        assertEquals(null, translateInto("en", "en", "en", emptySet()))
+        assertEquals(null, translateInto("es-MX", "en", "de", setOf("es")))
+    }
+
+    @Test
+    fun `a romanized line is lit over the time it's sung`() {
+        val line = LyricLine(1_000, 6_000, "君が好き", listOf(LyricPart(2_000, 500, "君が"), LyricPart(2_500, 1_500, "好き"), LyricPart(4_500, 900, "ooh", bg = true)))
+        val r = line.romanized("Kimi ga suki")
+        assertEquals("Kimi ga suki", r.parts.joinToString("") { it.text })
+        assertTrue(r.parts.first().start == 2_000 && r.parts.last().let { it.start + it.dur } in 2_800..4_000)
+        assertTrue(line.copy(parts = emptyList()).romanized("Kimi").parts.isEmpty())
+    }
+
+    @Test
+    fun `a lyrics file is read as the text it is`() {
+        assertEquals("héllo", decoded("héllo".toByteArray()))
+        assertEquals("héllo", decoded("héllo".toByteArray(Charsets.UTF_16)))
+        assertEquals(null, decoded(byteArrayOf(0x50, 0x4B, 3, 4, 0, 0)))
+        assertEquals(null, decoded(byteArrayOf(0x68, 0xE9.toByte(), 0x6C)))
     }
 
     @Test
@@ -620,5 +927,62 @@ class CoreTest {
         assertTrue("$near", near in 89_100..89_250)
         val held = List(20) { t += 8_333_333L; clock.at(t, 89_160L + random.nextInt(50), false, 1f) }
         assertEquals(1, held.distinct().size)
+    }
+
+    @Test
+    fun `hidden songs and artists are left out, unless they were picked`() {
+        fun t(id: String, vararg by: String) = Track(id, id, by.map { Link(it, it) })
+        val all = listOf(t("1", "a"), t("2", "b"), t("3", "a", "b"), t("4", "c"))
+        var h = HiddenList().with(all[3])
+        assertEquals(listOf("1", "2", "3"), h.leaves(all).map { it.id })
+        assertEquals(listOf("1", "2", "3", "4"), h.leaves(all, all[3]).map { it.id })
+        assertEquals(listOf("1", "2", "3"), all.filter(h.shows(all)).map { it.id })
+        assertEquals(1, all.takeLast(1).filter(h.shows(all.takeLast(1))).size)
+        // Any of a song's artists is enough. A list opened at one of their songs plays theirs.
+        h = HiddenList().with(HiddenArtist("a", setOf("a")))
+        assertEquals(listOf("2", "4"), h.leaves(all).map { it.id })
+        assertEquals(listOf("1", "2", "3", "4"), h.leaves(all, all[0]).map { it.id })
+        // The channel and the id in songs are one artist, brought back together.
+        h = h.with(HiddenArtist("a", setOf("a", "channel")))
+        assertEquals(1, h.artists.size)
+        assertTrue(h.without(HiddenArtist("a", setOf("channel"))).artists.isEmpty())
+        val said = json.encodeToString(HiddenList.serializer(), h.with(all[1]))
+        assertEquals(h.with(all[1]), json.decodeFromString(HiddenList.serializer(), said))
+    }
+
+    @Test
+    fun `smart shuffle mixes in one song after every three`() {
+        assertEquals(listOf(3, 6, 9), mixSlots(10, 20))
+        assertEquals(listOf(3, 6), mixSlots(10, 2))
+        assertEquals(emptyList<Int>(), mixSlots(2, 20))
+    }
+
+    @Test
+    fun `a part to repeat always has a start before its end`() {
+        val p = Part("a").from(30_000)
+        assertNull(p.end)
+        assertEquals(Part("a", 30_000, 50_000), p.to(50_000, 200_000))
+        // Ended before it starts, it goes from the beginning; started after its end, it has none.
+        assertEquals(Part("a", 0, 20_000), p.to(20_000, 200_000))
+        assertNull(p.to(50_000, 200_000).from(60_000).end)
+        assertEquals(199_500L, p.to(300_000, 199_500).end)
+        assertNull(Part("a").to(900, 200_000).end)
+    }
+
+    @Test
+    fun `a mood takes two covers, first those no other card shows`() {
+        val card = { n: String, round: Boolean -> Card(n, thumbs = listOf(Thumb("$n-s", 60, 60), Thumb(n, 544, 544)), target = Target.Playlist(n), round = round) }
+        val cards = listOf(card("artist", true), card("a", false), card("a", false), card("b", false), card("c", false))
+        assertEquals(listOf("a", "b"), pickCovers(cards, emptySet()).map { it.url })
+        assertEquals(listOf("b", "c"), pickCovers(cards, setOf("a")).map { it.url })
+        assertEquals(1, pickCovers(cards.take(2), emptySet()).size)
+    }
+
+    @Test
+    fun `a mood's title can be read on its color`() {
+        val (black, white) = androidx.compose.ui.graphics.Color.Black to androidx.compose.ui.graphics.Color.White
+        assertEquals(0.8f, colorShare(androidx.compose.ui.graphics.Color(0xFF1030A0), black, white))
+        assertTrue(colorShare(androidx.compose.ui.graphics.Color.Yellow, black, white) < 0.6f)
+        assertTrue(colorShare(androidx.compose.ui.graphics.Color(0xFF1030A0), white, black) < 0.8f)
     }
 }

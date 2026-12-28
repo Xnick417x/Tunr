@@ -611,6 +611,7 @@ pub fn pick_format(formats: &[Value], want: Want) -> Option<&Value> {
         Want::Play => &[774, 141, 251, 140, 139],
         Want::Aac => &[141, 140, 139],
         Want::Opus => &[774, 251, 141, 140, 139],
+        Want::Small => &[249, 139, 250, 140, 251],
     };
     itags.iter().find_map(|itag| crate::innertube::audio_format(formats, *itag))
 }
@@ -721,6 +722,7 @@ mod tests {
         assert_eq!(picked(&all, Want::Play), Some((774, true)));
         assert_eq!(picked(&all, Want::Aac), Some((141, false)));
         assert_eq!(picked(&all, Want::Opus), Some((774, true)));
+        assert_eq!(picked(&all, Want::Small), Some((249, true)));
         // An account without 774 still plays 256 kbps, as AAC; an Opus download takes 251.
         assert_eq!(picked(&all[..5], Want::Play), Some((141, false)));
         assert_eq!(picked(&all[..5], Want::Opus), Some((251, true)));

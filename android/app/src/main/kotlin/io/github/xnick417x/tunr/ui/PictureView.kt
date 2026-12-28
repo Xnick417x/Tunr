@@ -69,7 +69,7 @@ import kotlinx.serialization.Serializable
 
 // A video, and how much later than its song the music starts in it.
 @Serializable
-private data class Paired(val track: Track? = null, val offset: Long = 0)
+data class Paired(val track: Track? = null, val offset: Long = 0)
 
 // The song each video took the place of, to go back to it.
 private val songs = HashMap<String, Pair<Track, Long>>()

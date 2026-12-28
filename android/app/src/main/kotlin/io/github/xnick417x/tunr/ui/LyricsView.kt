@@ -2,10 +2,13 @@ package io.github.xnick417x.tunr.ui
 
 import io.github.xnick417x.tunr.data.Clock
 import android.util.Log
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
@@ -19,16 +22,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -46,7 +53,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
@@ -63,14 +69,19 @@ import io.github.xnick417x.tunr.data.LyricLine
 import io.github.xnick417x.tunr.data.LyricPart
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.romanized
 import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Playback
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sqrt
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.ensureActive
 import androidx.compose.foundation.gestures.scrollBy
 
@@ -82,11 +93,111 @@ fun LyricsView(modifier: Modifier = Modifier) {
         now != null -> androidx.compose.runtime.key(Playback.track?.id, now.provider) { Lines(now, modifier) }
         Lyric.loading -> Box(modifier.fillMaxSize(), Alignment.Center) { Spinner() }
         problem != null -> Box(modifier.fillMaxSize(), Alignment.Center) { Problem(problem) { Lyric.load(Playback.track, again = true) } }
-        else -> Box(modifier.fillMaxSize(), Alignment.Center) { Note(stringResource(R.string.player_no_lyrics), glyph = Glyph.MicVocal) }
+        else -> Box(modifier.fillMaxSize(), Alignment.Center) { Note(stringResource(R.string.player_no_lyrics), glyph = Glyph.MicVocal, action = Playback.track?.takeIf { !it.episode }?.let { stringResource(R.string.player_search_lyrics) }) { Sheets.show { FindLyrics() } } }
     }
 }
 
+private val FADES = listOf(1_300, 850, 500)
 private val GLIDE = CubicBezierEasing(0.86f, 0f, 0.2f, 1f)
+
+// Which way lines go: the other singer's stand across, unless the listener wants them all alike.
+class Side(val column: Alignment.Horizontal, val text: TextAlign, val origin: Float)
+
+fun side(across: Boolean) = when (Prefs.lyricAlign.ifEmpty { if (across) "right" else "left" }) {
+    "right" -> Side(Alignment.End, TextAlign.End, 1f)
+    "center" -> Side(Alignment.CenterHorizontally, TextAlign.Center, 0.5f)
+    else -> Side(Alignment.Start, TextAlign.Start, 0f)
+}
+
+fun lyricRoom() = listOf(0.5f, 1f, 1.7f)[Prefs.lyricRoom.coerceIn(0, 2)]
+
+fun lyricStyle(look: Theme, side: Side): TextStyle {
+    val size = (28 * Prefs.lyricSize * look.lyricSize).sp
+    return TextStyle(fontFamily = Fonts.of(look.lyricFont), fontSize = size, lineHeight = size * look.lyricHeight, letterSpacing = look.lyricSpacing.em, fontWeight = FontWeight(Prefs.lyricWeight.takeIf { it > 0 } ?: look.lyricWeight), textAlign = side.text)
+}
+
+// Lines picked to be copied or shared.
+object Picking {
+    const val MOST = 10
+    var on by mutableStateOf(false)
+        private set
+    val lines = mutableStateListOf<Int>()
+
+    fun start(first: Int? = null) {
+        lines.clear()
+        if (first != null) lines += first
+        on = true
+    }
+
+    fun tap(i: Int) {
+        if (!lines.remove(i) && lines.size < MOST) lines += i
+    }
+
+    fun stop() {
+        on = false
+        lines.clear()
+    }
+}
+
+// The spring movement: the list is already where it goes, and each line follows by itself, a little after the one above it.
+private class Springs {
+    private class Move(val by: Float, val to: Int, val pace: Int) {
+        var start = 0L
+    }
+
+    private val moves = mutableStateListOf<Move>()
+    private var now by mutableLongStateOf(0L)
+
+    fun add(by: Float, to: Int, pace: Int) {
+        moves += Move(by, to, pace)
+    }
+
+    suspend fun run() {
+        while (true) {
+            snapshotFlow { moves.isNotEmpty() }.first { it }
+            while (moves.isNotEmpty()) withFrameNanos { t ->
+                now = t
+                moves.forEach { if (it.start == 0L) it.start = t }
+                moves.removeAll { t - it.start > 2_500_000_000L }
+            }
+        }
+    }
+
+    // How far a line still is from its place.
+    fun of(i: Int): Float {
+        if (moves.isEmpty()) return 0f
+        // Read before anything else: a line that never asks for the time is never drawn again.
+        val now = now
+        var sum = 0f
+        for (m in moves) {
+            val late = (i - m.to).coerceIn(0, 7) * STAGGER[m.pace]
+            val t = if (m.start == 0L) 0f else ((now - m.start) / 1e9f - late).coerceAtLeast(0f)
+            sum += m.by * sprung(t, SPEED[m.pace])
+        }
+        return sum
+    }
+
+    private companion object {
+        val STAGGER = floatArrayOf(0.06f, 0.04f, 0.025f)
+        val SPEED = floatArrayOf(7.5f, 11f, 16f)
+    }
+}
+
+// From 1 to 0, a little past it, and back.
+internal fun sprung(t: Float, speed: Float, damping: Float = 0.55f): Float {
+    val turn = speed * sqrt(1 - damping * damping)
+    return exp(-damping * speed * t) * (cos(turn * t) + damping * speed / turn * sin(turn * t))
+}
+
+// When the list goes on to a line. Gliding starts slowly, so it may leave early; the others wait until the line before is over.
+internal fun leaves(lines: List<LyricLine>, i: Int, move: String): Int {
+    val before = lines.getOrNull(i - 1)
+    val start = lines[i].start
+    if (move == "glide") return maxOf(start - 400, before?.start ?: 0)
+    return maxOf(start - if (move == "fade") 200 else 150, before?.let { minOf(it.start + it.dur, start) } ?: 0)
+}
+
+private fun Modifier.aboveThePlayer() = graphicsLayer { translationY = -Hidden.below.toFloat() }
 
 @Composable
 private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxSize()) {
@@ -98,41 +209,61 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
         if (!l.synced) return@LaunchedEffect
         val clock = Clock()
         try {
-            while (true) withFrameNanos { time = clock.at(it, Playback.exo.currentPosition, Playback.exo.isPlaying, Playback.exo.playbackParameters.speed) + lead - Lyric.shift }
+            while (true) withFrameNanos { time = clock.at(it, Playback.exo.currentPosition, Playback.exo.isPlaying, Playback.exo.playbackParameters.speed) + lead - Lyric.late(l) }
         } finally {
             if (clock.frames > 300) Log.i("Tunr", "lyrics moved for ${clock.frames} frames; the player's clock went back ${clock.backward} times and was off by up to ${clock.worst.toInt()} ms")
         }
     }
     val active by remember(l) { derivedStateOf { if (l.synced) l.lines.indexOfLast { it.start <= time } else -1 } }
     // The list moves a little before a line is sung, but never past one that hasn't started.
-    val target by remember(l) { derivedStateOf { if (l.synced) l.lines.indices.indexOfLast { i -> maxOf(l.lines[i].start - 400, l.lines.getOrNull(i - 1)?.start ?: 0) <= time } else -1 } }
-    var reading by remember { mutableStateOf(false) }
+    val move = Prefs.lyricMove
+    val target by remember(l, move) { derivedStateOf { if (l.synced) l.lines.indices.indexOfLast { leaves(l.lines, it, move) <= time } else -1 } }
+    val springs = remember(l) { Springs() }
+    LaunchedEffect(springs) { springs.run() }
+    var scrolled by remember { mutableStateOf(false) }
+    val reading = scrolled || Picking.on
+    LaunchedEffect(l, Prefs.translate, Prefs.translateAll, Lyric.into(l)) { Lyric.translate(l) }
+    val extra = Lyric.translated?.takeIf { it.first == Lyric.words(l) }?.second
+    DisposableEffect(Unit) { onDispose { Picking.stop() } }
+    BackHandler(Picking.on) { Picking.stop() }
+    LaunchedEffect(Picking.on) { if (Picking.on) scrolled = false }
     LaunchedEffect(state) {
-        state.interactionSource.interactions.collect { if (it is DragInteraction.Start) reading = true }
+        state.interactionSource.interactions.collect { if (it is DragInteraction.Start && !Picking.on) scrolled = true }
     }
     // Goes back to following the song a while after the last scroll.
-    LaunchedEffect(reading, state.isScrollInProgress) {
-        if (reading && !state.isScrollInProgress) {
+    LaunchedEffect(reading, state.isScrollInProgress, Picking.on) {
+        if (reading && !Picking.on && !state.isScrollInProgress) {
             delay(4000)
-            reading = false
+            scrolled = false
         }
     }
     val height = with(LocalDensity.current) { maxHeight.roundToPx() }
     val anchor = (height * 0.30f).toInt()
     var placed by remember { mutableStateOf(false) }
+    val veil = remember { Animatable(1f) }
     LaunchedEffect(target, reading, height) {
-        if (reading || !l.synced) return@LaunchedEffect
+        if (reading || !l.synced) {
+            veil.animateTo(1f, tween(120))
+            return@LaunchedEffect
+        }
         val i = target.coerceAtLeast(0)
         while (true) {
             val seen = state.layoutInfo.visibleItemsInfo.find { it.index == i }
             if (seen == null || !placed) {
                 state.scrollToItem(i)
                 placed = true
+                veil.animateTo(1f, tween(120))
                 return@LaunchedEffect
             }
             // A finger resting on the list stops the glide, so it's finished afterwards.
             try {
-                state.animateScrollBy(seen.offset.toFloat(), tween(750, easing = GLIDE))
+                val pace = Prefs.lyricPace.coerceIn(0, 2)
+                when (move) {
+                    "spring" -> state.scrollBy(seen.offset.toFloat()).let { if (abs(it) > 1f) springs.add(it, i, pace) }
+                    // The lines themselves go and come (see Line), so the page only moves up softly.
+                    "fade" -> state.animateScrollBy(seen.offset.toFloat(), tween(FADES[pace], easing = EaseInOut))
+                    else -> state.animateScrollBy(seen.offset.toFloat(), tween(listOf(1100, 750, 420)[pace], easing = GLIDE))
+                }
                 return@LaunchedEffect
             } catch (e: CancellationException) {
                 currentCoroutineContext().ensureActive()
@@ -163,7 +294,10 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
             if (step > 0.05f) state.scrollBy(step.coerceAtMost(line * 0.2f))
         }
     }
-    val fade = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    val fade = Modifier.graphicsLayer {
+        compositingStrategy = CompositingStrategy.Offscreen
+        alpha = veil.value
+    }.drawWithContent {
         drawContent()
         drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black, 0.86f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
     }
@@ -171,10 +305,12 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     val rest = with(LocalDensity.current) { anchor.toDp() }
     LazyColumn(Modifier.fillMaxSize().then(fade), state, PaddingValues(top = if (l.synced) rest else 28.dp, bottom = if (l.synced) maxHeight - rest else 80.dp)) {
         itemsIndexed(l.lines) { i, line ->
-            Line(line, l, active == i, if (l.synced && !reading) i - active.coerceAtLeast(0) else 0, { time }) {
-                if (l.synced) {
-                    Playback.seek((line.start + Lyric.shift).toLong())
-                    reading = false
+            Line(line, l, if (move == "spring") Modifier.graphicsLayer { translationY = springs.of(i) } else Modifier, active == i, if (l.synced && !reading) i - active.coerceAtLeast(0) else 0, { time }, extra?.getOrNull(i), i in Picking.lines, hold = { if (line.text.isNotBlank() && !Picking.on) Picking.start(i) }) {
+                if (Picking.on) {
+                    if (line.text.isNotBlank()) Picking.tap(i)
+                } else if (l.synced) {
+                    Playback.seek((line.start + Lyric.late(l)).toLong())
+                    scrolled = false
                     if (!Playback.playing) Playback.toggle()
                 }
             }
@@ -186,11 +322,12 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
             }
         }
     }
-    if (reading && l.synced) Pill(stringResource(R.string.player_resume_autoscroll), Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), bright = true, small = true) { reading = false }
+    if (Picking.on) PickBar(Modifier.align(Alignment.BottomCenter).aboveThePlayer(), Picking.lines.sorted().mapNotNull { l.lines.getOrNull(it)?.text?.trim() })
+    else if (scrolled && l.synced) Pill(stringResource(R.string.player_resume_autoscroll), Modifier.align(Alignment.BottomCenter).aboveThePlayer().padding(bottom = 14.dp), small = true) { scrolled = false }
 }
 
 @Composable
-private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: () -> Long, onTap: () -> Unit) {
+private fun Line(line: LyricLine, l: Lyrics, modifier: Modifier, active: Boolean, away: Int, time: () -> Long, translated: String?, picked: Boolean, hold: () -> Unit, onTap: () -> Unit) {
     val look = Themes.now
     val steps = if (away < 0) look.past else look.upcoming
     // What the theme gives a line this far from the sung one.
@@ -198,38 +335,44 @@ private fun Line(line: LyricLine, l: Lyrics, active: Boolean, away: Int, time: (
     val scale by animateFloatAsState(if (active || !l.synced) 1f else look.restScale, tween(if (look.restScale < 0.9f) 320 else 166), label = "scale")
     val light by animateFloatAsState(if (active || !l.synced) 1f else step?.get(0) ?: if (away == 0) 0.75f else 0.55f, tween(330), label = "light")
     val soft by animateDpAsState(step?.get(1)?.dp ?: if (abs(away) < 2) 0.dp else (abs(away) - 1).coerceAtMost(4).times(0.9f).dp, tween(330), label = "soft")
-    val right = (line.agent == "v2" || line.agent == "v3") && !look.oneSide
-    val size = (28 * Prefs.lyricSize * look.lyricSize).sp
+    // Fading: a sung line goes for good, and the next ones come up as their turn gets closer.
+    val near = if (Prefs.lyricMove != "fade" || !l.synced || active || away == 0) 1f else if (away < 0) 0f else listOf(0.6f, 0.35f, 0.18f)[(away - 1).coerceAtMost(2)]
+    val shown by animateFloatAsState(near, tween(FADES[Prefs.lyricPace.coerceIn(0, 2)], easing = EaseInOut), label = "shown")
+    val side = side((line.agent == "v2" || line.agent == "v3") && !look.oneSide)
     val inks = Inks(look, line.agent, away < 0)
     Column(
-        Modifier.fillMaxWidth().clip(CardShape).tap(enabled = l.synced, role = null, onTap = onTap).padding(horizontal = 24.dp, vertical = look.lyricGap.dp)
+        modifier.graphicsLayer { alpha = shown }.fillMaxWidth().clip(CardShape).then(if (picked) Modifier.background(Ink.fillStrong) else Modifier).tap(role = null, hold = hold, onTap = onTap).padding(horizontal = 24.dp, vertical = (look.lyricGap * lyricRoom()).dp)
             .then(if (soft > 0.dp) Modifier.blur(soft, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
                 alpha = light
-                transformOrigin = TransformOrigin(if (right) 1f else 0f, 0.5f)
+                transformOrigin = TransformOrigin(side.origin, 0.5f)
             },
-        horizontalAlignment = if (right) Alignment.End else Alignment.Start,
+        horizontalAlignment = side.column,
     ) {
         if (line.instrumental || line.text.isBlank()) {
             Break(line, active, time)
             return@Column
         }
-        val style = TextStyle(fontFamily = Fonts.of(look.lyricFont), fontSize = size, lineHeight = size * look.lyricHeight, letterSpacing = look.lyricSpacing.em, fontWeight = FontWeight(look.lyricWeight), textAlign = if (right) TextAlign.End else TextAlign.Start)
-        val main = remember(line) { line.parts.filterNot { it.bg } }
-        val behind = remember(line) { line.parts.filter { it.bg } }
-        if (main.isEmpty()) Sung(line.text, emptyList(), line, active || !l.synced, style, inks, time)
+        val style = lyricStyle(look, side)
+        val size = style.fontSize
+        val roman = line.romanization?.takeIf { Prefs.romanize && it.isNotBlank() && it != line.text && l.language?.takeWhile(Char::isLetter)?.lowercase() !in Prefs.scripts }
+        val alone = roman != null && Prefs.romanOnly
+        val shown = remember(line, alone) { if (alone) line.romanized(roman) else line }
+        val main = remember(shown) { shown.parts.filterNot { it.bg } }
+        val behind = remember(shown) { shown.parts.filter { it.bg } }
+        if (main.isEmpty()) Sung(shown.text, emptyList(), line, active || !l.synced, style, inks, time)
         else Sung(main.joinToString("") { it.text }.trimEnd(), main, line, active, style, inks, time)
         if (behind.isNotEmpty()) {
             val small = style.copy(fontSize = size * 0.7f, lineHeight = size * 0.9f, fontWeight = FontWeight.SemiBold)
             Box(Modifier.padding(top = 4.dp)) { Sung(behind.joinToString("") { it.text }, behind, line, active, small, inks, time) }
         }
         val extra = style.copy(fontSize = size * 0.55f, lineHeight = size * 0.72f, fontWeight = FontWeight.Medium, color = Ink.text.copy(alpha = 0.65f))
-        line.romanization?.takeIf { Prefs.romanize && it.isNotBlank() && it != line.text && l.language?.takeWhile(Char::isLetter)?.lowercase() !in Prefs.scripts }?.let { androidx.compose.foundation.text.BasicText(it, Modifier.padding(top = 4.dp), extra) }
-        val mine = LocalConfiguration.current.locales[0].language
-        line.translations.find { it.size == 2 && it[0].startsWith(mine) && l.language?.startsWith(mine) != true }?.takeIf { Prefs.translate }?.let {
-            androidx.compose.foundation.text.BasicText(it[1], Modifier.padding(top = 4.dp), extra)
+        if (roman != null && !alone) androidx.compose.foundation.text.BasicText(roman, Modifier.padding(top = 4.dp), extra)
+        val into = Lyric.into(l)?.substringBefore('-')
+        if (into != null && Prefs.translate) (line.translations.find { it.size == 2 && it[0].startsWith(into) }?.get(1) ?: translated)?.let {
+            androidx.compose.foundation.text.BasicText(it, Modifier.padding(top = 4.dp), extra)
         }
     }
 }
@@ -246,6 +389,15 @@ private class Inks(val look: Theme, agent: String?, past: Boolean) {
     val moves = lift > 0 || look.rise > 0
 }
 
+// Sources also send parts without any letters.
+internal fun spans(parts: List<LyricPart>): List<Pair<Int, Int>> {
+    val starts = parts.indices.filter { i -> i == 0 || parts[i - 1].text.lastOrNull()?.isWhitespace() != false || parts[i].text.firstOrNull()?.isWhitespace() == true }
+    return parts.indices.map { i ->
+        val last = (starts.find { it > i } ?: parts.size) - 1
+        parts[starts.last { it <= i }].start to parts[last].let { it.start + it.dur }
+    }
+}
+
 // Dim words with a bright copy swept in over each as it's sung.
 @Composable
 private fun Sung(text: String, parts: List<LyricPart>, line: LyricLine, active: Boolean, style: TextStyle, inks: Inks, time: () -> Long) {
@@ -255,13 +407,7 @@ private fun Sung(text: String, parts: List<LyricPart>, line: LyricLine, active: 
         parts.map { p -> (at until at + p.text.length).also { at += p.text.length } }
     }
     // A word sung in several parts moves as one: when it starts and ends, for each part.
-    val spans = remember(parts) {
-        val starts = parts.indices.filter { i -> i == 0 || parts[i - 1].text.lastOrNull()?.isWhitespace() != false || parts[i].text.first().isWhitespace() }
-        parts.indices.map { i ->
-            val last = (starts.find { it > i } ?: parts.size) - 1
-            parts[starts.last { it <= i }].start to parts[last].let { it.start + it.dur }
-        }
-    }
+    val spans = remember(parts) { spans(parts) }
     val on = active || inks.stays
     val lit by animateFloatAsState(if (on) 1f else 0f, tween(if (on) 120 else 500), label = "lit")
     val whole = parts.isEmpty() || inks.look.fill == "line"
@@ -365,32 +511,5 @@ private fun Break(line: LyricLine, active: Boolean, time: () -> Long) = androidx
     repeat(3) { i ->
         val on = (done * 3 - i).coerceIn(0f, 1f)
         drawCircle(Ink.bright.copy(alpha = 0.3f + 0.7f * on), 5.dp.toPx() * (0.85f + 0.25f * on), androidx.compose.ui.geometry.Offset(8.dp.toPx() + i * 20.dp.toPx(), 0f))
-    }
-}
-
-@Composable
-fun LyricsMenu() = Sheet(stringResource(R.string.settings_lyrics)) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val copied = stringResource(R.string.player_lyrics_copied)
-    val sync = mapOf("Word" to R.string.player_sync_word, "Line" to R.string.player_sync_line, "None" to R.string.player_sync_none)
-    Lyric.sources.forEachIndexed { i, l ->
-        MenuRow(if (i == Lyric.picked) Glyph.Check else null, l.provider, detail = stringResource(sync[l.sync] ?: R.string.player_sync_none)) { Lyric.pick(i) }
-    }
-    Lyric.now?.takeIf { it.synced }?.let {
-        androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            T(stringResource(R.string.player_timing), Modifier.weight(1f), size = 15.sp, weight = FontWeight.Medium)
-            Pill("−", small = true) { Lyric.shift -= 100 }
-            T("%+.1f s".format(Lyric.shift / 1000f), Modifier.padding(horizontal = 10.dp), size = 13.sp, color = Ink.dim)
-            Pill("+", small = true) { Lyric.shift += 100 }
-        }
-    }
-    Lyric.now?.let { l ->
-        MenuRow(Glyph.Copy, stringResource(R.string.player_copy_lyrics)) {
-            Sheets.close()
-            val clip = context.getSystemService(android.content.ClipboardManager::class.java)
-            clip.setPrimaryClip(android.content.ClipData.newPlainText(null, l.lines.joinToString("\n") { it.text }))
-            Toasts.show(copied)
-        }
-        l.credit?.let { url -> MenuRow(Glyph.Globe, stringResource(R.string.player_lyrics_from_unison)) { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } }
     }
 }

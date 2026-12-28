@@ -110,6 +110,10 @@ data class HomePage(val chips: List<Chip> = emptyList(), val shelves: List<Shelf
 @Serializable
 data class Mood(val title: String, val params: String, val color: Long? = null)
 
+// The covers on a mood's card, and when they were found.
+@Serializable
+data class MoodArt(val covers: List<Thumb>, val at: Long)
+
 @Serializable
 data class MoodGroup(val title: String, val moods: List<Mood>)
 
@@ -235,6 +239,8 @@ data class Lyrics(
     val credit: String? = null,
     // Of another release: only the times of its words are of use.
     val rhythm: Boolean = false,
+    // Found by hand, or from a file on the phone.
+    val own: Boolean = false,
 ) {
     val synced get() = sync != "None"
     val timing get() = listOf("None", "Line", "Word").indexOf(sync)
@@ -255,6 +261,11 @@ data class Stream(
     val segments: List<List<JsonPrimitive>> = emptyList(),
     @SerialName("wait_ms") val waitMs: Long = 0,
     val live: Boolean = false,
+    // Of a file from one of the listener's own sources.
+    val codec: String? = null,
+    val depth: Int? = null,
+    val rate: Int? = null,
+    val mine: String? = null,
 )
 
 @Serializable

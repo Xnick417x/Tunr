@@ -8,7 +8,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // How strongly a sound starts at each hundredth of a second, summed over the bands a voice is in.
-class Onsets(private val rate: Int, seconds: Int) {
+class Onsets(private val rate: Int, seconds: Int) : Ear {
     private class Filter(rate: Int, at: Float, high: Boolean) {
         private val w = 2 * PI * at / rate
         private val alpha = sin(w) / sqrt(2.0)
@@ -31,9 +31,9 @@ class Onsets(private val rate: Int, seconds: Int) {
     private val bands = listOf(250f to 600f, 600f to 1200f, 1200f to 2400f, 2400f to 4800f).map { (lo, hi) -> arrayOf(Filter(rate, lo, true), Filter(rate, lo, true), Filter(rate, hi, false), Filter(rate, hi, false)) }
     private val power = Array(bands.size) { FloatArray(seconds * 100) }
     private var heard = 0
-    val full get() = heard >= power[0].size * hop
+    override val full get() = heard >= power[0].size * hop
 
-    fun add(sample: Float) {
+    override fun add(sample: Float) {
         if (full) return
         val slot = heard++ / hop
         for (n in bands.indices) {
@@ -43,7 +43,7 @@ class Onsets(private val rate: Int, seconds: Int) {
         }
     }
 
-    fun starts(): FloatArray {
+    override fun starts(): FloatArray {
         val size = heard / hop
         val out = FloatArray(size)
         for (p in power) {
@@ -67,6 +67,18 @@ class Sung(private val at: Int, val sure: Double, private val next: Double) {
 
     override fun toString() = "%+d ms (%.1f, %.1f)".format(at, sure, next) + if (clear) "" else " unclear"
 }
+
+// Moved to where they're sung. Those that aren't clear go by the clearest, or by three that agree, where they're the same all through.
+fun List<Lyrics>.follow(told: List<Sung?>): List<Lyrics> {
+    val moved = mapIndexed { i, l -> l.moved(told[i]?.later ?: 0) }
+    val best = indices.filter { told[it]?.clear == true }.maxByOrNull { told[it]!!.sure } ?: moved.agreed() ?: return moved
+    return moved.mapIndexed { i, l -> if (l.own || !l.synced || told[i]?.clear == true) l else l.shiftFrom(moved[best])?.takeIf { abs(it) in 350..15_000 }?.let { l.moved(-it) } ?: l }
+}
+
+// The one two other sources time the same.
+private fun List<Lyrics>.agreed(): Int? = indices.filter { this[it].synced && !this[it].own }.map { i ->
+    i to indices.filter { this[it].source() != this[i].source() && this[it].synced && abs(this[it].shiftFrom(this[i]) ?: 9_999) < 350 }.distinctBy { this[it].source() }.size
+}.maxByOrNull { it.second }?.takeIf { it.second >= 2 }?.first
 
 fun Lyrics.sung(starts: FloatArray): Sung? {
     val told = lines.flatMap { l -> l.parts.filter { it.text.isNotBlank() }.map { it.start } }.distinct().filter { it < starts.size * 10 - 3_000 }

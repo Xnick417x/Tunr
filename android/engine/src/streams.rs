@@ -115,7 +115,7 @@ impl Streams {
             Err(e) if crate::api::kind(&e) != "offline" && !only_live(&e) => self.rescue(api, id, want, e).await,
             done => done,
         }?;
-        anyhow::ensure!(want == Want::Play || found["live"] != true, "Live streams can't be downloaded");
+        anyhow::ensure!(want != Want::Opus || found["live"] != true, "Live streams can't be downloaded");
         Ok(found)
     }
 
@@ -154,7 +154,7 @@ impl Streams {
         if high
             && let Some(s) = &session
             && !self.passed_over(id, Source::Premium)
-            && (self.solver.ready(Script::Web) || want != Want::Play)
+            && (self.solver.ready(Script::Web) || want == Want::Opus)
             && self.is_premium(api, s).await
         {
             match s.audio_stream(&http, &self.solver, id, want).await {

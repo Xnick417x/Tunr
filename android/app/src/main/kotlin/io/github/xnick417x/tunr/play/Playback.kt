@@ -1,6 +1,9 @@
 package io.github.xnick417x.tunr.play
 
 import android.content.Context
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
@@ -27,32 +30,42 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.ShuffleOrder
+import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.R
+import io.github.xnick417x.tunr.listens.PlayEnd
 import io.github.xnick417x.tunr.data.Collection
+import io.github.xnick417x.tunr.data.Eq
+import io.github.xnick417x.tunr.data.Kept
+import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.RadioChip
 import io.github.xnick417x.tunr.data.RadioPage
 import io.github.xnick417x.tunr.data.SavedQueue
+import io.github.xnick417x.tunr.data.SongSound
+import io.github.xnick417x.tunr.data.Tempo
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.data.at
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
+import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.ui.Nav
 import io.github.xnick417x.tunr.ui.Toasts
+import kotlin.math.pow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
-import kotlin.math.pow
 
 // One place in the queue. "order" is where it was before shuffling.
-data class Entry(val track: Track, val key: Long, val order: Int, val auto: Boolean = false, val queued: Boolean = false)
+data class Entry(val track: Track, val key: Long, val order: Int, val auto: Boolean = false, val queued: Boolean = false, val mixed: Boolean = false)
 
 @Serializable
 private data class Watch(val first: List<Double> = emptyList(), val every: Double = 40.0)
@@ -68,11 +81,18 @@ internal fun opening(skips: List<List<Double>>): Long {
 object Playback {
     private lateinit var app: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val sound = SoundProcessor()
+    // Each of the two players of a crossfade has its own, as songs differ in loudness.
+    private var sound = SoundProcessor()
+    private var spareSound = SoundProcessor()
+    private lateinit var fade: Crossfade
     private var keys = 0L
 
     lateinit var exo: ExoPlayer
         private set
+
+    // Told when another player goes on with the queue.
+    var onSwap: ((ExoPlayer) -> Unit)? = null
+    private lateinit var music: AudioAttributes
 
     var queue by mutableStateOf<List<Entry>>(emptyList())
         private set
@@ -112,6 +132,7 @@ object Playback {
     // Bumped by each new queue, so a slow answer for the old one is dropped.
     private var round = 0
     private var filling: Job? = null
+    private var mixing: Job? = null
     private var sleeper: Job? = null
     private var skips: List<List<Double>> = emptyList()
     private var tries = 0
@@ -129,29 +150,36 @@ object Playback {
 
     fun init(context: Context) {
         app = context.applicationContext
-        val renderers = object : DefaultRenderersFactory(app) {
+        fun renderers(sound: SoundProcessor) = object : DefaultRenderersFactory(app) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
                 DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(sound)).build()
         }
-        val buffers = DefaultLoadControl.Builder().setBufferDurationsMs(60_000, 180_000, 500, 1_500).build()
-        exo = ExoPlayer.Builder(app, renderers)
-            .setMediaSourceFactory(SongSource.Factory(CoroutineScope(SupervisorJob() + Dispatchers.IO)))
-            .setLoadControl(buffers)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
-            .setHandleAudioBecomingNoisy(true)
+        fun songs() = SongSource.Factory(CoroutineScope(SupervisorJob() + Dispatchers.IO))
+        music = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
+        fun player(sound: SoundProcessor, first: Boolean) = ExoPlayer.Builder(app, renderers(sound))
+            .setMediaSourceFactory(songs())
+            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(60_000, 180_000, 500, 1_500).build())
+            .setAudioAttributes(music, first)
+            .setHandleAudioBecomingNoisy(first)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
-            .build()
-        // Shuffling moves the songs themselves, so the player always goes in order.
-        // Some live streams only come with their picture, which is never shown.
-        exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
-        exo.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))
+            .build().apply {
+                // Shuffling moves the songs themselves, so the player always goes in order.
+                // Some live streams only come with their picture, which is never shown.
+                trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
+                setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))
+            }
+        exo = player(sound, true)
         exo.addListener(Events)
         exo.repeatMode = Prefs.repeat
         exo.shuffleModeEnabled = Prefs.shuffle
-        applySound()
+        fade = Crossfade(scope, { spareSound = SoundProcessor().also(::shape); player(spareSound, false) }, ::edges, ::swap)
+        sounds = runCatching { json.decodeFromString<Kept>(keptFile.readText()) }.getOrElse { Kept(tone.first, tone.second) }
         restore()
+        tune()
+        watchOutputs()
+        applySound()
         watchNetwork()
         scope.launch {
             while (true) {
@@ -184,6 +212,8 @@ object Playback {
     private fun renew(): Int {
         filling?.cancel()
         filling = null
+        mixing?.cancel()
+        mixing = null
         chips = emptyList()
         choosing = null
         return ++round
@@ -219,11 +249,22 @@ object Playback {
 
     private fun nextOrder() = (queue.maxOfOrNull { it.order } ?: -1) + 1
 
-    private fun allowed(tracks: List<Track>) = if (Prefs.hideExplicit) tracks.filterNot { it.explicit } else tracks
+    private fun allowed(tracks: List<Track>, picked: Track? = null) = Hidden.list.leaves(tracks, picked).filter { it === picked || !Prefs.hideExplicit || !it.explicit }
 
-    fun play(tracks: List<Track>, start: Int = 0, from: String = "", shuffle: Boolean = false, radio: Boolean = false) {
-        val first = tracks.getOrNull(start) ?: return
-        val list = if (Prefs.hideExplicit) tracks.filter { it === first || !it.explicit } else tracks
+    // What was just hidden leaves the queue, and stops playing.
+    // What it returns puts them back where they were, unless something else plays by then.
+    fun leaveHidden(): () -> Unit {
+        val now = entry
+        val gone = queue.withIndex().filter { (_, e) -> e.key != now?.key && Hidden.hides(e.track) }
+        gone.forEach { remove(it.value.key) }
+        if (now != null && Hidden.hides(now.track) && exo.hasNextMediaItem()) exo.seekToNextMediaItem()
+        return { if (queue.any { it.key == now?.key }) gone.forEach { (at, e) -> putBack(e, at) } }
+    }
+
+    // Without a "start", from the first song that isn't hidden.
+    fun play(tracks: List<Track>, start: Int? = null, from: String = "", shuffle: Boolean = false, radio: Boolean = false) {
+        val first = (if (start != null) tracks.getOrNull(start) else allowed(tracks).firstOrNull() ?: tracks.firstOrNull()) ?: return
+        val list = allowed(tracks, first)
         renew()
         problem = null
         failures = 0
@@ -257,7 +298,7 @@ object Playback {
 
     fun playSong(t: Track) {
         if (reopen(t)) return
-        play(listOf(t))
+        play(listOf(t), 0)
         if (Prefs.autoplay) fill()
     }
 
@@ -289,7 +330,7 @@ object Playback {
     }
 
     // A playlist longer than its first page keeps being added while it plays.
-    fun playAll(c: Collection, start: Int = 0, shuffle: Boolean = false) {
+    fun playAll(c: Collection, start: Int? = null, shuffle: Boolean = false) {
         play(c.tracks, start, c.title, shuffle)
         more(c.continuation ?: return)
     }
@@ -318,7 +359,11 @@ object Playback {
 
     fun playNext(tracks: List<Track>) {
         if (queue.isEmpty()) return play(tracks)
-        exo.addMediaItems(index + 1, entries(allowed(tracks), nextOrder(), queued = true).map(::item))
+        val list = allowed(tracks, tracks.singleOrNull())
+        // A song that was still to come moves up instead of coming twice.
+        val ids = list.mapTo(HashSet()) { it.id }
+        queue.drop(index + 1).filter { it.track.id in ids }.forEach { remove(it.key) }
+        exo.addMediaItems(index + 1, entries(list, nextOrder(), queued = true).map(::item))
     }
 
     // After what was picked, before what autoplay added; or before both, in the order added.
@@ -326,7 +371,7 @@ object Playback {
         if (queue.isEmpty()) return play(tracks)
         val soon = Prefs.queueNext
         val at = queue.withIndex().firstOrNull { (i, e) -> i > index && if (soon) !e.queued else e.auto }?.index ?: exo.mediaItemCount
-        exo.addMediaItems(at, entries(allowed(tracks), nextOrder(), queued = soon).map(::item))
+        exo.addMediaItems(at, entries(allowed(tracks, tracks.singleOrNull()), nextOrder(), queued = soon).map(::item))
     }
 
     fun remove(key: Long) {
@@ -412,6 +457,67 @@ object Playback {
         exo.shuffleModeEnabled = !exo.shuffleModeEnabled
     }
 
+    // Off, on, and on with similar songs mixed in.
+    fun cycleShuffle() {
+        if (!Prefs.shuffle || Prefs.smart) return exo.setShuffleModeEnabled(!Prefs.shuffle)
+        Prefs.smart = true
+        mix()
+        Toasts.show(app.getString(R.string.smart_on))
+    }
+
+    // Songs like the one that plays go between those to come, once none are left there.
+    private fun mix() {
+        val seed = track ?: return
+        val rest = queue.drop(index + 1)
+        if (!Prefs.smart || !Prefs.shuffle || seed.episode || live || mixing?.isActive == true) return
+        if (rest.size < 3 || rest.any { it.mixed } || rest.all { it.auto }) return
+        val mine = round
+        mixing = scope.launch {
+            try {
+                val found = Engine.ask<RadioPage>("radio", "id" to seed.id).tracks
+                if (mine != round || !Prefs.smart) return@launch
+                val have = queue.mapTo(HashSet()) { it.track.id }
+                val new = allowed(found).filter { have.add(it.id) }
+                val at = index + 1
+                // From the last one on, so the places before it stay right.
+                val slots = mixSlots(queue.size - at, new.size)
+                slots.zip(new).reversed().forEach { (n, t) -> exo.addMediaItem(at + n, item(Entry(t, ++keys, queue[at + n - 1].order, mixed = true))) }
+                Log.i("Tunr", "smart shuffle mixed in ${slots.size} songs")
+            } catch (e: EngineError) {
+                Log.w("Tunr", "no songs to mix in", e)
+            }
+        }
+    }
+
+    // The part of this song that plays over and over.
+    var part by mutableStateOf<Part?>(null)
+        private set
+    private var again: Job? = null
+
+    private fun here() = track?.takeIf { !live }?.let { t -> part?.takeIf { it.id == t.id } ?: Part(t.id) }
+
+    fun partFrom(at: Long) {
+        part = here()?.from(at.coerceAtMost(duration - Part.SHORTEST))
+    }
+
+    fun partTo(at: Long) {
+        part = here()?.to(at, duration - (500 * Prefs.speed).toLong())
+    }
+
+    fun partOff() {
+        part = null
+    }
+
+    private fun repeatPart(p: Part) {
+        val left = (((p.end ?: return) - exo.currentPosition) / Prefs.speed).toLong()
+        if (left <= 0) return exo.seekTo(p.start)
+        // The clock ticks too seldom to go back at the right moment.
+        if (left < 260 && again?.isActive != true) again = scope.launch {
+            delay(left)
+            if (part == p && playing && exo.currentPosition >= p.end - 80) exo.seekTo(p.start)
+        }
+    }
+
     fun cycleRepeat() {
         exo.repeatMode = when (exo.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -427,6 +533,7 @@ object Playback {
             val rest = queue.drop(index + 1).shuffled()
             exo.replaceMediaItems(index + 1, queue.size, rest.map(::item))
         } else {
+            queue.drop(index + 1).filter { it.mixed }.forEach { remove(it.key) }
             val sorted = queue.sortedBy { it.order }
             val at = sorted.indexOf(now)
             val was = index
@@ -443,15 +550,151 @@ object Playback {
         applySound()
     }
 
+    // The sounds of songs and outputs of their own. The settings hold the one that is in.
+    var sounds by mutableStateOf(Kept())
+        private set
+    private var before = Eq() to Tempo()
+    private var tuned: String? = null
+    var output by mutableStateOf<Pair<String, String>?>(null)
+        private set
+
+    private var tone: Pair<Eq, Tempo>
+        get() = Eq(Prefs.eqOn, Prefs.eq) to Tempo(Prefs.speed, Prefs.pitch, Prefs.bass, Prefs.reverb, Prefs.room)
+        set(v) {
+            val (eq, t) = v
+            Prefs.eqOn = eq.on
+            Prefs.eq = eq.gains
+            Prefs.speed = t.speed
+            Prefs.pitch = t.pitch
+            Prefs.bass = t.bass
+            Prefs.reverb = t.reverb
+            Prefs.room = t.room
+        }
+
+    private val keptFile get() = App.folder("sounds.json")
+
+    private fun store(k: Kept) {
+        if (k == sounds) return
+        sounds = k
+        scope.launch(Dispatchers.IO) { synchronized(keptFile.path.intern()) { runCatching { keptFile.writeText(json.encodeToString(sounds)) }.onFailure { Log.w("Tunr", "the sounds aren't saved", it) } } }
+    }
+
+    // What this song has here comes in. What it had when it came on is what the next ones go on with.
+    private fun tune() {
+        tuned = track?.id
+        before = sounds.usual(output?.first)
+        tone = sounds.live(tuned, output?.first)
+    }
+
+    // Back to normal is for the next songs too, also when this one gets a sound of its own after it.
+    fun settle() {
+        before = sounds.usual(output?.first)
+    }
+
+    fun remember(on: Boolean) {
+        val t = track ?: return
+        store(if (on) sounds.remember(SongSound(t.id, t.title, t.artist, tone.first, tone.second), output?.first, before) else sounds.forget(t.id))
+        tune()
+        applySound()
+    }
+
+    fun forget(id: String) {
+        store(sounds.forget(id))
+        tune()
+        applySound()
+    }
+
+    fun keepHere(on: Boolean) {
+        val o = output ?: return
+        store(sounds.keep(o.first, on, tone.first))
+        tune()
+        applySound()
+    }
+
+    // Headphones and speakers come and go. The one Android plays on is the one that was connected for it.
+    private fun watchOutputs() {
+        val audio = app.getSystemService(AudioManager::class.java)
+        fun look() {
+            val all = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            val d = OUTPUTS.firstNotNullOfOrNull { types -> all.find { it.type in types } }
+            val wired = d != null && d.type in OUTPUTS[2]
+            val name = if (wired) App.text(R.string.headphones) else d?.productName?.toString().orEmpty()
+            val now = d?.let { (if (wired) "wired" else if (it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) "speaker" else name) to name }
+            if (now == output) return
+            output = now
+            if (now != null) store(sounds.arrive(now.first))
+            tune()
+            applySound()
+        }
+        audio.registerAudioDeviceCallback(object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = look()
+            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = look()
+        }, null)
+        look()
+    }
+
+    private val OUTPUTS = listOf(
+        listOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER, AudioDeviceInfo.TYPE_HEARING_AID),
+        listOf(AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE),
+        listOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET),
+        listOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER),
+    )
+
     fun applySound() {
+        // A change of the controls is kept where the sound that's in comes from.
+        if (tuned == track?.id) store(sounds.change(tuned, output?.first, tone))
         // A live stream has nothing ahead to play faster into.
         exo.playbackParameters = PlaybackParameters(if (exo.isCurrentMediaItemLive) 1f else Prefs.speed, 2f.pow(Prefs.pitch / 12))
         exo.skipSilenceEnabled = Prefs.skipSilence
+        shape(sound)
+    }
+
+    private fun shape(s: SoundProcessor) {
         val mode = Prefs.loudnessMode
         val loud = track?.let { Streams.known[it.id]?.loudness }
         val gain = if (mode == io.github.xnick417x.tunr.data.Loudness.Off || loud == null) 0f else (mode.offset - loud).coerceAtMost(6f)
-        sound.set(gain, Prefs.gains.takeIf { Prefs.eqOn }, Prefs.bass)
+        s.set(gain, Prefs.gains.takeIf { Prefs.eqOn }, Prefs.bass, Reverb.Want(Prefs.reverb, Prefs.room), Stereo.Want(Prefs.crossfeed, Prefs.mono, Prefs.balance))
     }
+
+    private suspend fun edges(now: Int, then: Int): Edges = coroutineScope {
+        val (a, b) = (queue.getOrNull(now)?.track ?: return@coroutineScope Edges()) to (queue.getOrNull(then)?.track ?: return@coroutineScope Edges())
+        val end = async { Listen.ending(a.id)?.let { (it * 1000).toLong() } }
+        val start = async { Listen.beginning(b.id)?.let { (it * 1000).toLong() } ?: 0 }
+        // An opening without music is left out but for its end, so the music begins in the middle of the fade.
+        val left = async { if (Prefs.skipNonMusic && b.moves) withTimeoutOrNull(4_000) { runCatching { parts(b) }.getOrNull() }.orEmpty() else emptyList() }
+        val last = skips.filter { it.size == 2 && it[1] * 1000 > duration - 3_000 }.minOfOrNull { (it[0] * 1000).toLong() }
+        Edges(listOfNotNull(end.await(), last).minOrNull(), maxOf(start.await(), opening(left.await()) - Crossfade.LASTS / 2))
+    }
+
+    private suspend fun parts(t: Track) = Engine.ask<List<List<Double>>>("sponsor", "id" to t.id, "duration" to (t.duration ?: 0))
+
+    // The queue goes on in "next", for the screens and for Android. Gives back the player that had it.
+    private fun swap(next: ExoPlayer): ExoPlayer {
+        val old = exo
+        old.removeListener(Events)
+        old.setHandleAudioBecomingNoisy(false)
+        old.setAudioAttributes(music, false)
+        exo = next
+        sound = spareSound.also { spareSound = sound }
+        next.setAudioAttributes(music, true)
+        next.setHandleAudioBecomingNoisy(true)
+        next.playWhenReady = true
+        next.addListener(Events)
+        onSwap?.invoke(next)
+        Events.onTimelineChanged(next.currentTimeline, Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)
+        swapping = true
+        Events.onMediaItemTransition(next.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+        swapping = false
+        cameIn = true
+        live = false
+        playing = true
+        return old
+    }
+
+    private var swapping = false
+
+    // This song came in by a crossfade, which left out what it should of its opening.
+    private var cameIn = false
 
     fun sleep(minutes: Int) {
         sleeper?.cancel()
@@ -518,14 +761,14 @@ object Playback {
         val saved = Local.loadQueue() ?: return
         if (saved.tracks.isEmpty()) return
         from = saved.from
-        val all = saved.tracks.mapIndexed { i, t -> Entry(t, ++keys, saved.order.getOrElse(i) { i }) }
+        val all = saved.tracks.mapIndexed { i, t -> Entry(t, ++keys, saved.order.getOrElse(i) { i }, mixed = i in saved.mixed) }
         exo.setMediaItems(all.map(::item), saved.index.coerceIn(all.indices), saved.position)
         position = saved.position
     }
 
     fun save() {
         if (!::exo.isInitialized) return
-        Local.saveQueue(SavedQueue(queue.map { it.track }, queue.map { it.order }, index, place, from))
+        Local.saveQueue(SavedQueue(queue.map { it.track }, queue.map { it.order }, index, place, from, queue.indices.filter { queue[it].mixed }))
     }
 
     fun like(on: Boolean? = null) {
@@ -560,14 +803,23 @@ object Playback {
         val t = track ?: return
         if (!playing) return
         val s = position / 1000.0
-        skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 }?.let { exo.seekTo((it[1] * 1000).toLong()) }
+        val may = !live && !t.episode && !sleepAtEnd && exo.repeatMode != Player.REPEAT_MODE_ONE && part?.end == null
+        // With a crossfade, an ending without music isn't jumped over, as the next song comes in there.
+        val fades = may && Prefs.crossfade > 0 && exo.hasNextMediaItem()
+        val loop = part?.takeIf { it.end != null && it.id == t.id }
+        if (loop != null) repeatPart(loop)
+        else skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 && !(cameIn && it[1] * 1000 <= opening(skips)) && !(fades && it[1] * 1000 > duration - 3_000) }?.let { exo.seekTo((it[1] * 1000).toLong()) }
         heardAt = s
+        fade.look(exo, queue.takeIf { may })
+        // It went on to the next song just now.
+        if (track !== t) return
         if (t.episode && now - kept > 5_000) {
             kept = now
             Local.leave(t.id, position.takeIf { it < duration - 20_000 })
         }
         val before = heard
         heard += step
+        Plays.tick(t, (step * 1000).toLong(), position, duration)
         if (before < 10 && heard >= 10 && noted != t.id) {
             noted = t.id
             Local.played(t)
@@ -610,21 +862,26 @@ object Playback {
         tries = 0
         triedAt = 0.0
         skips = emptyList()
+        if (part?.id != t?.id) part = null
         exo.setMaxSeekToPreviousPositionMs(3_000)
         reported = null
         noted = null
+        tune()
         applySound()
         Lyric.load(t)
         t ?: return
         if (t.episode && exo.currentPosition < 1_000) Local.place(t.id).takeIf { it > 15_000 }?.let(::seek)
         Likes.look(t)
         if (Prefs.skipNonMusic && (t.video || t.musicVideo)) scope.launch {
-            val found = runCatching { Engine.ask<List<List<Double>>>("sponsor", "id" to t.id, "duration" to (t.duration ?: 0)) }.getOrDefault(emptyList())
+            val found = runCatching { parts(t) }.getOrDefault(emptyList())
             if (track?.id != t.id) return@launch
             skips = found
             exo.setMaxSeekToPreviousPositionMs(opening(found) + 3_000)
         }
+        // The next song's is looked for early.
+        if (exo.hasNextMediaItem()) queue.getOrNull(exo.nextMediaItemIndex)?.track?.let(Sources::look)
         fill()
+        mix()
     }
 
     private fun failed(e: PlaybackException) {
@@ -654,6 +911,7 @@ object Playback {
         if (why == null && tries++ < 3) {
             scope.launch {
                 if (lost) runCatching { Engine.call("ipv6_lost") }
+                Streams.known[t.id]?.takeIf { it.source == Sources.MINE }?.let { Sources.failed(t.id, it, e) }
                 Streams.known[t.id]?.let { s -> if (refused != null) runCatching { Engine.call("stream_refused", "id" to t.id, "source" to s.source) } }
                 Streams.forget(t.id)
                 if (track?.id == t.id) exo.prepare()
@@ -689,6 +947,12 @@ object Playback {
             // A queue edit around the same song isn't a new play of it.
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && entry != null && entry.key == current) return
             current = entry?.key ?: 0
+            if (!swapping) {
+                fade.cut()
+                cameIn = false
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) fade.passed()
+            }
+            Plays.over(if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) PlayEnd.Done else PlayEnd.Changed)
             started(entry?.track)
             save()
         }
@@ -698,12 +962,17 @@ object Playback {
 
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
             position = if (live) 0 else new.positionMs
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                fade.cut()
+                cameIn = false
+            }
             if (reason == Player.DISCONTINUITY_REASON_SEEK && old.mediaItemIndex == new.mediaItemIndex) watchStart = new.positionMs / 1000.0
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
             live = player.isCurrentMediaItemLive
             playing = player.isPlaying
+            if (player.playbackState == Player.STATE_ENDED) Plays.over(PlayEnd.Done)
             loading = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
             index = player.currentMediaItemIndex
         }
@@ -745,6 +1014,7 @@ object Playback {
         override fun onShuffleModeEnabledChanged(on: Boolean) {
             if (Prefs.shuffle == on) return
             Prefs.shuffle = on
+            if (!on) Prefs.smart = false
             reshuffle(on)
         }
 

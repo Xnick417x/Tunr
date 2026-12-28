@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -33,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +49,7 @@ import io.github.xnick417x.tunr.data.HomePage
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.MoodGroup
 import io.github.xnick417x.tunr.data.MoodPage
+import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Shelf
 import io.github.xnick417x.tunr.data.sized
@@ -91,21 +90,9 @@ fun HomeScreen() {
     var chips by remember { mutableStateOf<List<Chip>>(emptyList()) }
     load.value?.let { if (it.chips.isNotEmpty()) chips = it.chips }
     LaunchedEffect(load.value) { load.value?.let { Unwanted.offers(it.unwanted) } }
-    var more by remember(load) { mutableStateOf(false) }
-    NearEnd(state, load.value) {
-        val page = load.value ?: return@NearEnd
-        val next = page.continuation ?: return@NearEnd
-        if (more) return@NearEnd
-        more = true
-        act {
-            try {
-                val p = Engine.ask<HomePage>("home", "continuation" to next)
-                load.value = page.copy(shelves = page.shelves + p.shelves, continuation = p.continuation, unwanted = p.unwanted)
-            } finally {
-                more = false
-            }
-        }
-    }
+    NearEnd(state, load.value) { HomeOrder.more(load) }
+    // Sections that were moved need all of Home at once, or they would jump into place later.
+    if (mood == null && HomeOrder.touched) LaunchedEffect(load.value) { HomeOrder.more(load) }
     LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current) {
         item(key = "top") {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -124,8 +111,10 @@ fun HomeScreen() {
         val page = load.value
         val problem = load.problem
         if (page != null) {
-            itemsIndexed(page.shelves) { _, s -> ShelfView(s) }
+            val shown = if (mood == null) HomeOrder.shown(page.shelves) else page.shelves
+            itemsIndexed(shown) { _, s -> ShelfView(s) }
             if (page.continuation != null) item(key = "more") { Waiting(Modifier.height(80.dp)) }
+            else if (mood == null) item(key = "arrange") { Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), Alignment.Center) { Pill(stringResource(R.string.home_arrange), glyph = Glyph.SlidersVertical, small = true) { Nav.open(Page.HomeSections) } } }
         } else if (problem != null) {
             item(key = "problem") {
                 Problem(problem) { load.refresh() }
@@ -140,12 +129,14 @@ fun HomeScreen() {
 @Composable
 fun AccountButton() {
     val label = stringResource(R.string.settings_title)
+    val place = remember { Place() }
+    val open = { Nav.from(place.rect?.let { Nav.Origin(it, emptyList(), true) }) { Nav.open(Page.Settings) } }
     if (Prefs.signedIn && Prefs.accountPhoto.isNotEmpty()) {
-        Box(Modifier.size(44.dp).clip(CircleShape).semantics { contentDescription = label }.tap { Nav.open(Page.Settings) }, Alignment.Center) {
+        Box(Modifier.at(place).size(44.dp).clip(CircleShape).semantics { contentDescription = label }.tap(onTap = open), Alignment.Center) {
             AsyncImage(sized(Prefs.accountPhoto, 96), null, Modifier.size(28.dp).clip(CircleShape))
         }
     } else {
-        IconButton(Glyph.Settings, label) { Nav.open(Page.Settings) }
+        Box(Modifier.at(place)) { IconButton(Glyph.Settings, label, onTap = open) }
     }
 }
 
@@ -176,22 +167,7 @@ fun ExploreScreen() {
                 if (c.playlists.isNotEmpty()) CardRow(c.playlists)
             }
         }
-        moods.value?.let { groups ->
-            groups.forEach { g ->
-                item { Heading(g.title) }
-                items(g.moods.chunked(2)) { pair ->
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { m ->
-                            Row(Modifier.weight(1f).height(48.dp).clip(CardShape).background(Ink.fill).tap { Nav.open(Page.Mood(m.params, m.title)) }, verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.width(5.dp).height(48.dp).background(Color((m.color ?: 0xFFFFFF) or 0xFF000000)))
-                                T(m.title, Modifier.padding(horizontal = 12.dp), weight = FontWeight.SemiBold)
-                            }
-                        }
-                        if (pair.size == 1) Box(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
+        moods.value?.let { moods(it) }
         if (listOf(moods, fresh, charts).any { it.loading && it.value == null }) item { Waiting() }
     }
 }
@@ -216,6 +192,7 @@ private fun CountrySheet(c: Charts) = Sheet(stringResource(R.string.nav_charts_c
 @Composable
 fun MoodScreen(p: Page.Mood) {
     val load = rememberLoad("mood/${p.params}") { Engine.ask<MoodPage>("mood", "params" to p.params) }
+    LaunchedEffect(load.value) { load.value?.let { MoodCovers.learn(p.params, it) } }
     Shelves(p.title, load.value?.shelves, load.problem) { load.refresh() }
 }
 
@@ -240,7 +217,7 @@ fun CardGrid(title: String, cards: List<Card>?, problem: EngineError? = null, ag
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { TopLine(title, Modifier.padding(start = 0.dp)) }
-        if (cards != null) items(cards) { c -> androidx.compose.foundation.layout.BoxWithConstraints { CardItem(c, maxWidth) } }
+        if (cards != null) items(cards.filterNot(Hidden::hides)) { c -> androidx.compose.foundation.layout.BoxWithConstraints { CardItem(c, maxWidth) } }
         else item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { if (problem != null) Problem(problem, again = again) else Waiting() }
     }
 }
@@ -324,8 +301,8 @@ private fun LibraryCards(tab: Int) {
 }
 
 @Composable
-fun CardLine(c: Card) = Row(
-    Modifier.fillMaxWidth().height(68.dp).clip(CardShape).tap(hold = { Sheets.show { CardMenu(c) } }) { openCard(c) }.padding(horizontal = 8.dp),
+fun CardLine(c: Card, place: Place = remember(c) { Place() }) = Row(
+    Modifier.at(place).fillMaxWidth().height(68.dp).clip(CardShape).tap(hold = { Sheets.show { CardMenu(c) } }) { place.opens { openCard(c) } }.padding(horizontal = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Cover(c.thumbs, 52.dp, Modifier.size(52.dp), if (c.round) CircleShape else ThumbShape)
@@ -337,8 +314,8 @@ fun CardLine(c: Card) = Row(
 }
 
 @Composable
-private fun LibraryRow(glyph: String, title: String, n: Int?, onTap: () -> Unit) = Row(
-    Modifier.fillMaxWidth().height(54.dp).clip(CardShape).tap(onTap = onTap).padding(horizontal = 8.dp),
+private fun LibraryRow(glyph: String, title: String, n: Int?, place: Place = remember { Place() }, onTap: () -> Unit) = Row(
+    Modifier.at(place).fillMaxWidth().height(54.dp).clip(CardShape).tap { place.opens(onTap) }.padding(horizontal = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(Modifier.size(38.dp).clip(CardShape).background(Ink.fillStrong), Alignment.Center) { Icon(glyph, size = 18.dp) }

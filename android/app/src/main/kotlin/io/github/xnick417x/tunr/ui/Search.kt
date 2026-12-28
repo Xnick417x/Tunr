@@ -144,6 +144,9 @@ fun SearchScreen() {
                 Searching.query = ""
                 typing = true
                 field.requestFocus()
+            } else IconButton(Glyph.MicVocal, stringResource(R.string.recognize), size = 38.dp, icon = 18.dp) {
+                leave()
+                Sheets.show { RecognizeSheet() }
             }
         }
         if (typing || Searching.query.isEmpty()) Suggest { go(it) } else Results()
@@ -191,7 +194,7 @@ fun androidx.compose.foundation.layout.PaddingValues.below() = androidx.compose.
 
 @Composable
 private fun Result(c: Card) = when (val t = c.target) {
-    is Target.Song -> TrackRow(t.track) { Playback.playSong(t.track) }
+    is Target.Song -> TrackRow(t.track, swipe = true) { Playback.playSong(t.track) }
     else -> CardLine(c)
 }
 
@@ -208,7 +211,7 @@ private fun Results() {
             val load = rememberLoad("search/$f/$q") { Engine.ask<List<Track>>("search_episodes", "query" to q) }
             Loaded(load) { found ->
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current.below().plusSides(8.dp)) {
-                    items(found.shown()) { t -> TrackRow(t, time = true) { Playback.playSong(t) } }
+                    items(found.shown()) { t -> TrackRow(t, time = true, swipe = true) { Playback.playSong(t) } }
                     if (found.isEmpty()) item { Note(stringResource(R.string.nav_no_results)) }
                 }
             }
@@ -247,7 +250,7 @@ private fun TrackResults(q: String, videos: Boolean) {
     Loaded(load) { page ->
         LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current.below().plusSides(8.dp)) {
             val tracks = page.tracks.shown()
-            itemsIndexed(tracks) { _, t -> TrackRow(t, time = true) { Playback.playSong(t) } }
+            itemsIndexed(tracks) { _, t -> TrackRow(t, time = true, swipe = true) { Playback.playSong(t) } }
             if (tracks.isEmpty()) item { Note(stringResource(R.string.nav_no_results)) }
             if (page.continuation != null) item { Waiting(Modifier.height(70.dp)) }
         }
@@ -275,7 +278,7 @@ private fun Everything(q: String) {
             val tracks = songs.value?.tracks?.shown().orEmpty()
             if (tracks.isNotEmpty()) {
                 item { Heading(stringResource(R.string.nav_songs), action = stringResource(R.string.player_more)) { Searching.filter = 1 } }
-                items(tracks.take(5)) { t -> TrackRow(t, Modifier.padding(horizontal = 8.dp), time = true) { Playback.playSong(t) } }
+                items(tracks.take(5)) { t -> TrackRow(t, Modifier.padding(horizontal = 8.dp), time = true, swipe = true) { Playback.playSong(t) } }
             } else if (songs.loading) {
                 item { Waiting(Modifier.height(90.dp)) }
             }
@@ -294,10 +297,11 @@ private fun Everything(q: String) {
 @Composable
 private fun TopResult(c: Card) {
     val song = (c.target as? Target.Song)?.track
+    val place = remember { Place() }
     Column {
         Heading(stringResource(R.string.nav_top_result))
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(PanelShape).background(Ink.fill).tap(hold = { Sheets.show { if (song != null) TrackMenu(song) else CardMenu(c) } }) { openCard(c) }.padding(14.dp),
+            Modifier.padding(horizontal = 16.dp).at(place).fillMaxWidth().clip(PanelShape).background(Ink.fill).tap(hold = { Sheets.show { if (song != null) TrackMenu(song) else CardMenu(c) } }) { place.opens { openCard(c) } }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Cover(c.thumbs, 76.dp, Modifier.size(76.dp), if (c.round) CircleShape else CardShape, song?.id)

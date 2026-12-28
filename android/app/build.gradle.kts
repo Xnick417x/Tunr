@@ -1,7 +1,18 @@
+import java.security.SecureRandom
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+}
+
+// The Last.fm key and secret, only from the environment and masked, so neither is in the repo. Without them Last.fm isn't shown.
+val lastFm: Pair<String, String> = run {
+    val both = listOf("TUNR_LASTFM_KEY", "TUNR_LASTFM_SECRET").map { providers.environmentVariable(it).orNull?.trim().orEmpty() }
+    val plain = if (both.any { it.isEmpty() }) ByteArray(0) else both.joinToString("\n").toByteArray()
+    val pad = ByteArray(plain.size).also { SecureRandom().nextBytes(it) }
+    fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+    hex(ByteArray(plain.size) { (plain[it].toInt() xor pad[it].toInt()).toByte() }) to hex(pad)
 }
 
 android {
@@ -14,6 +25,8 @@ android {
         targetSdk = 36
         versionCode = 100500
         versionName = "0.1.5"
+        buildConfigField("String", "LASTFM_MASKED", "\"${lastFm.first}\"")
+        buildConfigField("String", "LASTFM_PAD", "\"${lastFm.second}\"")
         ndk { abiFilters += "arm64-v8a" }
     }
 

@@ -1,5 +1,14 @@
 package io.github.xnick417x.tunr.ui
 
+import kotlinx.coroutines.Job
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -66,6 +75,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -106,6 +116,7 @@ import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Card
+import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Shelf
 import io.github.xnick417x.tunr.data.Target
@@ -235,15 +246,22 @@ fun TrackRow(
     time: Boolean = false,
     menu: () -> Unit = { Sheets.show { TrackMenu(t) } },
     trailing: (@Composable () -> Unit)? = null,
+    dim: Boolean = Hidden.hides(t),
+    picked: Boolean? = null,
+    swipe: Boolean = false,
     onTap: () -> Unit,
-) {
+) = Box(modifier) {
     val touch = rememberTouch()
     val place = remember { Place() }
+    val pull = if (swipe && picked == null) remember { mutableFloatStateOf(0f) } else null
+    if (pull != null) NextMark(pull)
     Row(
-        modifier.arrive().squeeze(touch, 0.95f).fillMaxWidth().height(60.dp).clip(CardShape).background(if (current) Ink.fill else Color.Transparent).tap(hold = menu, touch = touch) {
+        (if (pull != null) Modifier.pullsNext(t, pull) else Modifier).arrive().alpha(if (dim) 0.4f else 1f).squeeze(touch, 0.95f).fillMaxWidth().height(60.dp).clip(CardShape).background(if (current || picked == true) Ink.fill else Color.Transparent).tap(hold = if (picked == null) menu else onTap, touch = touch) {
             // In the queue the song itself can be there twice.
-            if (trailing == null && Playback.reopen(t)) return@tap
-            Fly.ready(t, place.rect)
+            if (picked == null) {
+                if (trailing == null && Playback.reopen(t)) return@tap
+                Fly.ready(t, place.rect)
+            }
             onTap()
         }.padding(start = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -270,8 +288,45 @@ fun TrackRow(
             }
         }
         if (time) t.duration?.let { T(clock(it.toLong()), Modifier.padding(start = 8.dp), size = 12.5.sp, color = Ink.dim) }
-        if (trailing != null) trailing() else IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_song_options), icon = 18.dp, color = Ink.dim, onTap = menu)
+        if (picked != null) Tick(picked) else if (trailing != null) trailing() else IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_song_options), icon = 18.dp, color = Ink.dim, onTap = menu)
     }
+}
+
+private val PULL = 84.dp
+
+// Pulled to the right, a song plays next.
+@Composable
+private fun Modifier.pullsNext(t: Track, pull: MutableFloatState): Modifier {
+    val haptic = LocalHapticFeedback.current
+    val far = with(LocalDensity.current) { PULL.toPx() }
+    val told = stringResource(R.string.plays_next)
+    var back by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    // Set at once: a movement that came in late would stop the way back and leave the row aside.
+    val drag = rememberDraggableState { d ->
+        val was = pull.floatValue
+        pull.floatValue = (was + d * if (was > far) 0.25f else 0.8f).coerceIn(0f, far * 1.4f)
+        if (was < far && pull.floatValue >= far) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+    }
+    return draggable(drag, Orientation.Horizontal, onDragStarted = { back?.cancel() }, onDragStopped = {
+        if (pull.floatValue >= far) {
+            Playback.playNext(listOf(t))
+            Toasts.show(told)
+        }
+        back = scope.launch { animate(pull.floatValue, 0f, animationSpec = Motion.settle()) { v, _ -> pull.floatValue = v } }
+    }).graphicsLayer { translationX = pull.floatValue }
+}
+
+@Composable
+private fun BoxScope.NextMark(pull: MutableFloatState) {
+    val far = with(LocalDensity.current) { PULL.toPx() }
+    val shown by remember { derivedStateOf { pull.floatValue > 0f } }
+    if (shown) Box(Modifier.align(Alignment.CenterStart).padding(start = 22.dp).graphicsLayer {
+        val part = (pull.floatValue / far).coerceIn(0f, 1f)
+        alpha = part
+        scaleX = 0.6f + 0.4f * part
+        scaleY = scaleX
+    }) { Icon(Glyph.ListStart, size = 24.dp, color = LocalAccent.current) }
 }
 
 @Composable
@@ -483,13 +538,14 @@ private fun <T : Any> Load<T>.Appear(content: @Composable () -> Unit) {
     }) { content() }
 }
 
-fun List<Track>.shown() = filter { (!Prefs.hideExplicit || !it.explicit) }
+// "own" is a page of a hidden artist, which still has their songs.
+fun List<Track>.shown(own: Boolean = false) = filter { (!Prefs.hideExplicit || !it.explicit) && (own || !Hidden.hides(it)) }
 
 @Composable
 fun ShelfView(s: Shelf) = Column {
     val songs = s.kind.songs
     val tracks = songs?.tracks?.shown().orEmpty().plus(Further.songs(s)).filterNot { Unwanted.hides(Unwanted.key(it)) }
-    val cards = (s.kind.cards.orEmpty() + Further.cards(s)).filterNot { Unwanted.hides(Unwanted.key(it)) }
+    val cards = (s.kind.cards.orEmpty() + Further.cards(s)).filterNot { Unwanted.hides(Unwanted.key(it)) || Hidden.hides(it) }
     val more: (() -> Unit)? = when {
         s.again || s.more?.id == "FEmusic_listen_again" -> ({ Nav.open(Page.ListenAgain) })
         s.more?.id == "FEmusic_new_releases_albums" -> ({ Nav.open(Page.NewReleases) })

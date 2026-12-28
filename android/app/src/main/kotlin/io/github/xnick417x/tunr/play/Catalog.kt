@@ -12,6 +12,7 @@ import io.github.xnick417x.tunr.data.Card
 import io.github.xnick417x.tunr.data.Collection
 import io.github.xnick417x.tunr.data.HomePage
 import io.github.xnick417x.tunr.data.Local
+import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Thumb
@@ -90,7 +91,7 @@ class Catalog(private val context: Context) {
         ?: Engine.ask<HomePage>("home").shelves.firstNotNullOfOrNull { it.kind.songs?.tracks?.takeIf(List<Track>::isNotEmpty) }.orEmpty()
 
     private fun songs(parent: String, title: String, tracks: List<Track>, group: String?, next: String? = null): List<MediaItem> {
-        val shown = if (Prefs.hideExplicit) tracks.filterNot { it.explicit } else tracks
+        val shown = Hidden.list.leaves(tracks).filter { !Prefs.hideExplicit || !it.explicit }
         if (shown.isNotEmpty()) songs[parent] = Songs(title, shown, next)
         return shown.mapIndexed { i, t -> item("$parent\n$i\n${t.id}", t.title, t.artist, picture(t.thumbs), group, true) }
     }

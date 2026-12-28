@@ -8,8 +8,9 @@ import androidx.compose.runtime.setValue
 import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.Twin
 import io.github.xnick417x.tunr.data.behind
-import io.github.xnick417x.tunr.data.best
+import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.borrows
 import io.github.xnick417x.tunr.data.sung
 import io.github.xnick417x.tunr.data.withSingers
@@ -23,10 +24,19 @@ import kotlinx.coroutines.Dispatchers
 import io.github.xnick417x.tunr.data.early
 import io.github.xnick417x.tunr.data.fitted
 import io.github.xnick417x.tunr.data.madeForIt
+import io.github.xnick417x.tunr.data.LYRIC_SOURCES
+import io.github.xnick417x.tunr.data.follow
 import io.github.xnick417x.tunr.data.moved
+import io.github.xnick417x.tunr.data.shiftFrom
+import io.github.xnick417x.tunr.data.preferred
+import io.github.xnick417x.tunr.data.source
+import io.github.xnick417x.tunr.data.translateInto
+import io.github.xnick417x.tunr.data.without
 import io.github.xnick417x.tunr.data.trusted
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,7 +53,6 @@ object Lyric {
         private set
     var picked by mutableIntStateOf(0)
         private set
-    private var byHand = false
     var loading by mutableStateOf(false)
         private set
     var problem by mutableStateOf<EngineError?>(null)
@@ -51,13 +60,87 @@ object Lyric {
 
     // This song's own timing correction, in milliseconds.
     var shift by mutableIntStateOf(0)
+        private set
 
     val now get() = sources.getOrNull(picked)
 
+    // What was picked by hand for this song, which stays with it.
+    var hand by mutableStateOf<String?>(null)
+        private set
+    private var own: Lyrics? = null
+    private val store by lazy { App.store("lyrics") }
+    private val Lyrics.key get() = if (own) "own" else "$provider|$sync"
+    private val byHand get() = hand != null && now?.key == hand
+
     fun pick(i: Int) {
         picked = i
-        byHand = true
+        hand = now?.key
+        store.edit().putString("pick $id", hand).apply()
     }
+
+    fun nudge(by: Int) {
+        shift += by
+        store.edit().apply { if (shift == 0) remove("shift $id") else putInt("shift $id", shift) }.apply()
+    }
+
+    // Every lyrics setting as it was at first, and this song's timing. Lyrics picked by hand stay.
+    fun normal() {
+        nudge(-shift)
+        Prefs.lyricsBack()
+    }
+
+    // How much later lyrics are shown than their source says.
+    fun late(l: Lyrics) = shift + Prefs.lyricShift + if (l.sync == "Word") Prefs.wordShift else Prefs.lineShift
+
+    // Lyrics found by hand or read from a file stay with the song they were picked for.
+    fun use(l: Lyrics) {
+        val song = id ?: return
+        store.edit().putString("pick $song", "own").apply()
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                mine.mkdirs()
+                File(mine, "$song.json").writeText(json.encodeToString(Lyrics.serializer(), l.copy(own = true)))
+            }
+            if (song == id) load(Playback.track, again = true)
+        }
+    }
+
+    fun forget() {
+        val song = id ?: return
+        store.edit().remove("pick $song").apply()
+        File(mine, "$song.json").delete()
+        load(Playback.track, again = true)
+    }
+
+    private val mine get() = App.folder("own-lyrics")
+
+    suspend fun find(t: Track, song: String, artist: String): List<Lyrics> =
+        Engine.ask<List<Lyrics>>("find_lyrics", "id" to t.id, "song" to song, "artist" to artist, "duration" to (t.duration ?: 0), "netease" to ("NetEase Cloud Music" !in Prefs.sourcesOff)).without(Prefs.sourcesOff)
+
+    suspend fun read(text: String): Lyrics? = Engine.ask("read_lyrics", "text" to text, "ms" to Playback.duration)
+
+    // The lines nobody translated, by which lyrics they're of.
+    var translated by mutableStateOf<Pair<String, List<String?>>?>(null)
+        private set
+
+    fun into(l: Lyrics) = translateInto(l.language, Prefs.translateTo.ifEmpty { phone() }, Prefs.translateBack, Prefs.untranslated)
+
+    fun words(l: Lyrics) = "$id ${l.key} ${into(l)}"
+
+    suspend fun translate(l: Lyrics) {
+        val to = into(l) ?: return
+        val key = words(l)
+        if (!Prefs.translate || !Prefs.translateAll || translated?.first == key || l.lines.any { line -> line.translations.any { it.size == 2 && it[0].startsWith(to.take(2)) } }) return
+        val found = try {
+            Engine.ask<List<String?>?>("translate_lyrics", "key" to "$id-${l.key.filter(Char::isLetterOrDigit)}", "lines" to l.lines.map { it.text }, "lang" to l.language, "to" to to)
+        } catch (e: EngineError) {
+            null
+        }
+        if (found?.size == l.lines.size) translated = key to found
+        Log.i("Tunr", "translated ${found?.count { it != null } ?: 0} of ${l.lines.size} lines to $to")
+    }
+
+    private fun phone() = java.util.Locale.getDefault().let { if (it.language == "zh") if (it.script == "Hant" || it.country in setOf("TW", "HK", "MO")) "zh-TW" else "zh-CN" else it.language }
 
     fun load(asked: Track?, again: Boolean = false) {
         if (asked?.id == id && !again) return
@@ -65,40 +148,57 @@ object Lyric {
         job?.cancel()
         sources = emptyList()
         picked = 0
-        byHand = false
-        shift = 0
+        hand = asked?.let { store.getString("pick ${it.id}", null) }
+        own = null
+        shift = asked?.let { store.getInt("shift ${it.id}", 0) } ?: 0
         problem = null
         loading = asked != null && !asked.episode
         if (asked == null || asked.episode) return
         job = scope.launch {
+            own = withContext(Dispatchers.IO) { runCatching { File(mine, "${asked.id}.json").takeIf { it.exists() }?.let { json.decodeFromString(Lyrics.serializer(), it.readText()) } }.getOrNull() }
+            if (own != null) {
+                show(emptyList(), 0)
+                loading = false
+            }
+            // Looked for while the lyrics load.
+            val began = System.nanoTime()
+            val start = CompletableDeferred<Twin?>()
+            val twin = if (!asked.moves) null else async {
+                try {
+                    Listen.twin(asked) { start.complete(it) }
+                } catch (e: EngineError) {
+                    null
+                }.also { start.complete(null) }
+            }
+            val (order, off) = Prefs.sources to Prefs.sourcesOff
             val t = measured(asked)
             val ms = (t.duration ?: 0) * 1000L
             var failed: EngineError? = null
             var found = try {
-                first(t)
+                first(t).without(off)
             } catch (e: EngineError) {
                 failed = e
                 emptyList()
             }
-            show(found, found.best(ms))
+            show(found, ms)
             if (sources.isNotEmpty()) loading = false
-            if (found.none { it.sync == "Word" }) {
-                found = found.and(backup(t))
+            // Also when the listener would rather have what only the backup knows.
+            val wanted = hand != null && hand != "own" && found.none { it.key == hand } ||
+                order != LYRIC_SOURCES && order.indexOf("NetEase Cloud Music") < order.indexOf(found.getOrNull(found.preferred(order, ms))?.source() ?: "YouTube Music")
+            if (found.none { it.sync == "Word" } || wanted) {
+                found = found.and(backup(t).without(off))
                 // Without a connection, those saved with a download can be better than what was answered.
-                val saved = if (found.any { it.synced }) null else Downloads.lyrics(t.id)
+                val saved = if (found.any { it.synced }) null else Downloads.lyrics(t.id)?.without(off)
                 if (saved != null && (found.isEmpty() || saved.any { it.synced })) found = saved
-                val mine = now?.takeIf { byHand }
-                val shown = found.filter { !it.rhythm }
-                show(found, shown.indexOfFirst { it.provider == mine?.provider && it.sync == mine.sync }.takeIf { it >= 0 } ?: shown.best(ms))
+                show(found, ms)
             }
             // A video often opens later than the album's version, which most lyrics are made for.
+            val told = found
             val made = found.madeForIt()
             val intro = if (made == null) 0 else intro(t)
             if (made != null && intro != 0) {
-                val hand = now?.takeIf { byHand }
                 found = found.fitted(made, intro)
-                val shown = found.filter { !it.rhythm }
-                show(found, shown.indexOfFirst { it.provider == hand?.provider && it.sync == hand.sync }.takeIf { it >= 0 } ?: shown.best(ms))
+                show(found, ms)
             }
             if (sources.isEmpty()) problem = failed
             val good = sources.trusted(ms)
@@ -106,29 +206,47 @@ object Lyric {
             val lent = (if (intro != 0) ", starts $intro ms later" else "") + (if (by != 0) ", moved by $by ms" else "") + now?.let { n -> if (n.sync == "Line") ", words " + (if (n.lines.any { it.parts.isNotEmpty() } && found.any { it.sync == "Word" && n.borrows(it) }) "from another" else "guessed") else "" }.orEmpty() + (if (now?.duet == true) ", singers" else "")
             Log.i("Tunr", "lyrics of ${t.id}: " + sources.withIndex().joinToString { (i, l) -> (if (i == picked) "*" else "") + "${l.provider} ${l.sync}" + (now?.takeIf { it !== l && it.synced && l.synced }?.let(l::behind)?.let { " %+d ms".format(it) } ?: "") + if (i in good) "" else " (doubtful)" }.ifEmpty { "none" } + lent)
             loading = false
+            if (twin != null) {
+                val by = own
+                start.await()?.let { beside(t, it, by, told, ms, "start", began) }
+                beside(t, twin.await(), by, told, ms, "version", began)
+            }
             listen(t)
         }
     }
 
     // The singing itself says where the words belong, as the sources can be off by a little.
+    // The album's version tells where each part of the song is in a video.
+    private suspend fun beside(t: Track, twin: Twin?, by: Lyrics?, found: List<Lyrics>, ms: Long, what: String, began: Long) {
+        Log.i("Tunr", "beside the album's $what, ${t.id}: ${twin ?: "none like it"} (after ${(System.nanoTime() - began) / 1_000_000} ms)")
+        if (twin == null || twin.most < 150) return
+        val (mine, all) = withContext(Dispatchers.Default) { by?.let { twin.fit(it) } to twin.fit(found) }
+        own = mine
+        show(all, ms)
+        Log.i("Tunr", "moved for ${t.id}: " + found.zip(all).filter { it.first.synced }.joinToString { (was, l) -> l.provider + " " + listOf(l.lines.size / 4, l.lines.size * 3 / 4).joinToString("/") { "${l.lines[it].start - was.lines[it].start}" } })
+    }
+
     private suspend fun listen(t: Track) {
         if (sources.none { l -> l.lines.any { it.parts.isNotEmpty() } }) return
         val starts = Listen.starts(t.id) ?: return
         val shown = sources
-        val later = withContext(Dispatchers.Default) { shown.map { it.sung(starts) } }
+        val later = withContext(Dispatchers.Default) { shown.map { if (it.own) null else it.sung(starts) } }
         if (sources !== shown) return
         val mine = later.getOrNull(picked)
-        val better = if (byHand || mine == null || now?.sync != "Word") null else shown.indices.filter { shown[it].sync == "Word" && later[it]?.beats(mine) == true }.maxByOrNull { later[it]!!.sure }
-        sources = shown.mapIndexed { i, l -> l.moved(later[i]?.later ?: 0) }
+        val better = if (byHand || Prefs.sources != LYRIC_SOURCES || mine == null || now?.sync != "Word") null else shown.indices.filter { shown[it].sync == "Word" && later[it]?.beats(mine) == true }.maxByOrNull { later[it]!!.sure }
+        val ready = withContext(Dispatchers.Default) { shown.follow(later) }
+        if (sources !== shown) return
+        sources = ready
         if (better != null) picked = better
-        Log.i("Tunr", "sung in ${t.id}: " + shown.indices.filter { later[it] != null }.joinToString { "${shown[it].provider} ${later[it]}" }.ifEmpty { "too few words" } + if (better != null) ", now ${shown[better].provider}" else "")
+        Log.i("Tunr", "sung in ${t.id}: " + shown.indices.filter { later[it] != null }.joinToString { "${shown[it].provider} ${later[it]}" }.ifEmpty { "too few words" } + ready.getOrNull(picked)?.let { n -> ready.filter { it !== n && it.synced }.joinToString("", ". Beside the one shown:") { " ${it.provider} ${it.shiftFrom(n)?.let { d -> "%+d ms".format(d) } ?: "?"}" } }.orEmpty() + if (better != null) ", now ${shown[better].provider}" else "")
     }
 
     // Those timed by the line get the times of their words from the others.
-    private suspend fun show(found: List<Lyrics>, pick: Int) {
-        val ready = withContext(Dispatchers.Default) { found.filter { !it.rhythm }.map { l -> runCatching { l.moved(l.early(found)).withWords(found).withSingers(found) }.onFailure { Log.w("Tunr", "word times of ${l.provider} are no use", it) }.getOrDefault(l) } }
+    private suspend fun show(found: List<Lyrics>, ms: Long) {
+        val shown = listOfNotNull(own) + found.filter { !it.rhythm }
+        val ready = withContext(Dispatchers.Default) { shown.map { l -> runCatching { l.moved(if (l.own) 0 else l.early(found)).withWords(found).withSingers(found) }.onFailure { Log.w("Tunr", "word times of ${l.provider} are no use", it) }.getOrDefault(l) } }
         sources = ready
-        picked = pick
+        picked = shown.indexOfFirst { it.key == hand }.takeIf { it >= 0 } ?: shown.filter { !it.own }.let { if (it.isEmpty()) 0 else shown.size - it.size + it.preferred(Prefs.sources, ms) }
     }
 
     // Songs from Home come without their length, and most sources can't be asked without it.
@@ -160,7 +278,7 @@ object Lyric {
 
     private suspend fun backup(t: Track): List<Lyrics> {
         val found = try {
-            Engine.ask<List<Lyrics>>("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t), "backup" to true)
+            Engine.ask<List<Lyrics>>("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t), "backup" to true, "netease" to ("NetEase Cloud Music" !in Prefs.sourcesOff))
         } catch (e: EngineError) {
             emptyList()
         }

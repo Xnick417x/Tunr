@@ -44,6 +44,7 @@ class PlayerService : MediaLibraryService() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).putExtra(MainActivity.PLAYER, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val made = MediaLibrarySession.Builder(this, Playback.exo, Calls()).setSessionActivity(open).setMediaButtonPreferences(buttons()).build()
         session = made
+        Playback.onSwap = { made.player = it }
         scope.launch(Dispatchers.IO) { Covers.trim(this@PlayerService) }
         scope.launch { snapshotFlow { Triple(Playback.track?.let(Likes::liked), Prefs.shuffle, Prefs.repeat) }.collect { made.setMediaButtonPreferences(buttons()) } }
     }
@@ -73,6 +74,7 @@ class PlayerService : MediaLibraryService() {
 
     override fun onDestroy() {
         Playback.save()
+        Playback.onSwap = null
         scope.cancel()
         session?.release()
         session = null

@@ -1,5 +1,11 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.platform.LocalDensity
 import android.content.res.Resources
 import android.os.SystemClock
@@ -47,6 +53,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -60,6 +67,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,6 +94,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -102,6 +111,7 @@ import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.play.Playback
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlinx.coroutines.CancellationException
@@ -256,7 +266,9 @@ private fun Pages(mini: Boolean) {
             state.seekTo(0f, spot)
             repeat(2) { withFrameNanos {} }
         }
-        state.animateTo(spot)
+        // The settings come and go quickly, and any page goes back quickly.
+        val was = state.currentState
+        state.animateTo(spot, if (spot.page.ofSettings || was.page.ofSettings || (was.tab == spot.tab && was.depth > spot.depth)) tween(220, easing = LinearEasing) else null)
     }
     // The page follows a finger swiping back, and returns when it is let go early.
     PredictiveBackHandler(Nav.canGoBack && !Nav.player) { moves ->
@@ -271,12 +283,32 @@ private fun Pages(mini: Boolean) {
             throw e
         }
     }
+    // The same for a finger dragging a page to the right, or down from its top.
+    var out by remember { mutableFloatStateOf(0f) }
+    fun drag(by: Float, wide: Int) {
+        out = (out + by / wide).coerceIn(0f, 1f)
+        val before = Nav.before
+        // Most of it happens early, so the page is small before the finger lets go.
+        val at = Motion.timeAt(0.85f * (1f - (1f - out).pow(2.5f)))
+        scope.launch { state.seekTo(at, before) }
+    }
+    fun letGo(speed: Float, far: Float = 0.25f) {
+        val before = Nav.before
+        if (out > far || (speed > 1_000 && out > 0f)) Nav.back() else scope.launch {
+            animate(state.fraction, 0f, animationSpec = tween(220)) { part, _ -> launch { if (part > 0f) state.seekTo(part, before) else state.snapTo(Nav.spot) } }
+        }
+        out = 0f
+    }
     val toLeft = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val accent = LocalAccent.current
+    val window = LocalWindowInfo.current
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
     val room = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding() + (if (mini && !sideways()) 64.dp else 0.dp) + 58.dp + 22.dp)
     CompositionLocalProvider(LocalRoom provides room) {
-        rememberTransition(state, "page").AnimatedContent(transitionSpec = {
+        // At the left edge it goes before what a row does when it is dragged. The settings have sliders there.
+        // Watched from outside the pages, as a page that moves would throw off where the finger is.
+        val drags = Modifier.dragsRight(true, { drag(it, window.containerSize.width.coerceAtLeast(1)) }, { if (Nav.page.ofSettings) 0 else 48 }, { Nav.leaves }) { letGo(it) }.pullsDown({ Nav.leaves }, { drag(it, (window.containerSize.height * 0.7f).roundToInt().coerceAtLeast(1)) }) { letGo(it, 0.15f) }
+        rememberTransition(state, "page").AnimatedContent(drags, transitionSpec = {
             val (from, to) = initialState to targetState
             val deeper = if (to.depth > from.depth) to else from
             val move = when {
@@ -302,7 +334,8 @@ private fun Pages(mini: Boolean) {
                 }) {
                     PageBackground(accent)
                     // Sideways, the system's buttons are beside the page.
-                    Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)).fillMaxSize().nestedScroll(Dock)) {
+                    // A page that folds into its row is empty by then, so its text never lies over the row's.
+                    Box(Modifier.graphicsLayer { if (origin?.row == true) alpha = ((part - 0.35f) / 0.3f).coerceIn(0f, 1f) }.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)).fillMaxSize().nestedScroll(Dock)) {
                         CompositionLocalProvider(LocalArrivals provides rememberSaveable(saver = Arrivals.Kept) { Arrivals() }) { Show(here.page) }
                     }
                 }
@@ -311,16 +344,69 @@ private fun Pages(mini: Boolean) {
     }
 }
 
+// Pulled down from the top of its list. Only what the list has no use for gets here, and a long scroll that gets to the top ends there.
+@Composable
+private fun Modifier.pullsDown(able: () -> Boolean, onDrag: (Float) -> Unit, onEnd: (Float) -> Unit): Modifier {
+    val long = with(LocalDensity.current) { 120.dp.toPx() }
+    val scope = rememberCoroutineScope()
+    val pull = remember(long) {
+        object : NestedScrollConnection {
+            private var moved = 0f
+            private var held = 0f
+
+            fun end(speed: Float) {
+                moved = 0f
+                if (held > 0f) onEnd(speed)
+                held = 0f
+            }
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (held <= 0f || available.y >= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                val by = available.y.coerceAtLeast(-held)
+                held += by
+                onDrag(by)
+                return Offset(0f, by)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || !able()) return Offset.Zero
+                moved += abs(consumed.y)
+                if (available.y <= 0f || (held <= 0f && moved > long)) return Offset.Zero
+                held += available.y
+                onDrag(available.y)
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                val pulled = held > 0f
+                end(available.y)
+                return if (pulled) available else Velocity.Zero
+            }
+        }
+    }
+    // However a touch ends, nothing stays halfway.
+    return pointerInput(pull) {
+        awaitEachGesture {
+            awaitFirstDown(false, PointerEventPass.Initial)
+            while (awaitPointerEvent(PointerEventPass.Final).changes.any { it.pressed }) Unit
+            scope.launch {
+                repeat(3) { withFrameNanos { } }
+                pull.end(0f)
+            }
+        }
+    }.nestedScroll(pull)
+}
+
 // A page as large as the card it came from, then as large as the screen. Its cover is on top, as on the card.
 private fun GraphicsLayerScope.growFrom(o: Nav.Origin, part: Float) {
-    val from = o.at
+    val from = if (o.at.isEmpty) Rect(Offset(size.width * 0.35f, size.height * 0.35f), size * 0.3f) else o.at
     val scale = lerp(from.width / size.width, 1f, part)
     transformOrigin = TransformOrigin(0f, 0f)
     scaleX = scale
     scaleY = scale
     translationX = lerp(from.left, 0f, part)
     translationY = lerp(from.top, 0f, part)
-    alpha = (part / 0.08f).coerceIn(0f, 1f)
+    alpha = (part / if (o.row) 0.2f else 0.08f).coerceIn(0f, 1f)
     val round = if (o.round) size.width / 2 else 10.dp.toPx() * size.width / from.width
     clip = part < 1f
     shape = Cut(0f, size.width, lerp(from.height * size.width / from.width, size.height, part), lerp(round, 30.dp.toPx(), part) * ((1f - part) / 0.05f).coerceIn(0f, 1f))
@@ -335,6 +421,7 @@ private fun Show(p: Page) = when (p) {
     is Page.Album -> CollectionScreen(p.id, true)
     is Page.Playlist -> CollectionScreen(p.id, false)
     is Page.Artist -> ArtistScreen(p.id)
+    is Page.Moods -> MoodsScreen(p)
     is Page.Mood -> MoodScreen(p)
     is Page.ReleaseList -> ReleasesScreen(p)
     is Page.Cards -> CardGrid(p.title, p.cards)
@@ -345,9 +432,16 @@ private fun Show(p: Page) = when (p) {
     Page.Downloaded -> DownloadsScreen()
     Page.Settings -> SettingsScreen()
     Page.Equalizer -> EqualizerScreen()
+    Page.Lyrics -> LyricsScreen()
     Page.Themes -> ThemesScreen()
     Page.Credits -> CreditsScreen()
+    Page.Hidden -> HiddenScreen()
     Page.SignIn -> SignInScreen()
+    Page.Import -> ImportScreen()
+    Page.HomeSections -> HomeSectionsScreen()
+    Page.Stats -> StatsScreen()
+    is Page.Recap -> RecapScreen(p.year)
+    Page.SpotifySignIn -> SpotifySignInScreen()
 }
 
 // The floating glass: what's playing over the tabs.
@@ -359,8 +453,7 @@ private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
         val there by animateFloatAsState(if (mini) 1f else 0f, spring(0.78f, 300f), label = "there")
         LaunchedEffect(Dock.tucked) { if (Dock.tucked) Dock.rest() }
         val tuck by animateFloatAsState(if (mini && Dock.tucked) 1f else 0f, spring(0.8f, 280f), label = "tuck")
-        // Tucked in, only Home and the search stay, with the marker if it is on one of them.
-        val marked by animateFloatAsState(if (Nav.tab == Tab.Home || Nav.tab == Tab.Search) 1f else 0f, label = "marked")
+        // Tucked in, only Home and the search stay, without the marker.
         // One side of the marker hurries ahead and the other one follows.
         val fast by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.75f, 620f), label = "fast")
         val slow by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.8f, 230f), label = "slow")
@@ -386,7 +479,7 @@ private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
                 val y = px(above, 0f)
                 val end = (wide - row).toFloat()
                 val markTo = if (Nav.tab == Tab.Search) end else if (Nav.tab == Tab.Home) 0f else minOf(fast, slow) * each
-                mark.placeWithLayer(px(minOf(fast, slow) * each, markTo), y) { alpha = 1f - (1f - marked) * (tuck * 2).coerceIn(0f, 1f) }
+                mark.placeWithLayer(px(minOf(fast, slow) * each, markTo), y) { alpha = (1f - tuck * 2).coerceIn(0f, 1f) }
                 tabs.forEachIndexed { i, tab ->
                     val stays = Tab.entries[i] == Tab.Home || Tab.entries[i] == Tab.Search
                     val to = if (Tab.entries[i] == Tab.Search) end else i * each
@@ -443,13 +536,13 @@ private fun ToastHost(modifier: Modifier) {
     }
     val lift = if (Nav.player || sideways()) 90.dp else 146.dp
     AnimatedContent(now, modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = lift, start = 20.dp, end = 20.dp), transitionSpec = { (fadeIn() + slideInVertically(Motion.bounce()) { it / 2 } + scaleIn(Motion.bounce(), 0.9f)) togetherWith (fadeOut() + slideOutVertically { it / 2 } + scaleOut(targetScale = 0.94f)) }, label = "toast") { t ->
-        if (t != null) Row(Modifier.glass(PanelShape, Themes.now.barColor.copy(alpha = 0.75f)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (t != null) Row(Modifier.veiled(PanelShape).heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             T(t.text, Modifier.weight(1f, fill = false), lines = 3, height = 18.sp, weight = FontWeight.Medium)
             t.action?.let { a ->
-                Pill(a, Modifier.padding(start = 12.dp), small = true) {
+                T(a, Modifier.padding(start = 8.dp).clip(PanelShape).tap {
                     Toasts.now = null
                     t.run()
-                }
+                }.padding(horizontal = 10.dp, vertical = 11.dp), weight = FontWeight.SemiBold, color = LocalAccent.current)
             }
         }
     }

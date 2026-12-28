@@ -1,5 +1,7 @@
 package io.github.xnick417x.tunr.play
 
+import io.github.xnick417x.tunr.App
+import android.net.ConnectivityManager
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
@@ -13,6 +15,7 @@ import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.FileDataSource
 import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.ContentMetadata
@@ -21,28 +24,39 @@ import androidx.media3.datasource.cache.SimpleCache
 import io.github.xnick417x.tunr.Fixes
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Stream
+import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
+import io.github.xnick417x.tunr.sources.Kept
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.net.ConnectException
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.float
+import okhttp3.ConnectionSpec
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import java.io.File
-import java.io.IOException
-import java.io.InputStream
-import java.net.Inet4Address
-import java.net.ConnectException
-import java.net.Inet6Address
-import java.net.NoRouteToHostException
-import java.net.SocketTimeoutException
-import java.net.InetAddress
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 class Refused(val status: Int) : IOException("The stream was refused ($status)")
 
@@ -64,8 +78,14 @@ object Streams {
     // And as if each part of a picture took this long to come (ms).
     @Volatile var slowPicture = 0L
 
-    suspend fun resolve(id: String, download: Boolean, high: Boolean): Stream {
-        return ask(id, download, high).also { held(it) }
+    // On mobile data with the data saver on.
+    val saving get() = Prefs.dataSaver && App.system(ConnectivityManager::class.java).isActiveNetworkMetered
+
+    // The smallest files YouTube has of a song.
+    private val Stream.small get() = itag in setOf(139, 249, 250)
+
+    suspend fun resolve(id: String, download: Boolean, high: Boolean, small: Boolean = false): Stream {
+        return ask(id, download, high && !small, small).also { held(it) }
     }
 
     suspend fun held(s: Stream) {
@@ -74,17 +94,35 @@ object Streams {
         while (SystemClock.elapsedRealtime() < until && !withContext(Dispatchers.IO) { Fetch.opens(s) }) delay(500)
     }
 
-    private suspend fun ask(id: String, download: Boolean, high: Boolean): Stream {
+    // An answer is good for a while, so a song that's made ready twice is only looked up once.
+    private val fresh = Kept<Deferred<Stream>> { SystemClock.elapsedRealtime() }
+    private val asking = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun answer(id: String): Stream {
+        val small = saving
+        val key = "$id/${if (small) "small" else Prefs.highQuality}"
+        val one = synchronized(fresh) {
+            fresh[key]?.takeIf { !(it.isCompleted && it.getCompletionExceptionOrNull() != null) }
+                ?: asking.async { resolve(id, false, Prefs.highQuality, small) }.also { fresh.keep(key, 10 * 60_000L, it) }
+        }
+        return one.await()
+    }
+
+    private suspend fun ask(id: String, download: Boolean, high: Boolean, small: Boolean): Stream {
         val s = try {
-            Engine.ask<Stream>("resolve", "id" to id, "download" to download, "high" to high)
+            Engine.ask<Stream>("resolve", "id" to id, "download" to download, "high" to high, "small" to small)
         } catch (e: EngineError) {
             if (e.offline || e.signIn || !Fixes.look(failing = true)) throw e
-            Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
+            Engine.ask("resolve", "id" to id, "download" to download, "high" to high, "small" to small)
         }
         if (!segmentsOnly || s.live || s.segments.isNotEmpty()) return s
         Engine.call("stream_refused", "id" to id, "source" to s.source)
-        return Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
+        return Engine.ask("resolve", "id" to id, "download" to download, "high" to high, "small" to small)
     }
+
+    // How long a song waits for the listener's sources (ms).
+    private const val HEAD_START = 3_000L
 
     // The last stream each song got, for its loudness and for telling who refused it.
     val known = ConcurrentHashMap<String, Stream>()
@@ -95,12 +133,32 @@ object Streams {
         kept = context.cacheDir.resolve("streams").apply { mkdirs() }
     }
 
-    suspend fun open(id: String): Stream {
+    suspend fun open(id: String, track: Track? = null): Stream {
         Downloads.stream(id)?.let { return it.also { s -> known[id] = s } }
+        val mine = track?.let { runCatching { json.decodeFromString(Stream.serializer(), kept.resolve("$id.mine.json").readText()) }.getOrNull() }
+        if (mine != null && Sources.trusted(mine) && whole(id, mine)) return mine.also { known[id] = it }
+        val look = track?.let { Sources.look(it) } ?: return youtube(id)
+        // YouTube Music is asked meanwhile, to fall back on and for how loud the song is.
+        return supervisorScope {
+            val other = async { youtube(id) }
+            val theirs = withTimeoutOrNull(HEAD_START) { runCatching { look.await() }.getOrNull() }
+                ?: if (runCatching { other.await() }.isSuccess) null else runCatching { look.await() }.getOrNull()
+            if (theirs == null) return@supervisorScope other.await()
+            val loud = withTimeoutOrNull(HEAD_START) { runCatching { other.await().loudness }.getOrNull() }
+            other.cancel()
+            theirs.copy(loudness = loud).also { s ->
+                known[id] = s
+                runCatching { kept.resolve("$id.mine.json").writeText(json.encodeToString(Stream.serializer(), s)) }
+            }
+        }
+    }
+
+    private suspend fun youtube(id: String): Stream {
         val old = runCatching { json.decodeFromString(Stream.serializer(), kept.resolve("$id.json").readText()) }.getOrNull()
-        if (old != null && whole(id, old)) return old.also { known[id] = it }
+        // A small one is only good enough while data is saved.
+        if (old != null && (!old.small || saving) && whole(id, old)) return old.also { known[id] = it }
         val s = try {
-            resolve(id, false, Prefs.highQuality)
+            answer(id)
         } catch (e: EngineError) {
             // The part heard before still plays without a connection.
             if (e.offline && old != null) old else throw e
@@ -111,12 +169,14 @@ object Streams {
     }
 
     fun forget(id: String) {
+        synchronized(fresh) { listOf(true, false, "small").forEach { fresh.remove("$id/$it") } }
         kept.resolve("$id.json").delete()
+        kept.resolve("$id.mine.json").delete()
     }
 
     fun clear(except: String?) {
         cache.keys.filter { except == null || !it.startsWith("$except/") }.forEach { cache.removeResource(it) }
-        kept.listFiles()?.filter { it.name != "$except.json" }?.forEach { it.delete() }
+        kept.listFiles()?.filter { it.name != "$except.json" && it.name != "$except.mine.json" }?.forEach { it.delete() }
     }
 
     private fun whole(id: String, s: Stream): Boolean {
@@ -148,7 +208,31 @@ object Streams {
         }
     }
 
-    private fun key(id: String, s: Stream, path: String) = "$id/${s.itag}$path"
+    // A file's first seconds, or all of it, in parts at the same time. What isn't on the phone yet is loaded, and kept for playing it.
+    suspend fun file(id: String, s: Stream, seconds: Int): ByteArray? = withContext(Dispatchers.IO) {
+        val size = Downloads.folder(id).resolve("audio").takeIf { s.source == "saved" }?.length() ?: s.size
+        if (size !in 1..40_000_000) return@withContext null
+        val all = ByteArray(minOf(size, size * seconds * 1_200L / s.durationMs).toInt())
+        val part = all.size / 4 + 1
+        (0 until 4).map { n -> async { fill(id, s, all, n * part, minOf(all.size, (n + 1) * part)) } }.awaitAll()
+        all
+    }
+
+    private fun fill(id: String, s: Stream, all: ByteArray, start: Int, end: Int) {
+        if (start >= end) return
+        val from = source(id, s).createDataSource()
+        try {
+            from.open(DataSpec(Uri.parse("tunr://$id/"), start.toLong(), (end - start).toLong()))
+            var at = start
+            while (at < end) at += from.read(all, at, end - at).also { if (it < 0) throw IOException("the file ended early") }
+        } finally {
+            from.close()
+        }
+    }
+
+    private fun key(id: String, s: Stream, path: String) = "$id/${s.mine ?: s.itag}$path"
+
+    fun reader(s: Stream): DataSource = if (s.source == Sources.MINE) SourceData(s) else Fetch(s)
 
     fun source(id: String, s: Stream): DataSource.Factory {
         // A live stream's parts are soon gone, so none are kept.
@@ -156,8 +240,10 @@ object Streams {
         val saved = Downloads.folder(id).takeIf { s.source == "saved" }
         val cached = CacheDataSource.Factory()
             .setCache(cache)
+            // A piece can only be read once it's whole, and the lyrics wait for the song's opening.
+            .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setFragmentSize(512 * 1024L))
             .setCacheKeyFactory(CacheKeyFactory { key(id, s, it.uri.path.orEmpty().ifEmpty { "/" }) })
-            .setUpstreamDataSourceFactory { Fetch(s) }
+            .setUpstreamDataSourceFactory { reader(s) }
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         return DataSource.Factory { SongData(s, saved, cached) }
     }
@@ -308,7 +394,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
     companion object {
         private const val CHUNK = 1L shl 20
 
-        val http: OkHttpClient = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
+        val http: OkHttpClient = OkHttpClient.Builder().connectionSpecs(listOf(ConnectionSpec.MODERN_TLS)).connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
         private val v4 = over<Inet4Address>()
         private val v6 = over<Inet6Address>().newBuilder().connectTimeout(4, TimeUnit.SECONDS).build()
         private val six = Regex("[?&/]ip[=/][0-9a-fA-F]*(:|%3A)", RegexOption.IGNORE_CASE)

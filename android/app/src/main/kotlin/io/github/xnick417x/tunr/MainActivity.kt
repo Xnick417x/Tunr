@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.xnick417x.tunr.play.Imports
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.PlayerService
 import io.github.xnick417x.tunr.play.Streams
@@ -30,6 +31,7 @@ import io.github.xnick417x.tunr.ui.Look
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.ui.CrashSheet
 import io.github.xnick417x.tunr.ui.Nav
+import io.github.xnick417x.tunr.ui.RecognizeSheet
 import io.github.xnick417x.tunr.ui.Sheets
 import io.github.xnick417x.tunr.ui.Toasts
 import io.github.xnick417x.tunr.ui.Themes
@@ -72,10 +74,12 @@ class MainActivity : ComponentActivity() {
     // Connecting is what makes Android run the player as a service.
     override fun onStart() {
         super.onStart()
+        Imports.shown = true
         controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlayerService::class.java))).buildAsync()
     }
 
     override fun onStop() {
+        Imports.shown = false
         controller?.let(MediaController::releaseFuture)
         controller = null
         Playback.save()
@@ -97,6 +101,7 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && i.hasExtra("crash")) throw IllegalStateException("a crash asked for, from https://a.test/key=1")
         if (i.getBooleanExtra(PLAYER, false)) Nav.player = true
         when (i.action) {
+            RECOGNIZE -> Sheets.show { RecognizeSheet() }
             Intent.ACTION_VIEW -> i.dataString?.let(::openLink)
             Intent.ACTION_SEND -> Regex("https?://\\S+").find(i.getStringExtra(Intent.EXTRA_TEXT).orEmpty())?.let { openLink(it.value) }
             "android.media.action.MEDIA_PLAY_FROM_SEARCH" -> {
@@ -108,5 +113,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val PLAYER = "player"
+        const val RECOGNIZE = "io.github.xnick417x.tunr.RECOGNIZE"
     }
 }

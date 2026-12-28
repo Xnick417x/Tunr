@@ -18,6 +18,7 @@ struct Engine {
     api: Api,
     streams: Streams,
     lyrics: lyrics::Client,
+    translate: crate::translate::Client,
     // What the backup had, by song, and whether only its word times are of use.
     backup: Mutex<HashMap<String, Vec<(lyrics::Lyrics, bool)>>>,
     dir: PathBuf,
@@ -36,7 +37,7 @@ pub fn start(args: &Value) -> anyhow::Result<Value> {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(3).enable_all().build()?;
         let engine = {
             let _in = rt.enter();
-            Engine { api: Api::new(&dir), streams: Streams::new(&dir), lyrics: lyrics::Client::new(proxy::http(), &dir), backup: Default::default(), watch: Default::default(), dir, rt }
+            Engine { api: Api::new(&dir), streams: Streams::new(&dir), lyrics: lyrics::Client::new(proxy::http(), &dir), translate: crate::translate::Client::new(proxy::http(), &dir), backup: Default::default(), watch: Default::default(), dir, rt }
         };
         let _ = ENGINE.set(engine);
     }
@@ -139,6 +140,25 @@ fn target(t: Option<crate::model::Target>) -> Value {
     t.map_or(Value::Null, |t| json!({ "target": t }))
 }
 
+fn told_lyrics(l: &lyrics::Lyrics, rhythm: bool) -> Value {
+    json!({
+        "rhythm": rhythm, "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
+        "credit": l.unison.as_ref().map(|u| u.song_url()),
+    })
+}
+
+// A file of the listener's own: LRC, TTML or just words.
+fn read_lyrics(text: &str, ms: i32) -> Option<lyrics::Lyrics> {
+    let text = text.trim_start_matches('\u{feff}').trim();
+    if !text.contains("<tt") {
+        return lyrics::from_local_file(text, ms);
+    }
+    let t = lyrics::parse_ttml(text, ms);
+    let sync = if t.word_synced { lyrics::Sync::Word } else { lyrics::Sync::Line };
+    let read = lyrics::Lyrics { lines: t.lines, sync, provider: lyrics::Provider::LocalSynced, language: t.language, songwriters: t.songwriters, unison: None };
+    lyrics::usable(&read).then_some(read)
+}
+
 impl Engine {
     fn settings(&self, args: &Value) {
         if let Some(on) = args["restricted"].as_bool() {
@@ -210,6 +230,8 @@ impl Engine {
                 json!({ "top": l.top, "spelling": kind, "words": words, "artists": l.artists, "albums": l.albums, "playlists": l.playlists })
             }
             "search_tracks" => {
+                // One the listener didn't ask for stays out of their search history.
+                let auth = auth && !on(a, "quiet");
                 let p = match opt(a, "continuation") {
                     Some(token) => ytm::search_more(api, token, auth).await?,
                     None if on(a, "videos") => ytm::search_videos_page(api, need(a, "query")?, auth).await?,
@@ -274,6 +296,12 @@ impl Engine {
             // In days since 1970.
             "upload_date" => json!(innertube::upload_date(&proxy::http(), need(a, "id")?).await?),
             "lyrics" => self.lyrics(a).await?,
+            "find_lyrics" => self.find_lyrics(a).await?,
+            "read_lyrics" => read_lyrics(need(a, "text")?, a["ms"].as_i64().unwrap_or(0) as i32).map_or(Value::Null, |l| told_lyrics(&l, false)),
+            "translate_lyrics" => {
+                let had = self.translate.extras(need(a, "key")?, &list(a, "lines"), opt(a, "lang"), need(a, "to")?, false, true).await;
+                json!(had.map(|e| e.trans))
+            }
             "intro" => {
                 let t: Track = serde_json::from_value(a["track"].clone())?;
                 let (song, artist) = ytm::lyrics_names(&t);
@@ -285,7 +313,7 @@ impl Engine {
                 json!(found.iter().filter(|s| long <= 0.0 || s.fits(long)).map(|s| json!([s.start, s.end])).collect::<Vec<_>>())
             }
             "resolve" => {
-                let want = if on(a, "download") { Want::Opus } else { Want::Play };
+                let want = if on(a, "download") { Want::Opus } else if on(a, "small") { Want::Small } else { Want::Play };
                 self.streams.resolve(api, need(a, "id")?, want, on(a, "high")).await?
             }
             // Only the picture: the song's own stream keeps playing the sound.
@@ -360,6 +388,19 @@ impl Engine {
                 Value::Null
             }
             "uploads" => json!(ytm::uploads(api).await?),
+            // The app reads these answers itself. Nothing: comments are turned off.
+            "comments" => match opt(a, "continuation") {
+                Some(token) => api.call("next", json!({ "continuation": token }), auth).await?,
+                None => ytm::comments(api, need(a, "id")?, auth).await?.unwrap_or(Value::Null),
+            },
+            "comment_action" => {
+                let (what, body) = match need(a, "what")? {
+                    "comment" => ("create_comment", json!({ "createCommentParams": need(a, "params")?, "commentText": need(a, "text")? })),
+                    "reply" => ("create_comment_reply", json!({ "createReplyParams": need(a, "params")?, "commentText": need(a, "text")? })),
+                    _ => ("perform_comment_action", json!({ "actions": [need(a, "params")?] })),
+                };
+                api.call_signed_in(&format!("comment/{what}"), body).await?
+            }
             "rating" => json!(match ytm::song_rating(api, need(a, "id")?).await? {
                 Some(SongRating::Like) => "like",
                 Some(SongRating::Dislike) => "dislike",
@@ -464,19 +505,39 @@ impl Engine {
         };
         // The backup is asked for by itself, so what the others have shows without waiting for it.
         let sources = if a["backup"] == true {
-            self.backup(&q).await
+            self.backup(&q, a["netease"] != false).await
         } else {
             self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?.sources.into_iter().map(|l| (l, false)).collect()
         };
-        Ok(json!(sources.iter().filter(|(l, _)| lyrics::usable(l)).map(|(l, rhythm)| json!({
-            "rhythm": rhythm, "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
-            "credit": l.unison.as_ref().map(|u| u.song_url()),
-        })).collect::<Vec<_>>()))
+        Ok(json!(sources.iter().filter(|(l, _)| lyrics::usable(l)).map(|(l, rhythm)| told_lyrics(l, *rhythm)).collect::<Vec<_>>()))
+    }
+
+    // By the names someone typed, for a song nothing was found for or that got another's.
+    async fn find_lyrics(&self, a: &Value) -> anyhow::Result<Value> {
+        let (id, song, artist) = (need(a, "id")?, need(a, "song")?.trim(), opt(a, "artist").unwrap_or_default().trim());
+        let duration = a["duration"].as_u64().map(|d| d as u32).filter(|d| *d > 0);
+        let q = lyrics::Query { video_id: id, song, artist, album: None, duration, bare_song: song, main_artist: artist };
+        let (others, netease) = tokio::join!(self.lyrics.search_manual(id, song, artist, None, duration), async {
+            if a["netease"] == false { Ok(Vec::new()) } else { self.lyrics.fetch_netease(&q).await }
+        });
+        let mut found = Vec::new();
+        let mut failed = None;
+        for some in [others.map(|s| s.sources), netease] {
+            match some {
+                Ok(l) => found.extend(l),
+                Err(e) => failed = Some(e),
+            }
+        }
+        if let (true, Some(e)) = (found.is_empty(), failed) {
+            return Err(e);
+        }
+        Ok(json!(found.iter().filter(|l| lyrics::usable(l)).map(|l| told_lyrics(l, false)).collect::<Vec<_>>()))
     }
 
     // Asked only when no other source has a time for each word, also with the names of an "Artist - Song" title.
-    async fn backup(&self, q: &lyrics::Query<'_>) -> Vec<(lyrics::Lyrics, bool)> {
-        if let Some(had) = self.backup.lock().unwrap().get(q.video_id) {
+    async fn backup(&self, q: &lyrics::Query<'_>, netease: bool) -> Vec<(lyrics::Lyrics, bool)> {
+        let kept = format!("{}{}", q.video_id, if netease { "" } else { "-" });
+        if let Some(had) = self.backup.lock().unwrap().get(&kept) {
             return had.clone();
         }
         // An upload by a fan or a film has the artist in its title, not in its channel's name.
@@ -486,11 +547,11 @@ impl Engine {
         for (song, artist) in std::iter::once((q.bare_song, q.main_artist)).chain(guessed.iter().map(|(s, a)| (s.as_str(), a.as_str()))) {
             let named = lyrics::Query { bare_song: song, main_artist: artist, ..*q };
             // Those that were asked by the title as it is are asked again by what it says.
-            let (others, netease) = tokio::join!(
+            let (others, more) = tokio::join!(
                 async { if song == q.bare_song { Ok(Vec::new()) } else { self.lyrics.search_manual(q.video_id, song, artist, None, q.duration).await.map(|s| s.sources) } },
-                self.lyrics.fetch_netease(&named),
+                async { if netease { self.lyrics.fetch_netease(&named).await } else { Ok(Vec::new()) } },
             );
-            for found in [others, netease] {
+            for found in [others, more] {
                 match found {
                     Ok(l) => had.extend(l.into_iter().map(|l| (l, false))),
                     Err(e) => {
@@ -501,6 +562,9 @@ impl Engine {
             }
             if had.iter().any(|(l, _)| l.sync == lyrics::Sync::Word) {
                 break;
+            }
+            if !netease {
+                continue;
             }
             // Another release can have what this one lacks. One of another length only lends its times.
             match words::find(&proxy::http(), song, artist, q.duration.unwrap_or(0)).await {
@@ -520,7 +584,7 @@ impl Engine {
         }
         // Without a length nobody is asked, so that says nothing about the song.
         if answered && q.duration.is_some_and(|d| d > 0) {
-            self.backup.lock().unwrap().insert(q.video_id.to_owned(), had.clone());
+            self.backup.lock().unwrap().insert(kept, had.clone());
         }
         had
     }
@@ -570,6 +634,17 @@ mod tests {
             println!("lyrics of {song}: {}", kinds.join(", "));
         }
         assert!(found > 0);
+    }
+
+    #[test]
+    fn a_file_of_lyrics_is_read() {
+        let lrc = read_lyrics("\u{feff}[ti:Song]\n[00:10.00]First line\n[00:15.50]Second line\n", 30_000).unwrap();
+        assert_eq!(lrc.lines.iter().filter(|l| !l.text.is_empty()).map(|l| l.start).collect::<Vec<_>>(), [10_000, 15_500]);
+        let ttml = r#"<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1.0" end="3.0"><span begin="1.0" end="2.0">Hello</span> <span begin="2.0" end="3.0">there</span></p></div></body></tt>"#;
+        let read = read_lyrics(ttml, 5_000).unwrap();
+        assert_eq!((read.sync, read.lines.iter().find(|l| !l.text.is_empty()).unwrap().start), (lyrics::Sync::Word, 1_000));
+        assert_eq!(read_lyrics("just\nwords", 0).unwrap().sync, lyrics::Sync::None);
+        assert!(read_lyrics("  ", 0).is_none());
     }
 
     #[test]

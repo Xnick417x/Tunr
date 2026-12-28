@@ -24,6 +24,8 @@ data class SavedQueue(
     val index: Int = 0,
     val position: Long = 0,
     val from: String = "",
+    // Which songs smart shuffle mixed in.
+    val mixed: List<Int> = emptyList(),
 )
 
 // What this phone remembers by itself: played songs, searches, likes, the queue.
@@ -59,6 +61,7 @@ object Local {
         searches += read("searches", words).orEmpty()
         likes += read("likes", tracks).orEmpty()
         places += read("places", spots).orEmpty()
+        Hidden.init()
     }
 
     fun played(t: Track) {
@@ -99,6 +102,16 @@ object Local {
     fun saveQueue(q: SavedQueue) = write("queue", SavedQueue.serializer(), q)
 
     fun loadQueue(): SavedQueue? = read("queue", SavedQueue.serializer())
+
+    fun saveHidden(l: HiddenList) = write("hidden", HiddenList.serializer(), l)
+
+    fun loadHidden(): HiddenList? = read("hidden", HiddenList.serializer())
+
+    private val arts = MapSerializer(String.serializer(), MoodArt.serializer())
+
+    fun saveMoods(m: Map<String, MoodArt>) = write("moods", arts, m)
+
+    fun loadMoods(): Map<String, MoodArt> = read("moods", arts).orEmpty()
 
     private fun <T> read(name: String, s: KSerializer<T>): T? {
         val f = AtomicFile(dir.resolve("$name.json"))
