@@ -934,6 +934,8 @@ class CoreTest {
         var h = HiddenList().with(all[3])
         assertEquals(listOf("1", "2", "3"), h.leaves(all).map { it.id })
         assertEquals(listOf("1", "2", "3", "4"), h.leaves(all, all[3]).map { it.id })
+        assertEquals(listOf("1", "2", "3"), all.filter(h.shows(all)).map { it.id })
+        assertEquals(1, all.takeLast(1).filter(h.shows(all.takeLast(1))).size)
         // Any of a song's artists is enough. A list opened at one of their songs plays theirs.
         h = HiddenList().with(HiddenArtist("a", setOf("a")))
         assertEquals(listOf("2", "4"), h.leaves(all).map { it.id })

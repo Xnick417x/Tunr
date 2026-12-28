@@ -355,7 +355,11 @@ object Playback {
 
     fun playNext(tracks: List<Track>) {
         if (queue.isEmpty()) return play(tracks)
-        exo.addMediaItems(index + 1, entries(allowed(tracks, tracks.singleOrNull()), nextOrder(), queued = true).map(::item))
+        val list = allowed(tracks, tracks.singleOrNull())
+        // A song that was still to come moves up instead of coming twice.
+        val ids = list.mapTo(HashSet()) { it.id }
+        queue.drop(index + 1).filter { it.track.id in ids }.forEach { remove(it.key) }
+        exo.addMediaItems(index + 1, entries(list, nextOrder(), queued = true).map(::item))
     }
 
     // After what was picked, before what autoplay added; or before both, in the order added.

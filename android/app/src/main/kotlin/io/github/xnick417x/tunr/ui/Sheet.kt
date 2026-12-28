@@ -130,7 +130,7 @@ fun SheetHost() {
 }
 
 @Composable
-fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+fun Sheet(title: String? = null, scroll: Boolean = true, part: Float = 0.68f, content: @Composable ColumnScope.() -> Unit) {
     val scope = rememberCoroutineScope()
     val slide = remember { Animatable(0f) }
     var height by remember { mutableFloatStateOf(1f) }
@@ -154,21 +154,24 @@ fun Sheet(title: String? = null, scroll: Boolean = true, content: @Composable Co
             Box(Modifier.padding(top = 9.dp, bottom = 7.dp).size(36.dp, 4.dp).clip(CircleShape).background(Ink.veil(0.25f)))
             if (title != null) T(title, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), size = 18.sp, weight = FontWeight.ExtraBold, lines = 2, height = 22.sp)
         }
-        if (scroll) Column(Modifier.heightIn(max = sheetRoom()).verticalScroll(rememberScrollState()).padding(bottom = 10.dp), content = content)
+        if (scroll) Column(Modifier.heightIn(max = sheetRoom(part)).verticalScroll(rememberScrollState()).padding(bottom = 10.dp), content = content)
         else Column(Modifier.padding(bottom = 10.dp), content = content)
     }
 }
 
 // How tall a sheet's list may be, also on a phone held sideways.
 @Composable
-fun sheetRoom() = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.68f).toDp() }
+fun sheetRoom(part: Float = 0.68f) = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * part).toDp() }
+
+// A song's menu has the most rows.
+private const val MENU = 0.78f
 
 private val LocalFitted = staticCompositionLocalOf { false }
 
 // A menu whose rows move closer together, as far as it takes to show them all at once.
 @Composable
-private fun Menu(title: String? = null, content: @Composable () -> Unit) = Sheet(title) {
-    val room = sheetRoom() - 10.dp
+private fun Menu(title: String? = null, content: @Composable () -> Unit) = Sheet(title, part = MENU) {
+    val room = sheetRoom(MENU) - 10.dp
     CompositionLocalProvider(LocalFitted provides true) {
         Layout(content, Modifier.fillMaxWidth()) { all, within ->
             val free = within.copy(minHeight = 0)

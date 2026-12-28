@@ -87,6 +87,7 @@ fun CollectionScreen(id: String, album: Boolean) {
     if (waits && card != null && wideCovers()) WideCover(card.thumbs, null, TALL, 0.62f)
     val picks = remember { Selection() }
     Loaded(load) { c -> Box(Modifier.fillMaxSize()) {
+        val shows = Hidden.list.shows(c.tracks)
         LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current.below()) {
             item(key = "head") {
                 Box {
@@ -101,7 +102,7 @@ fun CollectionScreen(id: String, album: Boolean) {
                 }
             }
             if (c.tracks.size > 15) item(key = "find") { FindRow(find, picks) { find = it } }
-            val rows = c.tracks.withIndex().filter { (_, t) -> (!Prefs.hideExplicit || !t.explicit) && t.found(find) }
+            val rows = c.tracks.withIndex().filter { (_, t) -> shows(t) && (!Prefs.hideExplicit || !t.explicit) && t.found(find) }
             itemsIndexed(rows) { _, (i, t) ->
                 TrackRow(t, Modifier.padding(horizontal = 8.dp), number = if (album) t.number ?: (i + 1) else null, time = true, picked = if (picks.on) i in picks.keys else null, swipe = true, menu = {
                     Sheets.show { TrackMenu(t, playlist = c.takeIf { it.owned }, setId = c.setIds.getOrNull(i), load = load, select = { picks.start(i) }) }
@@ -113,7 +114,7 @@ fun CollectionScreen(id: String, album: Boolean) {
             if (picks.on) item(key = "bar") { Spacer(Modifier.height(116.dp)) }
         }
         val at = picks.keys.filterIsInstance<Int>().sorted()
-        val seen = c.tracks.indices.filter { i -> c.tracks[i].let { (!Prefs.hideExplicit || !it.explicit) && it.found(find) } }
+        val seen = c.tracks.indices.filter { i -> c.tracks[i].let { shows(it) && (!Prefs.hideExplicit || !it.explicit) && it.found(find) } }
         SelectBar(picks, seen, at.mapNotNull(c.tracks::getOrNull), Modifier.align(Alignment.BottomCenter).padding(bottom = LocalRoom.current.calculateBottomPadding()), if (c.owned) R.string.ui_remove_playlist to {
             act { c.dropAt(at, load) }
         } else null)
@@ -320,6 +321,7 @@ fun ListenAgainScreen() = PagedCards(stringResource(R.string.nav_listen_again), 
 @Composable
 private fun SongList(title: String, tracks: List<Track>, empty: String, trailing: @Composable () -> Unit = {}, head: (@Composable () -> Unit)? = null, next: String? = null, more: () -> Unit = {}, forget: ((Track) -> Unit)? = null, drop: Pair<Int, (List<Track>) -> Unit>? = null) = Box(Modifier.fillMaxSize()) {
     val picks = remember { Selection() }
+    val shows = Hidden.list.shows(tracks)
     var find by rememberSaveable { mutableStateOf("") }
     val state = rememberPageList()
     // Looking for a song would load years of them.
@@ -338,7 +340,7 @@ private fun SongList(title: String, tracks: List<Track>, empty: String, trailing
             }
         }
         if (tracks.size > 15) item(key = "find") { FindRow(find, picks) { find = it } }
-        val rows = tracks.withIndex().filter { (_, t) -> t.found(find) }
+        val rows = tracks.withIndex().filter { (_, t) -> shows(t) && t.found(find) }
         items(rows, key = { "${it.index}/${it.value.id}" }) { (i, t) ->
             TrackRow(t, Modifier.animateItem().padding(horizontal = 8.dp), time = true, picked = if (picks.on) t.id in picks.keys else null, swipe = true, menu = {
                 Sheets.show { TrackMenu(t, forget = forget?.let { f -> { f(t) } }, select = { picks.start(t.id) }) }
@@ -348,7 +350,7 @@ private fun SongList(title: String, tracks: List<Track>, empty: String, trailing
         if (picks.on) item(key = "bar") { Spacer(Modifier.height(116.dp)) }
     }
     val picked = tracks.filter { it.id in picks.keys }
-    SelectBar(picks, tracks.filter { it.found(find) }.map { it.id }.distinct(), picked, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalRoom.current.calculateBottomPadding()), drop?.let { (name, run) -> name to { run(picked) } })
+    SelectBar(picks, tracks.filter { shows(it) && it.found(find) }.map { it.id }.distinct(), picked, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalRoom.current.calculateBottomPadding()), drop?.let { (name, run) -> name to { run(picked) } })
 }
 
 @Composable

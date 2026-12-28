@@ -29,6 +29,9 @@ data class HiddenList(val songs: List<Track> = emptyList(), val artists: List<Hi
 
     fun without(a: HiddenArtist) = copy(artists = artists.filterNot { old -> old.ids.any { it in a.ids } })
 
+    // Whether a list shows this song. One with nothing else, such as a hidden artist's album, is shown whole.
+    fun shows(tracks: List<Track>): (Track) -> Boolean = if (tracks.all(::hides)) { _ -> true } else { t -> !hides(t) }
+
     // What of "tracks" plays. A song or list of a hidden artist that was picked itself plays all the same.
     fun leaves(tracks: List<Track>, picked: Track? = null): List<Track> {
         val own = picked?.artists.orEmpty().mapNotNull { it.id }.filter(::artist)
