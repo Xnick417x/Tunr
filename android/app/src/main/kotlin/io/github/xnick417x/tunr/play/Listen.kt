@@ -95,16 +95,16 @@ object Listen {
         }
     }
 
-    // Where a song's music ends, and where its first sound is, in seconds. Null when it can't be told.
-    suspend fun ending(id: String): Float? = edge(id) { file, s ->
+    // Where a song's music ends and for how long it fades out before that, and where its first sound is, in seconds. Null when it can't be told.
+    suspend fun ending(id: String): Pair<Float, Float>? = edge(id) { file, s ->
         val long = (s.durationMs / 1000).toInt() + 1
         val from = (long - TAIL).coerceAtLeast(0)
-        section(file(long) ?: return@edge null, from, long - from, ::Levels)?.takeIf { it.isNotEmpty() }?.let { from + Levels.end(it) }
+        section(file(long) ?: return@edge null, from, long - from, ::Levels)?.takeIf { it.isNotEmpty() }?.let { from + Levels.end(it) to Levels.fade(it) }
     }
 
     suspend fun beginning(id: String): Float? = edge(id) { file, _ -> section(file(HEAD) ?: return@edge null, 0, HEAD, ::Levels)?.let(Levels::start) }
 
-    private suspend fun edge(id: String, look: suspend (suspend (Int) -> ByteArray?, Stream) -> Float?): Float? {
+    private suspend fun <T> edge(id: String, look: suspend (suspend (Int) -> ByteArray?, Stream) -> T?): T? {
         var tries = 0
         while (Streams.known[id] == null) if (tries++ < 100) delay(100) else return null
         val s = Streams.known[id]?.takeIf { !it.live && it.segments.isEmpty() && it.durationMs in 1..900_000 } ?: return null

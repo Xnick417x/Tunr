@@ -24,6 +24,7 @@ import io.github.xnick417x.tunr.play.Repack
 import io.github.xnick417x.tunr.play.SongFiles
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.opening
+import io.github.xnick417x.tunr.play.overlap
 import io.github.xnick417x.tunr.data.best
 import io.github.xnick417x.tunr.data.early
 import io.github.xnick417x.tunr.data.fitted
@@ -46,7 +47,7 @@ import io.github.xnick417x.tunr.play.Part
 import io.github.xnick417x.tunr.play.Reverb
 import io.github.xnick417x.tunr.play.SoundProcessor
 import io.github.xnick417x.tunr.play.Stereo
-import io.github.xnick417x.tunr.play.begins
+import io.github.xnick417x.tunr.play.Edges
 import io.github.xnick417x.tunr.play.crossfade
 import io.github.xnick417x.tunr.play.mixSlots
 import java.nio.ByteBuffer
@@ -241,19 +242,37 @@ class CoreTest {
     }
 
     @Test
-    fun `a crossfade goes by the end of the music`() {
-        assertEquals(196_000L, begins(200_000, 6_000))
-        assertEquals(192_000L, begins(200_000, 12_000))
+    fun `a crossfade is over when the music of the old song is`() {
+        assertEquals(4_000L, overlap(4_000, 4_000))
+        // It began late, as the next song took long to load.
+        assertEquals(2_500L, overlap(4_000, 2_500))
+        assertEquals(1_000L, overlap(4_000, -300))
     }
 
     @Test
-    fun `a crossfade begins and ends whole, and stays as loud in between`() {
-        assertEquals(1f, crossfade(0f).first, 1e-3f)
-        assertEquals(1f, crossfade(1f).second, 1e-3f)
-        for (n in 0..10) crossfade(n / 10f).let { (a, b) -> assertEquals(1f, a * a + b * b, 1e-3f) }
-        // The new song is far below the old one at first.
-        assertTrue(crossfade(0.17f).second < 0.2f)
-        for (n in 0..10) assertEquals(crossfade(n / 10f).first, crossfade(1 - n / 10f).second, 1e-3f)
+    fun `a crossfade changes both songs evenly, and the last note of the old one is still heard`() {
+        for (n in 0..10) crossfade(n / 10f).let { (a, b) ->
+            assertEquals(1 - 0.75f * n / 10f, a, 1e-3f)
+            assertEquals(n / 10f, b, 1e-3f)
+        }
+    }
+
+    @Test
+    fun `a song that fades out by itself isn't faded twice`() {
+        for (n in 0..10) assertEquals(1f, crossfade(n / 10f, own = true).first, 1e-3f)
+        for (n in 0..10) assertEquals(n / 10f, crossfade(n / 10f, own = true).second, 1e-3f)
+        assertTrue(Edges(200_000, fade = 2_000).own(4_000))
+        assertFalse(Edges(200_000, fade = 1_900).own(4_000))
+        assertFalse(Edges(200_000, fade = 9_000).own(-10))
+        fun of(vararg loud: Double) = Levels(12_000, 40).also { l ->
+            var n = 0
+            for (v in loud) repeat(12_000) { l.add((tone(300.0, v, n++) * 32768).toFloat()) }
+        }.starts()
+        // Eight seconds down to nothing, and one that just stops.
+        val down = of(*DoubleArray(20) { 0.3 }, 0.14, 0.1, 0.07, 0.04, 0.02, 0.01, 0.006, 0.003, 0.0, 0.0)
+        assertEquals(28f, Levels.end(down), 0.1f)
+        assertEquals(8f, Levels.fade(down), 0.2f)
+        assertEquals(0f, Levels.fade(of(*DoubleArray(20) { 0.3 }, 0.0, 0.0)), 0.1f)
     }
 
     @Test

@@ -5,25 +5,29 @@ import android.util.Log
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import io.github.xnick417x.tunr.data.Prefs
-import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// How loud the song that goes and the one that comes are, "at" from 0 to 1 through a crossfade.
-fun crossfade(at: Float): Pair<Float, Float> {
+// How much is left of the old song at its last note, so it's still heard behind the next one.
+private const val LAST = 0.25f
+
+// How loud the song that goes and the one that comes are, "at" from 0 to 1 through a crossfade. Both change evenly.
+fun crossfade(at: Float, own: Boolean = false): Pair<Float, Float> {
     val x = at.coerceIn(0f, 1f)
-    // One is the other's mirror image, it begins and ends gently, and together they stay as loud.
-    val part = (x * x * x * (x * (6 * x - 15) + 10)).coerceIn(0f, 1f)
-    return sqrt(1 - part) to sqrt(part)
+    // A song that fades out by itself isn't faded again on top.
+    return (if (own) 1f else 1f - (1f - LAST) * x) to x
 }
 
-// Where the music of the song that goes is over, and that of the next one begins (ms).
-class Edges(val end: Long? = null, val start: Long = 0)
+// Where the music of the song that goes is over, for how long it fades out by itself before that, and where the next one's begins (ms).
+class Edges(val end: Long? = null, val start: Long = 0, val fade: Long = 0) {
+    // It does so through at least half of what's left of it.
+    fun own(left: Long) = left > 0 && fade * 2 >= left
+}
 
-// Where a crossfade begins (ms): the last third of it is left for after the music, so the old song isn't gone before its end.
-fun begins(end: Long, length: Long): Long = end - length * 2 / 3
+// How long both songs sound (ms): it's over when the old one's music is, also when it begins late.
+fun overlap(length: Long, left: Long): Long = left.coerceIn(minOf(1_000, length), length)
 
 // As Aeri does it: a second player has the queue and the next song ready, and the two trade places when it's due.
 // The old one then only plays its song to the end, getting quieter.
@@ -42,7 +46,7 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
         if (fading) return
         val speed = main.playbackParameters.speed
         val long = main.duration
-        val length = LASTS.coerceAtMost((long / speed / 3).toLong())
+        val length = minOf(LASTS, (long / speed / 3).toLong()) * 2 / 3
         // The music is often over some seconds before the file is, and nothing would be heard to overlap.
         val end = edge.end?.takeIf { ready == queue to main.currentMediaItemIndex && it <= long } ?: long
         val rest = ((long - main.currentPosition) / speed).toLong()
@@ -59,7 +63,7 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
             val (now, then) = main.currentMediaItemIndex to main.nextMediaItemIndex
             listening = scope.launch {
                 edge = edges(now, then)
-                Log.i("Tunr", "crossfade: the music ends at ${edge.end} of $long ms, the next starts at ${edge.start} ms")
+                Log.i("Tunr", "crossfade: the music ends at ${edge.end} of $long ms after fading for ${edge.fade}, the next starts at ${edge.start} ms")
                 if (edge.start > 0) spare?.takeIf { ready == key }?.seekTo(edge.start)
             }
             (spare ?: make().also { spare = it }).run {
@@ -75,16 +79,17 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
         }
         val next = spare ?: return
         // The old song has to be there still when they trade places.
-        val due = main.currentPosition >= begins(end, (length * speed).toLong()).coerceAtMost(long - 1_200)
+        val due = main.currentPosition >= (end - (length * speed).toLong()).coerceAtMost(long - 1_200)
         if (due && next.playbackState == Player.STATE_READY) {
             spare = null
             ready = null
             listening?.cancel()
+            val own = edge.own(end - main.currentPosition)
             edge = Edges()
             cutting = false
             missed = null
-            Log.i("Tunr", "crossfade from ${main.currentPosition} ms, the music ends at $end")
-            job = scope.launch { fade(next, length) }
+            Log.i("Tunr", "crossfade from ${main.currentPosition} ms, the music ends at $end${if (own) ", fading out by itself" else ""}")
+            job = scope.launch { fade(next, overlap(length, left), own) }
         } else if (due) missed = "the next song is in state ${next.playbackState}, ${next.playerError?.errorCodeName ?: "no error"}, with $rest ms left"
     }
 
@@ -97,7 +102,7 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
         missed = null
     }
 
-    private suspend fun fade(next: ExoPlayer, length: Long) {
+    private suspend fun fade(next: ExoPlayer, length: Long, own: Boolean) {
         val old = swap(next)
         Log.i("Tunr", "crossfade over $length ms")
         try {
@@ -112,7 +117,7 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
                 val now = SystemClock.elapsedRealtime()
                 if (next.isPlaying) gone += now - last
                 last = now
-                val (out, into) = crossfade(gone / length.toFloat())
+                val (out, into) = crossfade(gone / length.toFloat(), own)
                 old.volume = out
                 next.volume = into
                 delay(STEP)
