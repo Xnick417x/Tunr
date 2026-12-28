@@ -113,7 +113,9 @@ fun HomeScreen() {
         if (page != null) {
             val shown = if (mood == null) HomeOrder.shown(page.shelves) else page.shelves
             itemsIndexed(shown) { _, s -> ShelfView(s) }
-            if (page.continuation != null) item(key = "more") { Waiting(Modifier.height(80.dp)) }
+            val stuck = HomeOrder.problem(page)
+            if (stuck != null) item(key = "stuck") { Problem(stuck) { HomeOrder.more(load) } }
+            else if (page.continuation != null) item(key = "more") { Waiting(Modifier.height(80.dp)) }
             else if (mood == null) item(key = "arrange") { Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), Alignment.Center) { Pill(stringResource(R.string.home_arrange), glyph = Glyph.SlidersVertical, small = true) { Nav.open(Page.HomeSections) } } }
         } else if (problem != null) {
             item(key = "problem") {

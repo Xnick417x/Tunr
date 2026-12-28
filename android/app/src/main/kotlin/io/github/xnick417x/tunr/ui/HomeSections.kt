@@ -61,6 +61,7 @@ import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Shelf
 import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.engine.Engine
+import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -110,20 +111,28 @@ object HomeOrder {
     // What stands for a section in the list: its first cover.
     fun cover(s: Shelf) = s.kind.cards?.firstOrNull { it.thumbs.isNotEmpty() }?.thumbs ?: s.kind.songs?.tracks?.firstOrNull { it.thumbs.isNotEmpty() }?.thumbs.orEmpty()
 
-    private var busy = false
+    // The pages whose next part is being asked for, and the one that didn't get it.
+    private val asked = mutableListOf<HomePage>()
+    var stuck by mutableStateOf<Pair<HomePage, EngineError>?>(null)
+        private set
+
+    fun problem(page: HomePage) = stuck?.takeIf { it.first === page }?.second
 
     // The next part of Home, behind what's there.
     fun more(load: Load<HomePage>) {
         val page = load.value ?: return
         val next = page.continuation ?: return
-        if (busy) return
-        busy = true
-        act {
+        if (asked.any { it === page }) return
+        asked += page
+        stuck = null
+        ui.launch {
             try {
                 val p = Engine.ask<HomePage>("home", "continuation" to next)
                 if (load.value === page) load.value = page.copy(shelves = page.shelves + p.shelves, continuation = p.continuation, unwanted = p.unwanted)
+            } catch (e: EngineError) {
+                stuck = page to e
             } finally {
-                busy = false
+                asked.removeAll { it === page }
             }
         }
     }
@@ -150,7 +159,9 @@ fun HomeSectionsScreen() {
                 }
             }
         } else if (problem != null) item(key = "problem") { Problem(problem) { load.refresh() } }
-        if (page == null && problem == null || page?.continuation != null) item(key = "wait") { Waiting(Modifier.height(80.dp)) }
+        val stuck = page?.let(HomeOrder::problem)
+        if (stuck != null) item(key = "stuck") { Problem(stuck) { HomeOrder.more(load) } }
+        else if (page == null && problem == null || page?.continuation != null) item(key = "wait") { Waiting(Modifier.height(80.dp)) }
         else if (page != null) item(key = "reset") {
             val done = stringResource(R.string.home_sections_reset_done)
             val undo = stringResource(R.string.undo)

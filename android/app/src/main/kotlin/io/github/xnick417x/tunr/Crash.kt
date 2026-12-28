@@ -25,7 +25,7 @@ object Crash {
     fun fresh(): Boolean {
         val told = file.resolveSibling("crash.told")
         if (!file.exists() || told.lastModified() >= file.lastModified()) return false
-        told.writeText("")
+        runCatching { told.writeText("") }
         return true
     }
 

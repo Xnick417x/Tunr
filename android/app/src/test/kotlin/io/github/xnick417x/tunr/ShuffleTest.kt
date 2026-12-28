@@ -7,6 +7,7 @@ import io.github.xnick417x.tunr.play.around
 import io.github.xnick417x.tunr.play.inOrder
 import io.github.xnick417x.tunr.play.mixSlots
 import io.github.xnick417x.tunr.play.others
+import io.github.xnick417x.tunr.play.seeds
 import io.github.xnick417x.tunr.play.spread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -89,6 +90,18 @@ class ShuffleTest {
         val got = others(found, most, Random(4))
         assertEquals(20, got.size)
         assertTrue(got.take(3).none { it.id in most })
+    }
+
+    @Test
+    fun smartShuffleAlsoWorksInAQueueMadeFromOneSong() {
+        var key = 0L
+        fun entry(auto: Boolean = false, mixed: Boolean = false) = Entry(song("A"), ++key, 0, auto = auto, mixed = mixed)
+        val now = entry()
+        val radio = List(3) { entry(auto = true) }
+        assertEquals(radio, seeds(radio + entry(mixed = true), now))
+        val own = entry()
+        assertEquals(listOf(own), seeds(radio + own, now))
+        assertEquals(listOf(now), seeds(emptyList(), now))
     }
 
     @Test

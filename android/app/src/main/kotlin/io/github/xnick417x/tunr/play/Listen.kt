@@ -16,6 +16,7 @@ import io.github.xnick417x.tunr.data.Twin
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -50,9 +51,14 @@ object Listen {
         if (had != null) return had.also { last = t.id to it.sound }
         return compared(t, onStart)?.also {
             withContext(Dispatchers.IO) {
-                dir.mkdirs()
-                kept.writeBytes(it.save())
-                dir.listFiles()?.sortedByDescending(File::lastModified)?.drop(200)?.forEach(File::delete)
+                // A full phone only costs the next time.
+                try {
+                    dir.mkdirs()
+                    kept.writeBytes(it.save())
+                    dir.listFiles()?.sortedByDescending(File::lastModified)?.drop(200)?.forEach(File::delete)
+                } catch (e: IOException) {
+                    kept.delete()
+                }
             }
         }
     }

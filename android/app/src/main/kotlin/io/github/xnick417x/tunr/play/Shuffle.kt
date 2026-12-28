@@ -28,6 +28,12 @@ internal fun others(found: List<Track>, before: Set<String>, rng: Random): List<
     return if (new.size >= 5) new else new + old
 }
 
+// The songs smart shuffle's may be like. In a queue made from one song that's any to come, as those like the first are in it already.
+internal fun seeds(rest: List<Entry>, now: Entry?): List<Entry> {
+    val songs = rest.filter { !it.mixed && !it.track.episode }
+    return songs.filter { !it.auto }.ifEmpty { songs }.ifEmpty { listOfNotNull(now) }
+}
+
 // The queue as it was before shuffling, without what smart shuffle mixed in. The song that plays stays.
 internal fun inOrder(queue: List<Entry>, now: Entry) = queue.filter { !it.mixed || it.key == now.key }.sortedBy { it.order }
 
