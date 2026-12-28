@@ -251,10 +251,13 @@ object Playback {
     private fun allowed(tracks: List<Track>, picked: Track? = null) = Hidden.list.leaves(tracks, picked).filter { it === picked || !Prefs.hideExplicit || !it.explicit }
 
     // What was just hidden leaves the queue, and stops playing.
-    fun leaveHidden() {
+    // What it returns puts them back where they were, unless something else plays by then.
+    fun leaveHidden(): () -> Unit {
         val now = entry
-        queue.filter { it.key != now?.key && Hidden.hides(it.track) }.forEach { remove(it.key) }
+        val gone = queue.withIndex().filter { (_, e) -> e.key != now?.key && Hidden.hides(e.track) }
+        gone.forEach { remove(it.value.key) }
         if (now != null && Hidden.hides(now.track) && exo.hasNextMediaItem()) exo.seekToNextMediaItem()
+        return { if (queue.any { it.key == now?.key }) gone.forEach { (at, e) -> putBack(e, at) } }
     }
 
     // Without a "start", from the first song that isn't hidden.

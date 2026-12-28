@@ -50,6 +50,9 @@ sealed interface Page {
     data object SignIn : Page
 }
 
+// Settings and what it opens go back when they're dragged to the right.
+val Page.ofSettings get() = this in setOf(Page.Settings, Page.Equalizer, Page.Lyrics, Page.Themes, Page.Credits, Page.Hidden, Page.SignIn)
+
 enum class Tab(val root: Page) { Home(Page.Home), Explore(Page.Explore), Search(Page.Search), Library(Page.Library) }
 
 // A page and how deep in its tab it is, which tells forward from back.

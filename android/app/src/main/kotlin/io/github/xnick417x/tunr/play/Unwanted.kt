@@ -1,5 +1,6 @@
 package io.github.xnick417x.tunr.play
 
+import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
 import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.R
@@ -11,6 +12,9 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.ui.Toasts
 import io.github.xnick417x.tunr.ui.act
+import io.github.xnick417x.tunr.ui.ui
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 // What the account isn't interested in. YouTube Music offers it on what it recommends.
 object Unwanted {
@@ -33,7 +37,8 @@ object Unwanted {
 
     fun can(key: String) = Prefs.signedIn && key in offered
 
-    fun hides(key: String) = key in gone
+    // Greyed out where it was recommended, until the page is loaded again.
+    fun grey(key: String) = key in gone
 
     fun card(c: Card) = say(key(c)) { }
 
@@ -64,11 +69,45 @@ object Unwanted {
                 throw e
             }
             told {
-                gone -= key
+                undo(key)
                 back()
-                act { Engine.call("unwanted", "key" to key, "undo" to true) }
             }
         }
+    }
+
+    // What hiding a song has told YouTube Music, which only takes it for what it recommended.
+    private val told = HashMap<String, Job>()
+
+    fun hidden(t: Track) {
+        val key = key(t)
+        if (!can(key) || grey(key)) return
+        gone += key
+        told[key] = ui.launch {
+            try {
+                Engine.call("unwanted", "key" to key)
+                Log.i("Tunr", "$key: hidden, and not interested")
+            } catch (e: EngineError) {
+                // It's hidden all the same.
+                gone -= key
+                told -= key
+                Log.w("Tunr", "$key: hidden, but YouTube Music wasn't told", e)
+            }
+        }
+    }
+
+    fun unhidden(t: Track) {
+        val key = key(t)
+        val before = told.remove(key) ?: return
+        ui.launch {
+            before.join()
+            if (grey(key)) undo(key)
+            Log.i("Tunr", "$key: shown again, and wanted")
+        }
+    }
+
+    fun undo(key: String) {
+        gone -= key
+        act { Engine.call("unwanted", "key" to key, "undo" to true) }
     }
 
     private fun told(undo: () -> Unit) = Toasts.show(App.text(R.string.not_interested_done), App.text(R.string.undo), undo)

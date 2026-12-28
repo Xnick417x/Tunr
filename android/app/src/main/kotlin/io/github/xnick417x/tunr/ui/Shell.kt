@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -60,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,6 +80,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -86,6 +89,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -271,12 +275,30 @@ private fun Pages(mini: Boolean) {
             throw e
         }
     }
+    // The same for a finger dragging a page of the settings to the right.
+    var out by remember { mutableFloatStateOf(0f) }
+    fun drag(by: Float, wide: Int) {
+        out = (out + by / wide).coerceIn(0f, 1f)
+        val before = Nav.before
+        val at = Motion.timeAt(out * 0.7f)
+        scope.launch { state.seekTo(at, before) }
+    }
+    fun letGo(speed: Float) {
+        val before = Nav.before
+        if (out > 0.25f || (speed > 1_000 && out > 0f)) Nav.back() else scope.launch {
+            animate(state.fraction, 0f, animationSpec = tween(220)) { part, _ -> launch { if (part > 0f) state.seekTo(part, before) else state.snapTo(Nav.spot) } }
+        }
+        out = 0f
+    }
     val toLeft = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val accent = LocalAccent.current
+    val window = LocalWindowInfo.current
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
     val room = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding() + (if (mini && !sideways()) 64.dp else 0.dp) + 58.dp + 22.dp)
     CompositionLocalProvider(LocalRoom provides room) {
-        rememberTransition(state, "page").AnimatedContent(transitionSpec = {
+        // Watched from outside the pages, as a page that moves would throw off where the finger is.
+        val drags = Modifier.dragsRight(true, { drag(it, window.containerSize.width.coerceAtLeast(1)) }, 0, { Nav.page.ofSettings && !Nav.player }, ::letGo)
+        rememberTransition(state, "page").AnimatedContent(drags, transitionSpec = {
             val (from, to) = initialState to targetState
             val deeper = if (to.depth > from.depth) to else from
             val move = when {
@@ -361,8 +383,7 @@ private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
         val there by animateFloatAsState(if (mini) 1f else 0f, spring(0.78f, 300f), label = "there")
         LaunchedEffect(Dock.tucked) { if (Dock.tucked) Dock.rest() }
         val tuck by animateFloatAsState(if (mini && Dock.tucked) 1f else 0f, spring(0.8f, 280f), label = "tuck")
-        // Tucked in, only Home and the search stay, with the marker if it is on one of them.
-        val marked by animateFloatAsState(if (Nav.tab == Tab.Home || Nav.tab == Tab.Search) 1f else 0f, label = "marked")
+        // Tucked in, only Home and the search stay, without the marker.
         // One side of the marker hurries ahead and the other one follows.
         val fast by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.75f, 620f), label = "fast")
         val slow by animateFloatAsState(Nav.tab.ordinal.toFloat(), spring(0.8f, 230f), label = "slow")
@@ -388,7 +409,7 @@ private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
                 val y = px(above, 0f)
                 val end = (wide - row).toFloat()
                 val markTo = if (Nav.tab == Tab.Search) end else if (Nav.tab == Tab.Home) 0f else minOf(fast, slow) * each
-                mark.placeWithLayer(px(minOf(fast, slow) * each, markTo), y) { alpha = 1f - (1f - marked) * (tuck * 2).coerceIn(0f, 1f) }
+                mark.placeWithLayer(px(minOf(fast, slow) * each, markTo), y) { alpha = (1f - tuck * 2).coerceIn(0f, 1f) }
                 tabs.forEachIndexed { i, tab ->
                     val stays = Tab.entries[i] == Tab.Home || Tab.entries[i] == Tab.Search
                     val to = if (Tab.entries[i] == Tab.Search) end else i * each
@@ -445,13 +466,13 @@ private fun ToastHost(modifier: Modifier) {
     }
     val lift = if (Nav.player || sideways()) 90.dp else 146.dp
     AnimatedContent(now, modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = lift, start = 20.dp, end = 20.dp), transitionSpec = { (fadeIn() + slideInVertically(Motion.bounce()) { it / 2 } + scaleIn(Motion.bounce(), 0.9f)) togetherWith (fadeOut() + slideOutVertically { it / 2 } + scaleOut(targetScale = 0.94f)) }, label = "toast") { t ->
-        if (t != null) Row(Modifier.glass(PanelShape, Themes.now.barColor.copy(alpha = 0.75f)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (t != null) Row(Modifier.glass(PanelShape, Ink.fillStrong.compositeOver(Ink.bg.copy(alpha = 0.35f))).heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             T(t.text, Modifier.weight(1f, fill = false), lines = 3, height = 18.sp, weight = FontWeight.Medium)
             t.action?.let { a ->
-                Pill(a, Modifier.padding(start = 12.dp), small = true) {
+                T(a, Modifier.padding(start = 8.dp).clip(PanelShape).tap {
                     Toasts.now = null
                     t.run()
-                }
+                }.padding(horizontal = 10.dp, vertical = 11.dp), weight = FontWeight.SemiBold, color = LocalAccent.current)
             }
         }
     }

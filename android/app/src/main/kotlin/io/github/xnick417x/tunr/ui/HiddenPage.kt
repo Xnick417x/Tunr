@@ -21,16 +21,28 @@ import io.github.xnick417x.tunr.data.HiddenArtist
 import io.github.xnick417x.tunr.data.HiddenList
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Unwanted
 
-private fun hide(name: String, to: HiddenList, back: (HiddenList) -> HiddenList) {
+private fun hide(name: String, to: HiddenList, back: () -> Unit) {
     Hidden.set(to)
-    Playback.leaveHidden()
-    Toasts.show(App.text(R.string.hidden_done, name), App.text(R.string.undo)) { Hidden.set(back(Hidden.list)) }
+    val queued = Playback.leaveHidden()
+    Toasts.show(App.text(R.string.hidden_done, name), App.text(R.string.undo)) {
+        back()
+        queued()
+    }
 }
 
-fun hideSong(t: Track) = hide(t.title, Hidden.list.with(t)) { it.without(t) }
+fun hideSong(t: Track) {
+    hide(t.title, Hidden.list.with(t)) { unhide(t) }
+    Unwanted.hidden(t)
+}
 
-fun hideArtist(a: HiddenArtist) = hide(a.name, Hidden.list.with(a)) { it.without(a) }
+private fun unhide(t: Track) {
+    Hidden.set(Hidden.list.without(t))
+    Unwanted.unhidden(t)
+}
+
+fun hideArtist(a: HiddenArtist) = hide(a.name, Hidden.list.with(a)) { Hidden.set(Hidden.list.without(a)) }
 
 // The song itself, or any of its artists.
 @Composable
@@ -39,7 +51,7 @@ fun HideSheet(t: Track) = Sheet(stringResource(R.string.hide_what)) {
     val song = list.song(t.id)
     MenuRow(Glyph.Music, stringResource(if (song) R.string.ui_unhide_song else R.string.ui_hide_song), detail = t.title) {
         Sheets.close()
-        if (song) Hidden.set(list.without(t)) else hideSong(t)
+        if (song) unhide(t) else hideSong(t)
     }
     t.artists.forEach { a ->
         val id = a.id ?: return@forEach
@@ -70,7 +82,7 @@ fun HiddenScreen() {
         if (list.songs.isEmpty()) item(key = "no songs") { None(stringResource(R.string.settings_hidden_songs_none)) }
         items(list.songs, key = { it.id }) { t ->
             TrackRow(t, Modifier.animateItem().padding(start = 8.dp, end = 12.dp), dim = false, trailing = {
-                Pill(stringResource(R.string.settings_hidden_home_show), small = true) { Hidden.set(Hidden.list.without(t)) }
+                Pill(stringResource(R.string.settings_hidden_home_show), small = true) { unhide(t) }
             }) { Playback.playSong(t) }
         }
     }

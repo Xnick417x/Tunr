@@ -2,8 +2,13 @@ package io.github.xnick417x.tunr.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,6 +38,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +47,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,6 +58,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -162,7 +172,7 @@ fun SettingsScreen() {
             Toggle(stringResource(R.string.settings_skip_non_music_parts), stringResource(R.string.settings_skip_non_music_parts_desc), Prefs.skipNonMusic) { Prefs.skipNonMusic = it }
             Toggle(stringResource(R.string.settings_hide_explicit_songs), stringResource(R.string.settings_hide_explicit_songs_desc), Prefs.hideExplicit) { Prefs.hideExplicit = it }
             Toggle(stringResource(R.string.settings_hide_videos_in_search), stringResource(R.string.settings_hide_videos_in_search_desc), Prefs.hideVideos) { Prefs.hideVideos = it }
-            Action(Glyph.X, stringResource(R.string.hidden_title), Hidden.list.run { songs.size + artists.size }.takeIf { it > 0 }?.toString()) { Nav.open(Page.Hidden) }
+            Action("", stringResource(R.string.hidden_title), Hidden.list.run { songs.size + artists.size }.takeIf { it > 0 }?.toString()) { Nav.open(Page.Hidden) }
             Toggle(stringResource(R.string.settings_show_podcasts), stringResource(R.string.settings_show_podcasts_desc), Prefs.podcasts) {
                 Prefs.podcasts = it
                 act {
@@ -275,9 +285,17 @@ fun LazyListScope.section(title: Int, content: @Composable () -> Unit) = item { 
 
 @Composable
 fun Group(title: Int, content: @Composable () -> Unit) {
-    Column(Modifier.padding(horizontal = 12.dp).padding(top = 18.dp)) {
-        T(stringResource(title), Modifier.padding(start = 6.dp, bottom = 8.dp), size = 13.sp, weight = FontWeight.SemiBold, color = Ink.dim)
-        Column(Modifier.fillMaxWidth().clip(PanelShape).background(Ink.fill)) { content() }
+    // Closed until it's tapped, so all of them fit on the screen.
+    var open by rememberSaveable { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 1f else 0f, Motion.settle(), label = "turn")
+    Column(Modifier.padding(horizontal = 12.dp).padding(top = 10.dp)) {
+        Column(Modifier.fillMaxWidth().clip(PanelShape).background(Ink.fill)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).tap { open = !open }.semantics { if (open) collapse { open = false; true } else expand { open = true; true } }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                T(stringResource(title), Modifier.weight(1f), size = 16.sp, weight = FontWeight.SemiBold)
+                Icon(Glyph.ChevronDown, Modifier.graphicsLayer { rotationZ = 180f * turn }, size = 19.dp, color = Ink.dim)
+            }
+            AnimatedVisibility(open, enter = expandVertically(Motion.settle()) + fadeIn(), exit = shrinkVertically(Motion.settle()) + fadeOut()) { Column(Modifier.padding(bottom = 4.dp)) { content() } }
+        }
     }
 }
 
@@ -307,14 +325,15 @@ fun Toggle(title: String, about: String?, on: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-fun Action(glyph: String?, title: String, about: String? = null, onTap: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 54.dp).tap(onTap = onTap).padding(horizontal = 16.dp, vertical = 11.dp),
+fun Action(glyph: String?, title: String, about: String? = null, place: Place = remember { Place() }, onTap: () -> Unit) = Row(
+    // A page grows out of the row that opens it.
+    Modifier.at(place).fillMaxWidth().heightIn(min = 54.dp).tap { Nav.from(place.rect?.let { Nav.Origin(it, emptyList(), false) }, onTap) }.padding(horizontal = 16.dp, vertical = 11.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     // The themes' row shows the theme's own colors.
-    if (glyph != null) Icon(glyph, size = 19.dp, color = Ink.dim)
+    if (glyph == "") Unit else if (glyph != null) Icon(glyph, size = 19.dp, color = Ink.dim)
     else Box(Modifier.size(19.dp).clip(CircleShape).background(LocalAccent.current).border(1.5.dp, Ink.text, CircleShape))
-    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+    Column(Modifier.weight(1f).padding(start = if (glyph == "") 0.dp else 14.dp)) {
         T(title, size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
         if (about != null) T(about, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 16.5.sp)
     }

@@ -141,12 +141,14 @@ fun HomeScreen() {
 @Composable
 fun AccountButton() {
     val label = stringResource(R.string.settings_title)
+    val place = remember { Place() }
+    val open = { Nav.from(place.rect?.let { Nav.Origin(it, emptyList(), true) }) { Nav.open(Page.Settings) } }
     if (Prefs.signedIn && Prefs.accountPhoto.isNotEmpty()) {
-        Box(Modifier.size(44.dp).clip(CircleShape).semantics { contentDescription = label }.tap { Nav.open(Page.Settings) }, Alignment.Center) {
+        Box(Modifier.at(place).size(44.dp).clip(CircleShape).semantics { contentDescription = label }.tap(onTap = open), Alignment.Center) {
             AsyncImage(sized(Prefs.accountPhoto, 96), null, Modifier.size(28.dp).clip(CircleShape))
         }
     } else {
-        IconButton(Glyph.Settings, label) { Nav.open(Page.Settings) }
+        Box(Modifier.at(place)) { IconButton(Glyph.Settings, label, onTap = open) }
     }
 }
 

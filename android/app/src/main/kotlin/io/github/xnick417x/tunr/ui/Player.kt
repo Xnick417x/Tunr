@@ -1,5 +1,7 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -525,10 +527,11 @@ private fun Modifier.keepsHeight(most: IntArray, tools: () -> Float, onCut: (Int
 
 // Looks at a finger before the lyrics do. They move by themselves, and a list that moves takes every touch.
 // Rows that scroll sideways keep theirs, unless the finger comes in from the left edge.
-private fun Modifier.dragsRight(rows: Boolean, onDrag: (Float) -> Unit, onEnd: (Float) -> Unit) = pointerInput(rows) {
+fun Modifier.dragsRight(rows: Boolean, onDrag: (Float) -> Unit, edge: Int = 32, able: () -> Boolean = { true }, onEnd: (Float) -> Unit) = pointerInput(rows) {
     awaitEachGesture {
         val down = awaitFirstDown(false, PointerEventPass.Initial)
-        val pass = if (rows && down.position.x > 32.dp.toPx()) PointerEventPass.Main else PointerEventPass.Initial
+        if (!able()) return@awaitEachGesture
+        val pass = if (rows && down.position.x > edge.dp.toPx()) PointerEventPass.Main else PointerEventPass.Initial
         val speed = VelocityTracker()
         var gone = Offset.Zero
         var on = false
@@ -667,7 +670,7 @@ private fun Modifier.pullsAway(small: Animatable<Float, AnimationVector1D>, open
         wide = it.width.coerceAtLeast(1).toFloat()
         tall = it.height.coerceAtLeast(1).toFloat()
     // The title, and a song without lyrics, can be pulled down as well.
-    }.then(lifted).nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical).dragsRight(rows, ::aside, ::letGo).graphicsLayer {
+    }.then(lifted).nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical).dragsRight(rows, ::aside, onEnd = ::letGo).graphicsLayer {
         translationX = out
         translationY = down * 0.6f
         alpha = (1f - out / wide * 1.3f - down / tall * 1.6f).coerceIn(0f, 1f)
@@ -1013,19 +1016,42 @@ private fun QueueView() {
     // Shown from here while a row is dragged, and handed to the player when it's dropped.
     var rows by remember { mutableStateOf(Playback.queue) }
     var held by remember { mutableStateOf<Long?>(null) }
-    var shift by remember { mutableFloatStateOf(0f) }
+    var down by remember { mutableStateOf(false) }
+    // Where the finger has the row's top, in the list.
+    var top by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Playback.queue, held) { if (held == null) rows = Playback.queue }
     val state = rememberLazyListState((Playback.index - 1).coerceAtLeast(0))
     val haptic = LocalHapticFeedback.current
-    val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 60.dp.toPx() }
-    fun drag(d: Float) {
-        shift += d
-        val i = rows.indexOfFirst { it.key == held }
-        val to = (i + (shift / rowPx).roundToInt()).coerceIn(rows.indices)
-        if (i >= 0 && to != i) {
-            rows = rows.toMutableList().apply { add(to, removeAt(i)) }
-            shift -= (to - i) * rowPx
-            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    val scope = rememberCoroutineScope()
+    var landing by remember { mutableStateOf<Job?>(null) }
+    fun slot() = state.layoutInfo.visibleItemsInfo.find { it.key == held }
+    // It can stick out of the list a little, but never leaves it.
+    fun shown(size: Int) = top.coerceIn(-size / 4f, (state.layoutInfo.viewportEndOffset - size * 0.75f).coerceAtLeast(0f))
+    fun swap() {
+        val me = slot() ?: return
+        val from = rows.indexOfFirst { it.key == held }
+        // The list hasn't been laid out since the last swap.
+        if (me.index != from) return
+        val mid = shown(me.size) + me.size / 2
+        val to = state.layoutInfo.visibleItemsInfo.find { it.key != held && mid >= it.offset && mid < it.offset + it.size }?.index ?: return
+        if (to !in rows.indices) return
+        // Otherwise the list goes along with its first row.
+        if (minOf(from, to) <= state.firstVisibleItemIndex) state.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
+        rows = rows.toMutableList().apply { add(to, removeAt(from)) }
+        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
+    // At the top or bottom edge the list scrolls, faster the further out the finger is.
+    LaunchedEffect(down) {
+        var last = withFrameNanos { it }
+        while (down) {
+            val now = withFrameNanos { it }
+            val size = slot()?.size ?: 0
+            val out = if (top < 0f) top else (top + size - state.layoutInfo.viewportEndOffset).coerceAtLeast(0f)
+            if (size > 0 && out != 0f) {
+                state.scrollBy((out / size).coerceIn(-1.5f, 1.5f) * size * 11f * (now - last) / 1e9f)
+                swap()
+            }
+            last = now
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -1041,22 +1067,32 @@ private fun QueueView() {
         val chips = Playback.chips
         if (chips.size > 1) Chips(chips.map { it.title to (Playback.choosing?.equals(it.mix) ?: it.selected) }, Modifier.padding(top = 4.dp, bottom = 8.dp)) { Playback.pick(chips[it]) }
         LazyColumn(Modifier.weight(1f), state, PaddingValues(horizontal = 10.dp)) {
-            itemsIndexed(rows, key = { _, e -> e.key }) { i, e ->
+            items(rows, key = { it.key }) { e ->
                 val mine = held == e.key
                 QueueRow(
                     e,
-                    if (mine) Modifier.zIndex(1f).graphicsLayer { translationY = shift }.background(Ink.menu.copy(alpha = 0.9f), CardShape) else Modifier.animateItem(),
-                    current = i == Playback.index && held == null,
+                    if (mine) Modifier.zIndex(1f).graphicsLayer { slot()?.let { translationY = shown(it.size) - it.offset } }.background(Ink.menu.copy(alpha = 0.9f), CardShape) else Modifier.animateItem(),
+                    current = e.key == Playback.entry?.key,
                     onHold = {
+                        landing?.cancel()
                         held = e.key
-                        shift = 0f
+                        top = slot()?.offset?.toFloat() ?: 0f
+                        down = true
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
-                    onDrag = ::drag,
+                    onDrag = {
+                        top += it
+                        swap()
+                    },
                     onDrop = {
+                        down = false
                         held?.let { k -> Playback.move(k, rows.indexOfFirst { it.key == k }) }
-                        held = null
-                        shift = 0f
+                        // It glides into its place, and only then the player's own list is shown again.
+                        landing = scope.launch {
+                            withFrameNanos {}
+                            slot()?.let { to -> animate(shown(to.size), to.offset.toFloat(), animationSpec = tween(180)) { at, _ -> top = at } }
+                            held = null
+                        }
                     },
                 ) { Playback.jump(Playback.queue.indexOfFirst { it.key == e.key }) }
             }
@@ -1078,11 +1114,14 @@ private fun QueueRow(e: Entry, modifier: Modifier, current: Boolean, onHold: () 
                     // Taken at once, so the row behind doesn't see a tap or a long press.
                     val down = awaitFirstDown().also { it.consume() }
                     hold()
-                    verticalDrag(down.id) {
-                        drag(it.positionChange().y)
-                        it.consume()
+                    try {
+                        verticalDrag(down.id) {
+                            drag(it.positionChange().y)
+                            it.consume()
+                        }
+                    } finally {
+                        drop()
                     }
-                    drop()
                 }
             },
             Alignment.Center,
