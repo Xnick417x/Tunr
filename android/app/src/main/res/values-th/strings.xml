@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">ไม่อยู่ในหน้าแรก</string>
     <string name="home_sections_reset">รีเซ็ตหน้าแรก</string>
     <string name="home_sections_reset_done">หน้าแรกกลับเป็นปกติแล้ว</string>
+    <string name="keep_queue">เก็บเพลงที่เพิ่มในคิวไว้</string>
+    <string name="keep_queue_desc">เพลงที่เพิ่มให้เล่นถัดไปหรือเพิ่มในคิวจะยังอยู่เมื่อคุณเล่นอย่างอื่น</string>
+    <string name="shuffle_desc">แบบสมดุลจะแยกเพลงของศิลปินเดียวกันให้ห่างกัน แบบสุ่มปล่อยให้เป็นไปตามโอกาส</string>
+    <string name="shuffle_balanced">สมดุล</string>
+    <string name="shuffle_random">สุ่ม</string>
+    <string name="smart_every_desc">จำนวนเพลงของคุณที่เล่นก่อนแทรกเพลงที่คล้ายกัน</string>
+    <string name="reshuffle">สับเพลงอีกครั้ง</string>
     <string name="home_arrange">จัดหน้าแรก</string>
     <string name="settings_find">ค้นหาการตั้งค่า</string>
     <string name="settings_find_none">ไม่มีการตั้งค่าแบบนั้น</string>

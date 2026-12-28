@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Absentes de l\'accueil</string>
     <string name="home_sections_reset">Réinitialiser l\'accueil</string>
     <string name="home_sections_reset_done">L\'accueil est revenu à la normale</string>
+    <string name="keep_queue">Garder les titres ajoutés</string>
+    <string name="keep_queue_desc">Les titres ajoutés à la suite ou à la file d\'attente restent quand vous lancez autre chose.</string>
+    <string name="shuffle_desc">Équilibré espace les titres d\'un même artiste. Au hasard s\'en remet à la chance.</string>
+    <string name="shuffle_balanced">Équilibré</string>
+    <string name="shuffle_random">Au hasard</string>
+    <string name="smart_every_desc">Nombre de vos titres lus avant d\'en ajouter un similaire.</string>
+    <string name="reshuffle">Mélanger à nouveau</string>
     <string name="home_arrange">Organiser l\'accueil</string>
     <string name="settings_find">Rechercher dans les paramètres</string>
     <string name="settings_find_none">Aucun paramètre de ce genre</string>

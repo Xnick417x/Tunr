@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Không có trên Trang chủ</string>
     <string name="home_sections_reset">Đặt lại Trang chủ</string>
     <string name="home_sections_reset_done">Trang chủ đã trở lại như cũ</string>
+    <string name="keep_queue">Giữ các bài bạn đã thêm</string>
+    <string name="keep_queue_desc">Các bài thêm bằng Phát tiếp theo hoặc Thêm vào hàng chờ vẫn còn khi bạn phát nội dung khác.</string>
+    <string name="shuffle_desc">Cân bằng tách các bài của cùng một nghệ sĩ ra xa nhau. Ngẫu nhiên thì tùy may rủi.</string>
+    <string name="shuffle_balanced">Cân bằng</string>
+    <string name="shuffle_random">Ngẫu nhiên</string>
+    <string name="smart_every_desc">Số bài của bạn được phát trước khi xen vào một bài tương tự.</string>
+    <string name="reshuffle">Trộn lại</string>
     <string name="home_arrange">Sắp xếp Trang chủ</string>
     <string name="settings_find">Tìm trong cài đặt</string>
     <string name="settings_find_none">Không có cài đặt nào như vậy</string>

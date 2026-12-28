@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">ホームにないセクション</string>
     <string name="home_sections_reset">ホームをリセット</string>
     <string name="home_sections_reset_done">ホームを元に戻しました</string>
+    <string name="keep_queue">追加した曲を残す</string>
+    <string name="keep_queue_desc">「次に再生」や「キューに追加」で入れた曲は、別のものを再生しても残ります。</string>
+    <string name="shuffle_desc">「バランス」は同じアーティストの曲が続かないようにします。「ランダム」は完全に偶然です。</string>
+    <string name="shuffle_balanced">バランス</string>
+    <string name="shuffle_random">ランダム</string>
+    <string name="smart_every_desc">似た曲が入るまでに再生される曲の数です。</string>
+    <string name="reshuffle">もう一度シャッフル</string>
     <string name="home_arrange">ホームを整理</string>
     <string name="settings_find">設定を検索</string>
     <string name="settings_find_none">該当する設定はありません</string>

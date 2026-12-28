@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">不在首頁</string>
     <string name="home_sections_reset">重設首頁</string>
     <string name="home_sections_reset_done">首頁已恢復原樣</string>
+    <string name="keep_queue">保留你加入佇列的歌曲</string>
+    <string name="keep_queue_desc">播放其他內容時，透過「接著播放」或「加入佇列」加入的歌曲會保留。</string>
+    <string name="shuffle_desc">「平均」會把同一位歌手的歌曲隔開，「隨機」則全憑運氣。</string>
+    <string name="shuffle_balanced">平均</string>
+    <string name="shuffle_random">隨機</string>
+    <string name="smart_every_desc">插入一首相似歌曲之前播放多少首你的歌曲。</string>
+    <string name="reshuffle">重新隨機排序</string>
     <string name="home_arrange">整理首頁</string>
     <string name="settings_find">搜尋設定</string>
     <string name="settings_find_none">沒有這樣的設定</string>

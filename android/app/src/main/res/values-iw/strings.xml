@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">לא בדף הבית</string>
     <string name="home_sections_reset">איפוס דף הבית</string>
     <string name="home_sections_reset_done">דף הבית חזר לקדמותו</string>
+    <string name="keep_queue">שמירת השירים שהוספת לתור</string>
+    <string name="keep_queue_desc">שירים שנוספו להשמעה הבאה או לתור נשארים גם כשמשמיעים משהו אחר.</string>
+    <string name="shuffle_desc">מאוזן מרחיק שירים של אותו אמן זה מזה. אקראי משאיר את זה ליד המקרה.</string>
+    <string name="shuffle_balanced">מאוזן</string>
+    <string name="shuffle_random">אקראי</string>
+    <string name="smart_every_desc">כמה מהשירים שלך מושמעים לפני שמשתלב שיר דומה.</string>
+    <string name="reshuffle">ערבוב מחדש</string>
     <string name="home_arrange">סידור דף הבית</string>
     <string name="settings_find">חיפוש בהגדרות</string>
     <string name="settings_find_none">אין הגדרה כזאת</string>

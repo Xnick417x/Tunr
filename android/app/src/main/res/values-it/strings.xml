@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Non nella Home</string>
     <string name="home_sections_reset">Ripristina la Home</string>
     <string name="home_sections_reset_done">La Home è tornata come prima</string>
+    <string name="keep_queue">Mantieni i brani in coda</string>
+    <string name="keep_queue_desc">I brani aggiunti come successivi o alla coda restano quando riproduci altro.</string>
+    <string name="shuffle_desc">Bilanciata distanzia i brani dello stesso artista. Casuale lascia fare al caso.</string>
+    <string name="shuffle_balanced">Bilanciata</string>
+    <string name="shuffle_random">Casuale</string>
+    <string name="smart_every_desc">Quanti dei tuoi brani passano prima di aggiungerne uno simile.</string>
+    <string name="reshuffle">Mescola di nuovo</string>
     <string name="home_arrange">Organizza la Home</string>
     <string name="settings_find">Cerca nelle impostazioni</string>
     <string name="settings_find_none">Nessuna impostazione simile</string>

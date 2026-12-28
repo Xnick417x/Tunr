@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Tidak di Beranda</string>
     <string name="home_sections_reset">Atur ulang Beranda</string>
     <string name="home_sections_reset_done">Beranda kembali seperti semula</string>
+    <string name="keep_queue">Simpan lagu yang Anda antrekan</string>
+    <string name="keep_queue_desc">Lagu yang ditambahkan lewat Putar berikutnya atau Tambahkan ke antrean tetap ada saat Anda memutar yang lain.</string>
+    <string name="shuffle_desc">Seimbang memberi jarak antara lagu dari artis yang sama. Acak menyerahkannya pada kebetulan.</string>
+    <string name="shuffle_balanced">Seimbang</string>
+    <string name="shuffle_random">Acak</string>
+    <string name="smart_every_desc">Berapa lagu Anda yang diputar sebelum lagu serupa disisipkan.</string>
+    <string name="reshuffle">Acak lagi</string>
     <string name="home_arrange">Atur Beranda</string>
     <string name="settings_find">Cari setelan</string>
     <string name="settings_find_none">Tidak ada setelan seperti itu</string>

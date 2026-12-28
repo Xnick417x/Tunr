@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Nicht auf der Startseite</string>
     <string name="home_sections_reset">Startseite zurücksetzen</string>
     <string name="home_sections_reset_done">Die Startseite ist wieder wie am Anfang</string>
+    <string name="keep_queue">Eingereihte Songs behalten</string>
+    <string name="keep_queue_desc">Songs, die du als Nächstes oder in die Warteschlange gesetzt hast, bleiben, wenn du etwas anderes abspielst.</string>
+    <string name="shuffle_desc">Ausgewogen hält Songs desselben Interpreten auseinander. Zufällig überlässt es dem Zufall.</string>
+    <string name="shuffle_balanced">Ausgewogen</string>
+    <string name="shuffle_random">Zufällig</string>
+    <string name="smart_every_desc">So viele deiner Songs laufen, bevor ein ähnlicher dazukommt.</string>
+    <string name="reshuffle">Neu mischen</string>
     <string name="home_arrange">Startseite anordnen</string>
     <string name="settings_find">Einstellungen durchsuchen</string>
     <string name="settings_find_none">Keine solche Einstellung</string>

@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">होम पर नहीं</string>
     <string name="home_sections_reset">होम रीसेट करें</string>
     <string name="home_sections_reset_done">होम फिर से सामान्य है</string>
+    <string name="keep_queue">कतार में जोड़े गाने रखें</string>
+    <string name="keep_queue_desc">अगला चलाएं या कतार में जोड़ें से डाले गए गाने कुछ और चलाने पर भी बने रहते हैं।</string>
+    <string name="shuffle_desc">संतुलित एक ही कलाकार के गानों को दूर-दूर रखता है। बेतरतीब इसे संयोग पर छोड़ता है।</string>
+    <string name="shuffle_balanced">संतुलित</string>
+    <string name="shuffle_random">बेतरतीब</string>
+    <string name="smart_every_desc">मिलता-जुलता गाना आने से पहले आपके कितने गाने चलें।</string>
+    <string name="reshuffle">फिर से शफल करें</string>
     <string name="home_arrange">होम व्यवस्थित करें</string>
     <string name="settings_find">सेटिंग में खोजें</string>
     <string name="settings_find_none">ऐसी कोई सेटिंग नहीं है</string>

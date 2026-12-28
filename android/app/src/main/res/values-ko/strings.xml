@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">홈에 없는 섹션</string>
     <string name="home_sections_reset">홈 초기화</string>
     <string name="home_sections_reset_done">홈이 원래대로 돌아왔습니다</string>
+    <string name="keep_queue">대기열에 추가한 노래 유지</string>
+    <string name="keep_queue_desc">다음에 재생이나 대기열에 추가로 넣은 노래는 다른 것을 재생해도 남습니다.</string>
+    <string name="shuffle_desc">균형은 같은 아티스트의 노래를 떨어뜨려 놓습니다. 무작위는 우연에 맡깁니다.</string>
+    <string name="shuffle_balanced">균형</string>
+    <string name="shuffle_random">무작위</string>
+    <string name="smart_every_desc">비슷한 노래가 섞이기 전에 재생되는 내 노래 수입니다.</string>
+    <string name="reshuffle">다시 섞기</string>
     <string name="home_arrange">홈 정리</string>
     <string name="settings_find">설정 검색</string>
     <string name="settings_find_none">해당하는 설정이 없습니다</string>

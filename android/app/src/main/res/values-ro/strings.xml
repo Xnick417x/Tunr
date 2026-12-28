@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Nu sunt pe pagina principală</string>
     <string name="home_sections_reset">Resetează pagina principală</string>
     <string name="home_sections_reset_done">Pagina principală e din nou ca la început</string>
+    <string name="keep_queue">Păstrează melodiile puse la coadă</string>
+    <string name="keep_queue_desc">Melodiile adăugate ca următoare sau la coadă rămân când redai altceva.</string>
+    <string name="shuffle_desc">Echilibrat distanțează melodiile aceluiași artist. La întâmplare lasă totul pe seama norocului.</string>
+    <string name="shuffle_balanced">Echilibrat</string>
+    <string name="shuffle_random">La întâmplare</string>
+    <string name="smart_every_desc">Câte dintre melodiile tale se redau înainte de una asemănătoare.</string>
+    <string name="reshuffle">Amestecă din nou</string>
     <string name="home_arrange">Aranjează pagina principală</string>
     <string name="settings_find">Caută în setări</string>
     <string name="settings_find_none">Nu există o astfel de setare</string>

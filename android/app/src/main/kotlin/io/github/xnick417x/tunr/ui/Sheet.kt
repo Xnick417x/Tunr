@@ -304,7 +304,7 @@ fun playCard(c: Card, shuffle: Boolean = false) {
             is Target.Playlist -> Playback.playAll(Engine.ask("playlist", "id" to t.id), shuffle = shuffle)
             is Target.Artist -> {
                 val a = Engine.ask<io.github.xnick417x.tunr.data.ArtistPage>("artist", "id" to t.id)
-                if (a.mix != null && !shuffle) Playback.playMix(a.mix, a.name) else Playback.play(a.top.shown(Hidden.list.artist(a.id)), from = a.name, shuffle = shuffle)
+                if (a.mix != null && !shuffle) Playback.playMix(a.mix, a.name, "artist/${a.id}") else Playback.play(a.top.shown(Hidden.list.artist(a.id)), from = a.name, shuffle = shuffle, origin = "artist/${a.id}")
             }
         }
     }

@@ -26,6 +26,9 @@ data class SavedQueue(
     val from: String = "",
     // Which songs smart shuffle mixed in.
     val mixed: List<Int> = emptyList(),
+    // Which ones were queued by hand, and the page they all play from.
+    val queued: List<Int> = emptyList(),
+    val origin: String = "",
 )
 
 // What this phone remembers by itself: played songs, searches, likes, the queue.
