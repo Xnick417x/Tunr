@@ -253,8 +253,7 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
         all.forEach { a -> MenuRow(Glyph.User, if (all.size == 1 && !t.episode) stringResource(R.string.player_go_to_artist) else a.name) { Nav.open(Page.Artist(a.id!!)) } }
     }
     val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
-    if (Unwanted.grey(Unwanted.key(t))) MenuRow(Glyph.Ban, stringResource(R.string.not_interested), detail = stringResource(R.string.undo)) { pick { Unwanted.undo(Unwanted.key(t)) } }
-    else if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
+    if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
     if (!t.episode) MenuRow(Glyph.X, stringResource(R.string.hide_what)) { Sheets.show { HideSheet(t) } }
     if (select != null) MenuRow(Glyph.ListChecks, stringResource(R.string.ui_select_songs)) { pick(select) }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, t.url) } }
@@ -347,8 +346,7 @@ fun CardMenu(c: Card) = Menu {
         if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { act { songsOf(c).let { s -> Sheets.show { AddToPlaylist(s) } } } }
         MenuRow(Glyph.Download, stringResource(R.string.settings_download)) { pick { act { Downloads.add(songsOf(c)) } } }
     }
-    if (Unwanted.grey(Unwanted.key(c))) MenuRow(Glyph.Ban, stringResource(R.string.not_interested), detail = stringResource(R.string.undo)) { pick { Unwanted.undo(Unwanted.key(c)) } }
-    else if (Unwanted.can(Unwanted.key(c))) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.card(c) } }
+    if (Unwanted.can(Unwanted.key(c))) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.card(c) } }
     (c.target as? Target.Artist)?.let { a -> HideArtistRow(HiddenArtist(c.title, setOf(a.id))) }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, linkOf(c.target)) } }
 }

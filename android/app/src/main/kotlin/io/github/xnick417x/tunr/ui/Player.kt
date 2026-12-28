@@ -420,7 +420,10 @@ private fun Tools(d: Drawer, now: Panel?, modifier: Modifier, onPick: (Panel) ->
 }
 
 @Composable
-fun NowPlaying(open: Boolean, grown: () -> Float) {
+fun NowPlaying(open: Boolean, grown: () -> Float) = CompositionLocalProvider(LocalStage provides rememberBackdrop()) { Player(open, grown) }
+
+@Composable
+private fun Player(open: Boolean, grown: () -> Float) {
     val t = Playback.track ?: return
     var panel by remember { mutableStateOf<Panel?>(null) }
     androidx.activity.compose.BackHandler(open && Sheets.now == null) { if (panel != null) panel = null else Nav.player = false }
@@ -433,9 +436,10 @@ fun NowPlaying(open: Boolean, grown: () -> Float) {
     val half = wide && Themes.now.cover != "record"
     // Every theme's cover fills the top, except the one that is a turning record.
     val fills = Themes.now.cover != "record" && !sideways
+    val stage = LocalStage.current
     // Everything else fades where it is, and only the cover goes down.
     Box(Modifier.fillMaxSize().then(if (fills) Modifier else Modifier.graphicsLayer { grow(grown()) })) {
-        Box(Modifier.fillMaxSize().then(if (fills) Modifier.graphicsLayer { alpha = ((grown() - 0.6f) / 0.4f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) } } else Modifier).background(Ink.bg)) { PlayerBackground(t, open && Playback.playing) }
+        Box(Modifier.fillMaxSize().then(if (fills) Modifier.graphicsLayer { alpha = ((grown() - 0.6f) / 0.4f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) } } else Modifier).then(if (panel == Panel.Queue && stage != null) Modifier.behindGlass(stage) else Modifier).background(Ink.bg)) { PlayerBackground(t, open && Playback.playing) }
         val deck = remember { Deck() }
         deck.sync()
         LaunchedEffect(Playback.entry?.key) { deck.settle() }
@@ -1066,12 +1070,12 @@ private fun QueueView() {
         }
         val chips = Playback.chips
         if (chips.size > 1) Chips(chips.map { it.title to (Playback.choosing?.equals(it.mix) ?: it.selected) }, Modifier.padding(top = 4.dp, bottom = 8.dp)) { Playback.pick(chips[it]) }
-        LazyColumn(Modifier.weight(1f), state, PaddingValues(horizontal = 10.dp)) {
+        CompositionLocalProvider(LocalBackdrop provides LocalStage.current) { LazyColumn(Modifier.weight(1f), state, PaddingValues(horizontal = 10.dp)) {
             items(rows, key = { it.key }) { e ->
                 val mine = held == e.key
                 QueueRow(
                     e,
-                    if (mine) Modifier.zIndex(1f).graphicsLayer { slot()?.let { translationY = shown(it.size) - it.offset } }.background(Ink.menu.copy(alpha = 0.9f), CardShape) else Modifier.animateItem(),
+                    if (mine) Modifier.zIndex(1f).graphicsLayer { slot()?.let { translationY = shown(it.size) - it.offset } }.veiled(CardShape) else Modifier.animateItem(),
                     current = e.key == Playback.entry?.key,
                     onHold = {
                         landing?.cancel()
@@ -1096,7 +1100,7 @@ private fun QueueView() {
                     },
                 ) { Playback.jump(Playback.queue.indexOfFirst { it.key == e.key }) }
             }
-        }
+        } }
     }
 }
 

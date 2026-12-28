@@ -363,7 +363,7 @@ fun CardItem(c: Card, width: Dp, modifier: Modifier = Modifier) {
             openCard(c)
         } else Nav.from(place.rect?.let { Nav.Origin(it, c.thumbs, c.round) }) { openCard(c) }
     }
-    Column(modifier.arrive().alpha(if (Unwanted.grey(Unwanted.key(c))) 0.4f else 1f).squeeze(touch).width(width).clip(CardShape).tap(hold = menu, touch = touch, onTap = open), horizontalAlignment = if (c.round) Alignment.CenterHorizontally else Alignment.Start) {
+    Column(modifier.arrive().squeeze(touch).width(width).clip(CardShape).tap(hold = menu, touch = touch, onTap = open), horizontalAlignment = if (c.round) Alignment.CenterHorizontally else Alignment.Start) {
         Box(contentAlignment = Alignment.Center) {
             Cover(c.thumbs, width, Modifier.fillMaxWidth().aspectRatio(1f).at(place), if (c.round) CircleShape else CardShape, song?.id)
             Shows(song != null && Playback.track?.id == song.id) { Box(Modifier.size(width).clip(CardShape).background(Color.Black.copy(alpha = 0.5f)), Alignment.Center) { Playing(Modifier.size(26.dp)) } }
@@ -541,13 +541,11 @@ private fun <T : Any> Load<T>.Appear(content: @Composable () -> Unit) {
 // "own" is a page of a hidden artist, which still has their songs.
 fun List<Track>.shown(own: Boolean = false) = filter { (!Prefs.hideExplicit || !it.explicit) && (own || !Hidden.hides(it)) }
 
-fun List<Track>.wanted(but: Track? = null) = filter { it === but || !Unwanted.grey(Unwanted.key(it)) }
-
 @Composable
 fun ShelfView(s: Shelf) = Column {
     val songs = s.kind.songs
-    val tracks = songs?.tracks?.shown().orEmpty().plus(Further.songs(s))
-    val cards = (s.kind.cards.orEmpty() + Further.cards(s)).filterNot(Hidden::hides)
+    val tracks = songs?.tracks?.shown().orEmpty().plus(Further.songs(s)).filterNot { Unwanted.hides(Unwanted.key(it)) }
+    val cards = (s.kind.cards.orEmpty() + Further.cards(s)).filterNot { Unwanted.hides(Unwanted.key(it)) || Hidden.hides(it) }
     val more: (() -> Unit)? = when {
         s.again || s.more?.id == "FEmusic_listen_again" -> ({ Nav.open(Page.ListenAgain) })
         s.more?.id == "FEmusic_new_releases_albums" -> ({ Nav.open(Page.NewReleases) })
@@ -555,10 +553,10 @@ fun ShelfView(s: Shelf) = Column {
         else -> null
     }
     if (tracks.isNotEmpty()) {
-        Heading(s.title, over = s.strapline, action = stringResource(R.string.ui_play_all)) { Playback.play(tracks.wanted(), from = s.title) }
+        Heading(s.title, over = s.strapline, action = stringResource(R.string.ui_play_all)) { Playback.play(tracks, from = s.title) }
         SongColumns(tracks, songs?.rows ?: 4, s.title, more = { Further.addSongs(s, tracks) })
     } else if (cards.isNotEmpty()) {
-        val again = if (s.again) cards.mapNotNull { (it.target as? Target.Song)?.track }.shown().wanted() else emptyList()
+        val again = if (s.again) cards.mapNotNull { (it.target as? Target.Song)?.track }.shown() else emptyList()
         val shuffle = { Playback.play(again, from = s.title, shuffle = true) }
         Heading(s.title, over = s.strapline, action = more?.let { stringResource(R.string.player_more) }, onShuffle = shuffle.takeIf { again.isNotEmpty() }) { more?.invoke() }
         // Rows with a longer list of their own open it. The others get related ones.
@@ -684,7 +682,7 @@ fun SongColumns(tracks: List<Track>, rows: Int = 4, from: String = "", radio: Bo
         contentPadding = PaddingValues(horizontal = 8.dp),
         flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start),
     ) {
-        itemsIndexed(tracks) { _, t -> TrackRow(t, Modifier.width(wide), dim = Hidden.hides(t) || Unwanted.grey(Unwanted.key(t))) { if (radio) Playback.playSong(t) else tracks.wanted(t).let { Playback.play(it, it.indexOf(t), from) } } }
+        itemsIndexed(tracks) { i, t -> TrackRow(t, Modifier.width(wide)) { if (radio) Playback.playSong(t) else Playback.play(tracks, i, from) } }
     }
     Onward(state, more) { state.layoutInfo.let { l -> ahead(l.viewportSize.width, l.visibleItemsInfo.firstOrNull()?.size?.width ?: 0, state.firstVisibleItemScrollOffset) } }
 }

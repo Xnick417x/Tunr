@@ -70,7 +70,7 @@ object Nav {
         private set
 
     // The card a page was opened from, which it grows out of and returns to.
-    class Origin(val at: Rect, val thumbs: List<Thumb>, val round: Boolean)
+    class Origin(val at: Rect, val thumbs: List<Thumb>, val round: Boolean, val row: Boolean = false)
 
     private val origins = HashMap<Spot, Origin>()
     private var card: Origin? = null

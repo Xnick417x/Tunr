@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -32,6 +33,13 @@ class Backdrop(val layer: GraphicsLayer) {
 }
 
 val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+
+// The player's own background, for what moves over its lists.
+val LocalStage = staticCompositionLocalOf<Backdrop?> { null }
+
+// Light glass, as the lists' own panels.
+@Composable
+fun Modifier.veiled(shape: Shape) = glass(shape, Ink.fillStrong.compositeOver(Ink.bg.copy(alpha = 0.35f)))
 
 @Composable
 fun rememberBackdrop(): Backdrop {

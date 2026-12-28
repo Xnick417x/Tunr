@@ -37,8 +37,7 @@ object Unwanted {
 
     fun can(key: String) = Prefs.signedIn && key in offered
 
-    // Greyed out where it was recommended, until the page is loaded again.
-    fun grey(key: String) = key in gone
+    fun hides(key: String) = key in gone
 
     fun card(c: Card) = say(key(c)) { }
 
@@ -80,7 +79,7 @@ object Unwanted {
 
     fun hidden(t: Track) {
         val key = key(t)
-        if (!can(key) || grey(key)) return
+        if (!can(key) || hides(key)) return
         gone += key
         told[key] = ui.launch {
             try {
@@ -100,7 +99,7 @@ object Unwanted {
         val before = told.remove(key) ?: return
         ui.launch {
             before.join()
-            if (grey(key)) undo(key)
+            if (hides(key)) undo(key)
             Log.i("Tunr", "$key: shown again, and wanted")
         }
     }

@@ -1,5 +1,11 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.platform.LocalDensity
 import android.content.res.Resources
 import android.os.SystemClock
@@ -80,7 +86,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -106,6 +111,7 @@ import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.play.Playback
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlinx.coroutines.CancellationException
@@ -260,7 +266,8 @@ private fun Pages(mini: Boolean) {
             state.seekTo(0f, spot)
             repeat(2) { withFrameNanos {} }
         }
-        state.animateTo(spot)
+        // The settings come and go quickly.
+        state.animateTo(spot, if (spot.page.ofSettings || state.currentState.page.ofSettings) tween(220, easing = LinearEasing) else null)
     }
     // The page follows a finger swiping back, and returns when it is let go early.
     PredictiveBackHandler(Nav.canGoBack && !Nav.player) { moves ->
@@ -280,12 +287,13 @@ private fun Pages(mini: Boolean) {
     fun drag(by: Float, wide: Int) {
         out = (out + by / wide).coerceIn(0f, 1f)
         val before = Nav.before
-        val at = Motion.timeAt(out * 0.7f)
+        // Most of it happens early, so the page is small before the finger lets go.
+        val at = Motion.timeAt(0.85f * (1f - (1f - out).pow(2.5f)))
         scope.launch { state.seekTo(at, before) }
     }
-    fun letGo(speed: Float) {
+    fun letGo(speed: Float, far: Float = 0.25f) {
         val before = Nav.before
-        if (out > 0.25f || (speed > 1_000 && out > 0f)) Nav.back() else scope.launch {
+        if (out > far || (speed > 1_000 && out > 0f)) Nav.back() else scope.launch {
             animate(state.fraction, 0f, animationSpec = tween(220)) { part, _ -> launch { if (part > 0f) state.seekTo(part, before) else state.snapTo(Nav.spot) } }
         }
         out = 0f
@@ -297,7 +305,7 @@ private fun Pages(mini: Boolean) {
     val room = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding() + (if (mini && !sideways()) 64.dp else 0.dp) + 58.dp + 22.dp)
     CompositionLocalProvider(LocalRoom provides room) {
         // Watched from outside the pages, as a page that moves would throw off where the finger is.
-        val drags = Modifier.dragsRight(true, { drag(it, window.containerSize.width.coerceAtLeast(1)) }, 0, { Nav.page.ofSettings && !Nav.player }, ::letGo)
+        val drags = Modifier.dragsRight(true, { drag(it, window.containerSize.width.coerceAtLeast(1)) }, 0, { Nav.page.ofSettings && !Nav.player }) { letGo(it) }.pullsDown({ Nav.page.ofSettings && !Nav.player }, { drag(it, (window.containerSize.height * 0.7f).roundToInt().coerceAtLeast(1)) }) { letGo(it, 0.15f) }
         rememberTransition(state, "page").AnimatedContent(drags, transitionSpec = {
             val (from, to) = initialState to targetState
             val deeper = if (to.depth > from.depth) to else from
@@ -324,13 +332,67 @@ private fun Pages(mini: Boolean) {
                 }) {
                     PageBackground(accent)
                     // Sideways, the system's buttons are beside the page.
-                    Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)).fillMaxSize().nestedScroll(Dock)) {
+                    // A page that folds into its row is empty by then, so its text never lies over the row's.
+                    Box(Modifier.graphicsLayer { if (origin?.row == true) alpha = ((part - 0.35f) / 0.3f).coerceIn(0f, 1f) }.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)).fillMaxSize().nestedScroll(Dock)) {
                         CompositionLocalProvider(LocalArrivals provides rememberSaveable(saver = Arrivals.Kept) { Arrivals() }) { Show(here.page) }
                     }
                 }
             }
         }
     }
+}
+
+// Pulled down from the top of its list. Only what the list has no use for gets here, and a long scroll that gets to the top ends there.
+@Composable
+private fun Modifier.pullsDown(able: () -> Boolean, onDrag: (Float) -> Unit, onEnd: (Float) -> Unit): Modifier {
+    val long = with(LocalDensity.current) { 120.dp.toPx() }
+    val scope = rememberCoroutineScope()
+    val pull = remember(long) {
+        object : NestedScrollConnection {
+            private var moved = 0f
+            private var held = 0f
+
+            fun end(speed: Float) {
+                moved = 0f
+                if (held > 0f) onEnd(speed)
+                held = 0f
+            }
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (held <= 0f || available.y >= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                val by = available.y.coerceAtLeast(-held)
+                held += by
+                onDrag(by)
+                return Offset(0f, by)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || !able()) return Offset.Zero
+                moved += abs(consumed.y)
+                if (available.y <= 0f || (held <= 0f && moved > long)) return Offset.Zero
+                held += available.y
+                onDrag(available.y)
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                val pulled = held > 0f
+                end(available.y)
+                return if (pulled) available else Velocity.Zero
+            }
+        }
+    }
+    // However a touch ends, nothing stays halfway.
+    return pointerInput(pull) {
+        awaitEachGesture {
+            awaitFirstDown(false, PointerEventPass.Initial)
+            while (awaitPointerEvent(PointerEventPass.Final).changes.any { it.pressed }) Unit
+            scope.launch {
+                repeat(3) { withFrameNanos { } }
+                pull.end(0f)
+            }
+        }
+    }.nestedScroll(pull)
 }
 
 // A page as large as the card it came from, then as large as the screen. Its cover is on top, as on the card.
@@ -342,7 +404,7 @@ private fun GraphicsLayerScope.growFrom(o: Nav.Origin, part: Float) {
     scaleY = scale
     translationX = lerp(from.left, 0f, part)
     translationY = lerp(from.top, 0f, part)
-    alpha = (part / 0.08f).coerceIn(0f, 1f)
+    alpha = (part / if (o.row) 0.2f else 0.08f).coerceIn(0f, 1f)
     val round = if (o.round) size.width / 2 else 10.dp.toPx() * size.width / from.width
     clip = part < 1f
     shape = Cut(0f, size.width, lerp(from.height * size.width / from.width, size.height, part), lerp(round, 30.dp.toPx(), part) * ((1f - part) / 0.05f).coerceIn(0f, 1f))
@@ -466,7 +528,7 @@ private fun ToastHost(modifier: Modifier) {
     }
     val lift = if (Nav.player || sideways()) 90.dp else 146.dp
     AnimatedContent(now, modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = lift, start = 20.dp, end = 20.dp), transitionSpec = { (fadeIn() + slideInVertically(Motion.bounce()) { it / 2 } + scaleIn(Motion.bounce(), 0.9f)) togetherWith (fadeOut() + slideOutVertically { it / 2 } + scaleOut(targetScale = 0.94f)) }, label = "toast") { t ->
-        if (t != null) Row(Modifier.glass(PanelShape, Ink.fillStrong.compositeOver(Ink.bg.copy(alpha = 0.35f))).heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (t != null) Row(Modifier.veiled(PanelShape).heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             T(t.text, Modifier.weight(1f, fill = false), lines = 3, height = 18.sp, weight = FontWeight.Medium)
             t.action?.let { a ->
                 T(a, Modifier.padding(start = 8.dp).clip(PanelShape).tap {

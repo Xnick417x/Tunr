@@ -327,7 +327,7 @@ fun Toggle(title: String, about: String?, on: Boolean, onChange: (Boolean) -> Un
 @Composable
 fun Action(glyph: String?, title: String, about: String? = null, place: Place = remember { Place() }, onTap: () -> Unit) = Row(
     // A page grows out of the row that opens it.
-    Modifier.at(place).fillMaxWidth().heightIn(min = 54.dp).tap { Nav.from(place.rect?.let { Nav.Origin(it, emptyList(), false) }, onTap) }.padding(horizontal = 16.dp, vertical = 11.dp),
+    Modifier.at(place).fillMaxWidth().heightIn(min = 54.dp).tap { Nav.from(place.rect?.let { Nav.Origin(it, emptyList(), false, row = true) }, onTap) }.padding(horizontal = 16.dp, vertical = 11.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     // The themes' row shows the theme's own colors.
