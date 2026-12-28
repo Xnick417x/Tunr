@@ -8,3 +8,5 @@ link::tests::jams
 link::tests::themes
 i18n::tests::turkish_hours_are_of_the_24_hour_clock
 i18n::tests::percent_translated_is_of_the_english_messages
+i18n::tests::indonesian_counts_use_the_other_form
+i18n::tests::indonesian_hours_are_of_the_24_hour_clock
