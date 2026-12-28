@@ -724,12 +724,14 @@ object Playback {
 
     private suspend fun edges(now: Int, then: Int): Edges = coroutineScope {
         val (a, b) = (queue.getOrNull(now)?.track ?: return@coroutineScope Edges()) to (queue.getOrNull(then)?.track ?: return@coroutineScope Edges())
-        val end = async { Listen.ending(a.id)?.let { (it * 1000).toLong() } }
+        val end = async { Listen.ending(a.id)?.let { (end, fade) -> (end * 1000).toLong() to (fade * 1000).toLong() } }
         val start = async { Listen.beginning(b.id)?.let { (it * 1000).toLong() } ?: 0 }
         // An opening without music is left out but for its end, so the music begins in the middle of the fade.
         val left = async { if (Prefs.skipNonMusic && b.moves) withTimeoutOrNull(4_000) { runCatching { parts(b) }.getOrNull() }.orEmpty() else emptyList() }
         val last = skips.filter { it.size == 2 && it[1] * 1000 > duration - 3_000 }.minOfOrNull { (it[0] * 1000).toLong() }
-        Edges(listOfNotNull(end.await(), last).minOrNull(), maxOf(start.await(), opening(left.await()) - Crossfade.LASTS / 2))
+        val (over, fade) = end.await() ?: (null to 0L)
+        val sooner = last != null && (over == null || last < over)
+        Edges(if (sooner) last else over, maxOf(start.await(), opening(left.await()) - Crossfade.LASTS / 3), if (sooner) 0 else fade)
     }
 
     private suspend fun parts(t: Track) = Engine.ask<List<List<Double>>>("sponsor", "id" to t.id, "duration" to (t.duration ?: 0))

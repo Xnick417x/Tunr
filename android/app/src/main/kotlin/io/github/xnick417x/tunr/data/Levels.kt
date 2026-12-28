@@ -35,13 +35,20 @@ class Levels(rate: Int, seconds: Int) : Ear {
     override fun starts() = out.copyOf(n)
 
     companion object {
-        private fun loud(a: FloatArray) = a.sorted().let { it[it.size * 9 / 10] }
+        private fun loud(a: FloatArray, part: Int = 90) = a.sorted().let { it[it.size * part / 100] }
 
-        // Where the music is over, with its last notes: it stays far below what it was. In seconds, of a part that goes to the song's end.
+        // Where the music is over, with its last notes: only silence comes after it, as Aeri has it. In seconds, of a part that goes to the song's end.
         fun end(a: FloatArray): Float {
             if (a.isEmpty()) return 0f
-            val floor = maxOf(loud(a) - 32, -55f)
+            val floor = minOf(loud(a, 95) - 50, -60f)
             return (a.indexOfLast { it > floor } + 1) / 20f
+        }
+
+        // For how long it was getting quieter before that, since it was last near its loudest.
+        fun fade(a: FloatArray): Float {
+            if (a.isEmpty()) return 0f
+            val near = loud(a, 95) - 6
+            return (end(a) - (a.indexOfLast { it >= near } + 1) / 20f).coerceAtLeast(0f)
         }
 
         // Where the first sound is, however quiet: only silence is left out.
