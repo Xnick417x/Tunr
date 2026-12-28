@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">تخطّي الأجزاء غير الموسيقية</string>
     <string name="settings_skip_non_music_parts_desc">القفز فوق الحديث والمشاهد التمثيلية وفواصل الرعاة في مقاطع الفيديو الموسيقية، وفق ما حدّده مجتمع SponsorBlock. ولا تحتوي أغاني الألبومات على أيٍّ منها.</string>
     <string name="settings_skip_translation">عدم ترجمة هذه اللغات</string>
+    <string name="settings_smart_shuffle">التشغيل العشوائي الذكي</string>
     <string name="settings_sound">الصوت</string>
     <string name="settings_source_add">إضافة</string>
     <string name="settings_source_address">عنوان المصدر</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">إخفاء الأغنية</string>
     <string name="ui_like">إعجاب</string>
     <string name="ui_like_song">الإعجاب بالأغنية</string>
+    <string name="ui_loop_end">إنهاء التكرار هنا</string>
+    <string name="ui_loop_start">بدء التكرار هنا</string>
+    <string name="ui_loop_stop">إيقاف التكرار</string>
     <string name="ui_more_options">خيارات إضافية</string>
     <string name="ui_new_playlist">قائمة تشغيل جديدة</string>
     <string name="ui_next">التالي</string>

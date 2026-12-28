@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Пропускать фрагменты без музыки</string>
     <string name="settings_skip_non_music_parts_desc">Пропускает разговоры, сценки и рекламные вставки, отмеченные сообществом SponsorBlock. В альбомных версиях таких фрагментов нет.</string>
     <string name="settings_skip_translation">Не переводить эти языки</string>
+    <string name="settings_smart_shuffle">Умное перемешивание</string>
     <string name="settings_sound">Звук</string>
     <string name="settings_source_add">Добавить</string>
     <string name="settings_source_address">Адрес источника</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Скрыть трек</string>
     <string name="ui_like">Нравится</string>
     <string name="ui_like_song">Поставить «Нравится»</string>
+    <string name="ui_loop_end">Закончить повтор здесь</string>
+    <string name="ui_loop_start">Начать повтор здесь</string>
+    <string name="ui_loop_stop">Остановить повтор</string>
     <string name="ui_more_options">Другие действия</string>
     <string name="ui_new_playlist">Новый плейлист</string>
     <string name="ui_next">Следующий трек</string>

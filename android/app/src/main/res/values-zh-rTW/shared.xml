@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">略過非音樂段落</string>
     <string name="settings_skip_non_music_parts_desc">照 SponsorBlock 社群標的，把音樂影片裡的聊天、短劇和業配跳掉。專輯裡的歌本來就沒有。</string>
     <string name="settings_skip_translation">這些語言不要翻譯</string>
+    <string name="settings_smart_shuffle">智慧隨機播放</string>
     <string name="settings_sound">聲音</string>
     <string name="settings_source_add">加入</string>
     <string name="settings_source_address">來源位址</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">隱藏歌曲</string>
     <string name="ui_like">喜歡</string>
     <string name="ui_like_song">喜歡這首歌</string>
+    <string name="ui_loop_end">到這裡結束循環</string>
+    <string name="ui_loop_start">從這裡開始循環</string>
+    <string name="ui_loop_stop">停止循環</string>
     <string name="ui_more_options">更多選項</string>
     <string name="ui_new_playlist">新增播放清單</string>
     <string name="ui_next">下一首</string>

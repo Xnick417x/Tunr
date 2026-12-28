@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">דילוג על חלקים שאינם מוזיקה</string>
     <string name="settings_skip_non_music_parts_desc">מדלג על דיבור, סקיצות והפסקות חסויות בקליפים, לפי סימון קהילת SponsorBlock. בשירי אלבום אין כאלה.</string>
     <string name="settings_skip_translation">לא לתרגם את השפות האלה</string>
+    <string name="settings_smart_shuffle">ערבוב חכם</string>
     <string name="settings_sound">שמע</string>
     <string name="settings_source_add">הוספה</string>
     <string name="settings_source_address">כתובת המקור</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">הסתרת השיר</string>
     <string name="ui_like">לייק</string>
     <string name="ui_like_song">לייק לשיר</string>
+    <string name="ui_loop_end">סוף לולאה כאן</string>
+    <string name="ui_loop_start">תחילת לולאה כאן</string>
+    <string name="ui_loop_stop">הפסקת הלולאה</string>
     <string name="ui_more_options">אפשרויות נוספות</string>
     <string name="ui_new_playlist">פלייליסט חדש</string>
     <string name="ui_next">הבא</string>

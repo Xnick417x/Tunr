@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Delen zonder muziek overslaan</string>
     <string name="settings_skip_non_music_parts_desc">Slaat gesprekken, sketches en sponsorstukken over die de SponsorBlock-community in muziekvideo’s markeert. Albumversies bevatten die delen niet.</string>
     <string name="settings_skip_translation">Deze talen niet vertalen</string>
+    <string name="settings_smart_shuffle">Slim willekeurig</string>
     <string name="settings_sound">Geluid</string>
     <string name="settings_source_add">Toevoegen</string>
     <string name="settings_source_address">Bronadres</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Nummer verbergen</string>
     <string name="ui_like">Vind ik leuk</string>
     <string name="ui_like_song">Nummer liken</string>
+    <string name="ui_loop_end">Lus hier beëindigen</string>
+    <string name="ui_loop_start">Lus hier starten</string>
+    <string name="ui_loop_stop">Lus stoppen</string>
     <string name="ui_more_options">Meer opties</string>
     <string name="ui_new_playlist">Nieuwe afspeellijst</string>
     <string name="ui_next">Volgend nummer</string>

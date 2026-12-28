@@ -174,6 +174,7 @@ fun SettingsScreen() {
         }
         section(R.string.settings_sound) {
             Toggle(stringResource(R.string.settings_high_quality_audio), stringResource(R.string.settings_high_quality_audio_desc), Prefs.highQuality) { Prefs.highQuality = it }
+            Toggle(stringResource(R.string.data_saver), stringResource(R.string.data_saver_desc), Prefs.dataSaver) { Prefs.dataSaver = it }
             Choice(
                 stringResource(R.string.volume_leveling),
                 Loudness.entries.map { stringResource(mapOf(Loudness.Off to R.string.level_off, Loudness.Quiet to R.string.level_quiet, Loudness.Normal to R.string.level_normal, Loudness.Loud to R.string.level_loud).getValue(it)) },

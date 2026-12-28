@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">跳过非音乐部分</string>
     <string name="settings_skip_non_music_parts_desc">跳过音乐视频中的谈话、短剧和赞助商中断，如 SponsorBlock 社区所标记。专辑里的歌曲都没有。</string>
     <string name="settings_skip_translation">不翻译这些语言</string>
+    <string name="settings_smart_shuffle">智能随机播放</string>
     <string name="settings_sound">声音</string>
     <string name="settings_source_add">添加</string>
     <string name="settings_source_address">来源地址</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">隐藏歌曲</string>
     <string name="ui_like">喜欢</string>
     <string name="ui_like_song">喜欢这首歌</string>
+    <string name="ui_loop_end">在此结束循环</string>
+    <string name="ui_loop_start">在此开始循环</string>
+    <string name="ui_loop_stop">停止循环</string>
     <string name="ui_more_options">更多选项</string>
     <string name="ui_new_playlist">新播放列表</string>
     <string name="ui_next">下一首</string>

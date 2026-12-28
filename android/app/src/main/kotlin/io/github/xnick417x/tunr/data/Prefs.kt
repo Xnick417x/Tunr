@@ -43,6 +43,8 @@ object Prefs {
     var crossfeed by pref("off")
     var repeat by pref(0)
     var shuffle by pref(false)
+    var smart by pref(false)
+    var dataSaver by pref(false)
     var stopWithApp by pref(false)
 
     var eqOn by pref(false)

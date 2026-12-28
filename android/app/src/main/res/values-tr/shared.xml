@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Müzik dışı kısımları atla</string>
     <string name="settings_skip_non_music_parts_desc">SponsorBlock topluluğu tarafından işaretlendiği gibi, müzik videolarındaki konuşmaların, skeçlerin ve sponsorluk aralarının üzerinden geçin. Albüm şarkılarında hiç yok.</string>
     <string name="settings_skip_translation">Bu dilleri çevirme</string>
+    <string name="settings_smart_shuffle">Akıllı karıştırma</string>
     <string name="settings_sound">Ses</string>
     <string name="settings_source_add">Ekle</string>
     <string name="settings_source_address">Kaynak adresi</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Şarkıyı gizle</string>
     <string name="ui_like">Beğen</string>
     <string name="ui_like_song">Şarkıyı beğen</string>
+    <string name="ui_loop_end">Döngüyü burada bitir</string>
+    <string name="ui_loop_start">Döngüyü burada başlat</string>
+    <string name="ui_loop_stop">Döngüyü durdur</string>
     <string name="ui_more_options">Daha fazla seçenek</string>
     <string name="ui_new_playlist">Yeni oynatma listesi</string>
     <string name="ui_next">Sonraki</string>

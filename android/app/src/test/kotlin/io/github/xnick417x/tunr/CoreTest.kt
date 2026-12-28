@@ -40,11 +40,13 @@ import androidx.compose.ui.graphics.luminance
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import io.github.xnick417x.tunr.play.Curves
+import io.github.xnick417x.tunr.play.Part
 import io.github.xnick417x.tunr.play.Reverb
 import io.github.xnick417x.tunr.play.SoundProcessor
 import io.github.xnick417x.tunr.play.Stereo
 import io.github.xnick417x.tunr.play.begins
 import io.github.xnick417x.tunr.play.crossfade
+import io.github.xnick417x.tunr.play.mixSlots
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.min
@@ -942,5 +944,24 @@ class CoreTest {
         assertTrue(h.without(HiddenArtist("a", setOf("channel"))).artists.isEmpty())
         val said = json.encodeToString(HiddenList.serializer(), h.with(all[1]))
         assertEquals(h.with(all[1]), json.decodeFromString(HiddenList.serializer(), said))
+    }
+
+    @Test
+    fun `smart shuffle mixes in one song after every three`() {
+        assertEquals(listOf(3, 6, 9), mixSlots(10, 20))
+        assertEquals(listOf(3, 6), mixSlots(10, 2))
+        assertEquals(emptyList<Int>(), mixSlots(2, 20))
+    }
+
+    @Test
+    fun `a part to repeat always has a start before its end`() {
+        val p = Part("a").from(30_000)
+        assertNull(p.end)
+        assertEquals(Part("a", 30_000, 50_000), p.to(50_000, 200_000))
+        // Ended before it starts, it goes from the beginning; started after its end, it has none.
+        assertEquals(Part("a", 0, 20_000), p.to(20_000, 200_000))
+        assertNull(p.to(50_000, 200_000).from(60_000).end)
+        assertEquals(199_500L, p.to(300_000, 199_500).end)
+        assertNull(Part("a").to(900, 200_000).end)
     }
 }

@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Lewati bagian non-musik</string>
     <string name="settings_skip_non_music_parts_desc">Lompati bagian percakapan, skit, dan jeda sponsor pada video musik berdasarkan penanda komunitas SponsorBlock. Tidak berlaku untuk versi album lagu.</string>
     <string name="settings_skip_translation">Jangan terjemahkan bahasa ini</string>
+    <string name="settings_smart_shuffle">Acak pintar</string>
     <string name="settings_sound">Suara</string>
     <string name="settings_source_add">Tambah</string>
     <string name="settings_source_address">Alamat sumber</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Sembunyikan lagu</string>
     <string name="ui_like">Suka</string>
     <string name="ui_like_song">Sukai lagu</string>
+    <string name="ui_loop_end">Akhiri loop di sini</string>
+    <string name="ui_loop_start">Mulai loop di sini</string>
+    <string name="ui_loop_stop">Hentikan loop</string>
     <string name="ui_more_options">Opsi lainnya</string>
     <string name="ui_new_playlist">Playlist baru</string>
     <string name="ui_next">Berikutnya</string>

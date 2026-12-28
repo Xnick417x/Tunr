@@ -1,5 +1,7 @@
 package io.github.xnick417x.tunr.play
 
+import io.github.xnick417x.tunr.App
+import android.net.ConnectivityManager
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
@@ -76,8 +78,14 @@ object Streams {
     // And as if each part of a picture took this long to come (ms).
     @Volatile var slowPicture = 0L
 
-    suspend fun resolve(id: String, download: Boolean, high: Boolean): Stream {
-        return ask(id, download, high).also { held(it) }
+    // On mobile data with the data saver on.
+    val saving get() = Prefs.dataSaver && App.system(ConnectivityManager::class.java).isActiveNetworkMetered
+
+    // The smallest files YouTube has of a song.
+    private val Stream.small get() = itag in setOf(139, 249, 250)
+
+    suspend fun resolve(id: String, download: Boolean, high: Boolean, small: Boolean = false): Stream {
+        return ask(id, download, high && !small, small).also { held(it) }
     }
 
     suspend fun held(s: Stream) {
@@ -92,24 +100,25 @@ object Streams {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun answer(id: String): Stream {
-        val key = "$id/${Prefs.highQuality}"
+        val small = saving
+        val key = "$id/${if (small) "small" else Prefs.highQuality}"
         val one = synchronized(fresh) {
             fresh[key]?.takeIf { !(it.isCompleted && it.getCompletionExceptionOrNull() != null) }
-                ?: asking.async { resolve(id, false, Prefs.highQuality) }.also { fresh.keep(key, 10 * 60_000L, it) }
+                ?: asking.async { resolve(id, false, Prefs.highQuality, small) }.also { fresh.keep(key, 10 * 60_000L, it) }
         }
         return one.await()
     }
 
-    private suspend fun ask(id: String, download: Boolean, high: Boolean): Stream {
+    private suspend fun ask(id: String, download: Boolean, high: Boolean, small: Boolean): Stream {
         val s = try {
-            Engine.ask<Stream>("resolve", "id" to id, "download" to download, "high" to high)
+            Engine.ask<Stream>("resolve", "id" to id, "download" to download, "high" to high, "small" to small)
         } catch (e: EngineError) {
             if (e.offline || e.signIn || !Fixes.look(failing = true)) throw e
-            Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
+            Engine.ask("resolve", "id" to id, "download" to download, "high" to high, "small" to small)
         }
         if (!segmentsOnly || s.live || s.segments.isNotEmpty()) return s
         Engine.call("stream_refused", "id" to id, "source" to s.source)
-        return Engine.ask("resolve", "id" to id, "download" to download, "high" to high)
+        return Engine.ask("resolve", "id" to id, "download" to download, "high" to high, "small" to small)
     }
 
     // How long a song waits for the listener's sources (ms).
@@ -146,7 +155,8 @@ object Streams {
 
     private suspend fun youtube(id: String): Stream {
         val old = runCatching { json.decodeFromString(Stream.serializer(), kept.resolve("$id.json").readText()) }.getOrNull()
-        if (old != null && whole(id, old)) return old.also { known[id] = it }
+        // A small one is only good enough while data is saved.
+        if (old != null && (!old.small || saving) && whole(id, old)) return old.also { known[id] = it }
         val s = try {
             answer(id)
         } catch (e: EngineError) {
@@ -159,7 +169,7 @@ object Streams {
     }
 
     fun forget(id: String) {
-        synchronized(fresh) { listOf(true, false).forEach { fresh.remove("$id/$it") } }
+        synchronized(fresh) { listOf(true, false, "small").forEach { fresh.remove("$id/$it") } }
         kept.resolve("$id.json").delete()
         kept.resolve("$id.mine.json").delete()
     }

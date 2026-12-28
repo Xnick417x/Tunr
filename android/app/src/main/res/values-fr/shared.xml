@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Ignorer les passages sans musique</string>
     <string name="settings_skip_non_music_parts_desc">Saute les dialogues, interludes et passages sponsorisés signalés dans les clips par la communauté SponsorBlock. Les versions d’album n’en contiennent pas.</string>
     <string name="settings_skip_translation">Ne pas traduire ces langues</string>
+    <string name="settings_smart_shuffle">Lecture aléatoire intelligente</string>
     <string name="settings_sound">Son</string>
     <string name="settings_source_add">Ajouter</string>
     <string name="settings_source_address">Adresse de la source</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Masquer le titre</string>
     <string name="ui_like">J’aime</string>
     <string name="ui_like_song">Aimer ce titre</string>
+    <string name="ui_loop_end">Terminer la boucle ici</string>
+    <string name="ui_loop_start">Commencer la boucle ici</string>
+    <string name="ui_loop_stop">Arrêter la boucle</string>
     <string name="ui_more_options">Autres options</string>
     <string name="ui_new_playlist">Nouvelle playlist</string>
     <string name="ui_next">Suivant</string>

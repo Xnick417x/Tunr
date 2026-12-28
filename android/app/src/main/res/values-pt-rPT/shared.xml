@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Pular partes sem música</string>
     <string name="settings_skip_non_music_parts_desc">Salta falas, esquetes e intervalos de patrocínio em videoclipes, conforme marcados pela comunidade SponsorBlock. Músicas de álbum não têm.</string>
     <string name="settings_skip_translation">Não traduzir estes idiomas</string>
+    <string name="settings_smart_shuffle">Aleatório inteligente</string>
     <string name="settings_sound">Som</string>
     <string name="settings_source_add">Adicionar</string>
     <string name="settings_source_address">Endereço da fonte</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Ocultar música</string>
     <string name="ui_like">Gosto</string>
     <string name="ui_like_song">Gosto desta música</string>
+    <string name="ui_loop_end">Terminar repetição aqui</string>
+    <string name="ui_loop_start">Iniciar repetição aqui</string>
+    <string name="ui_loop_stop">Parar repetição</string>
     <string name="ui_more_options">Mais opções</string>
     <string name="ui_new_playlist">Nova lista de reprodução</string>
     <string name="ui_next">Seguinte</string>

@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Pomijaj fragmenty bez muzyki</string>
     <string name="settings_skip_non_music_parts_desc">Pomija rozmowy, scenki i reklamy oznaczone przez społeczność SponsorBlock w teledyskach. Wersje albumowe nie mają takich fragmentów.</string>
     <string name="settings_skip_translation">Nie tłumacz tych języków</string>
+    <string name="settings_smart_shuffle">Inteligentne losowanie</string>
     <string name="settings_sound">Dźwięk</string>
     <string name="settings_source_add">Dodaj</string>
     <string name="settings_source_address">Adres źródła</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Ukryj utwór</string>
     <string name="ui_like">Polub</string>
     <string name="ui_like_song">Polub utwór</string>
+    <string name="ui_loop_end">Zakończ pętlę tutaj</string>
+    <string name="ui_loop_start">Rozpocznij pętlę tutaj</string>
+    <string name="ui_loop_stop">Zatrzymaj pętlę</string>
     <string name="ui_more_options">Więcej opcji</string>
     <string name="ui_new_playlist">Nowa playlista</string>
     <string name="ui_next">Następny utwór</string>

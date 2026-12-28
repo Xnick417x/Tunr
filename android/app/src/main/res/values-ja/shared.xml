@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">音楽以外の部分をスキップ</string>
     <string name="settings_skip_non_music_parts_desc">SponsorBlock のコミュニティが指定した会話、寸劇、スポンサー紹介をミュージックビデオで飛ばします。アルバム音源にはこうした部分がありません。</string>
     <string name="settings_skip_translation">翻訳しない言語</string>
+    <string name="settings_smart_shuffle">スマートシャッフル</string>
     <string name="settings_sound">サウンド</string>
     <string name="settings_source_add">追加</string>
     <string name="settings_source_address">取得元のアドレス</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">曲を非表示</string>
     <string name="ui_like">高評価</string>
     <string name="ui_like_song">曲に高評価を付ける</string>
+    <string name="ui_loop_end">ここをループの終点にする</string>
+    <string name="ui_loop_start">ここからループを開始</string>
+    <string name="ui_loop_stop">ループを停止</string>
     <string name="ui_more_options">その他のオプション</string>
     <string name="ui_new_playlist">新しいプレイリスト</string>
     <string name="ui_next">次の曲</string>

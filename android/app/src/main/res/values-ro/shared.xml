@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Omite secvențele fără muzică</string>
     <string name="settings_skip_non_music_parts_desc">Sari peste dialoguri, scenete și reclame din videoclipuri, conform marcajelor comunității SponsorBlock. Piesele de pe albume nu au astfel de marcaje.</string>
     <string name="settings_skip_translation">Nu traduce din aceste limbi</string>
+    <string name="settings_smart_shuffle">Redare aleatorie inteligentă</string>
     <string name="settings_sound">Sunet</string>
     <string name="settings_source_add">Adaugă</string>
     <string name="settings_source_address">Adresa sursei</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Ascunde piesa</string>
     <string name="ui_like">Îmi place</string>
     <string name="ui_like_song">Îmi place piesa</string>
+    <string name="ui_loop_end">Încheie bucla aici</string>
+    <string name="ui_loop_start">Începe bucla aici</string>
+    <string name="ui_loop_stop">Oprește redarea în buclă</string>
     <string name="ui_more_options">Mai multe opțiuni</string>
     <string name="ui_new_playlist">Playlist nou</string>
     <string name="ui_next">Următor</string>

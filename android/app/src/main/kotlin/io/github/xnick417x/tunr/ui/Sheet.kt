@@ -231,6 +231,7 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     MenuRow(Glyph.Radio, stringResource(R.string.player_start_radio)) { pick { Playback.startRadio(t) } }
     MenuRow(Glyph.ListStart, stringResource(R.string.player_play_next)) { pick { Playback.playNext(listOf(t)).also { Toasts.show(next) } } }
     MenuRow(Glyph.ListEnd, stringResource(R.string.ui_add_queue)) { pick { Playback.enqueue(listOf(t)).also { Toasts.show(queued) } } }
+    if (playing && !t.episode && !Playback.live) MenuRow(Glyph.Repeat, stringResource(R.string.repeat_part)) { Sheets.show { PartSheet() } }
     if (queueKey != null) MenuRow(Glyph.ListMinus, stringResource(R.string.ui_remove_queue)) { pick { Playback.remove(queueKey) } }
     if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { Sheets.show { AddToPlaylist(listOf(t)) } }
     if (playlist != null && setId != null) MenuRow(Glyph.Trash2, stringResource(R.string.ui_remove_playlist)) {

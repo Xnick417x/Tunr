@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Bỏ qua những phần không phải âm nhạc</string>
     <string name="settings_skip_non_music_parts_desc">Chuyển qua phần trò chuyện, tiểu phẩm và thời gian nghỉ của nhà tài trợ trong các video âm nhạc, được cộng đồng SponsorBlock đánh dấu. Các bài hát trong album không có bất kỳ bài hát nào.</string>
     <string name="settings_skip_translation">Không dịch các ngôn ngữ này</string>
+    <string name="settings_smart_shuffle">Phát ngẫu nhiên thông minh</string>
     <string name="settings_sound">Âm thanh</string>
     <string name="settings_source_add">Thêm</string>
     <string name="settings_source_address">Địa chỉ nguồn</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Ẩn bài hát</string>
     <string name="ui_like">Thích</string>
     <string name="ui_like_song">Thích bài hát</string>
+    <string name="ui_loop_end">Kết thúc lặp tại đây</string>
+    <string name="ui_loop_start">Bắt đầu lặp tại đây</string>
+    <string name="ui_loop_stop">Dừng lặp</string>
     <string name="ui_more_options">Thêm lựa chọn</string>
     <string name="ui_new_playlist">Danh sách phát mới</string>
     <string name="ui_next">Tiếp theo</string>

@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">음악이 아닌 부분 건너뛰기</string>
     <string name="settings_skip_non_music_parts_desc">SponsorBlock 커뮤니티에서 표시한 대로 뮤직 비디오에서 대화, 촌극, 스폰서 브레이크를 뛰어넘으세요. 앨범곡은 없습니다.</string>
     <string name="settings_skip_translation">이 언어는 번역하지 않기</string>
+    <string name="settings_smart_shuffle">스마트 셔플</string>
     <string name="settings_sound">소리</string>
     <string name="settings_source_add">추가</string>
     <string name="settings_source_address">출처 주소</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">곡 숨기기</string>
     <string name="ui_like">좋다</string>
     <string name="ui_like_song">노래 좋아요</string>
+    <string name="ui_loop_end">여기서 구간 반복 끝</string>
+    <string name="ui_loop_start">여기서 구간 반복 시작</string>
+    <string name="ui_loop_stop">구간 반복 중지</string>
     <string name="ui_more_options">추가 옵션</string>
     <string name="ui_new_playlist">새로운 재생목록</string>
     <string name="ui_next">다음</string>

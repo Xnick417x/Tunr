@@ -64,7 +64,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
 // One place in the queue. "order" is where it was before shuffling.
-data class Entry(val track: Track, val key: Long, val order: Int, val auto: Boolean = false, val queued: Boolean = false)
+data class Entry(val track: Track, val key: Long, val order: Int, val auto: Boolean = false, val queued: Boolean = false, val mixed: Boolean = false)
 
 @Serializable
 private data class Watch(val first: List<Double> = emptyList(), val every: Double = 40.0)
@@ -131,6 +131,7 @@ object Playback {
     // Bumped by each new queue, so a slow answer for the old one is dropped.
     private var round = 0
     private var filling: Job? = null
+    private var mixing: Job? = null
     private var sleeper: Job? = null
     private var skips: List<List<Double>> = emptyList()
     private var tries = 0
@@ -210,6 +211,8 @@ object Playback {
     private fun renew(): Int {
         filling?.cancel()
         filling = null
+        mixing?.cancel()
+        mixing = null
         chips = emptyList()
         choosing = null
         return ++round
@@ -446,6 +449,67 @@ object Playback {
         exo.shuffleModeEnabled = !exo.shuffleModeEnabled
     }
 
+    // Off, on, and on with similar songs mixed in.
+    fun cycleShuffle() {
+        if (!Prefs.shuffle || Prefs.smart) return exo.setShuffleModeEnabled(!Prefs.shuffle)
+        Prefs.smart = true
+        mix()
+        Toasts.show(app.getString(R.string.smart_on))
+    }
+
+    // Songs like the one that plays go between those to come, once none are left there.
+    private fun mix() {
+        val seed = track ?: return
+        val rest = queue.drop(index + 1)
+        if (!Prefs.smart || !Prefs.shuffle || seed.episode || live || mixing?.isActive == true) return
+        if (rest.size < 3 || rest.any { it.mixed } || rest.all { it.auto }) return
+        val mine = round
+        mixing = scope.launch {
+            try {
+                val found = Engine.ask<RadioPage>("radio", "id" to seed.id).tracks
+                if (mine != round || !Prefs.smart) return@launch
+                val have = queue.mapTo(HashSet()) { it.track.id }
+                val new = allowed(found).filter { have.add(it.id) }
+                val at = index + 1
+                // From the last one on, so the places before it stay right.
+                val slots = mixSlots(queue.size - at, new.size)
+                slots.zip(new).reversed().forEach { (n, t) -> exo.addMediaItem(at + n, item(Entry(t, ++keys, queue[at + n - 1].order, mixed = true))) }
+                Log.i("Tunr", "smart shuffle mixed in ${slots.size} songs")
+            } catch (e: EngineError) {
+                Log.w("Tunr", "no songs to mix in", e)
+            }
+        }
+    }
+
+    // The part of this song that plays over and over.
+    var part by mutableStateOf<Part?>(null)
+        private set
+    private var again: Job? = null
+
+    private fun here() = track?.takeIf { !live }?.let { t -> part?.takeIf { it.id == t.id } ?: Part(t.id) }
+
+    fun partFrom(at: Long) {
+        part = here()?.from(at.coerceAtMost(duration - Part.SHORTEST))
+    }
+
+    fun partTo(at: Long) {
+        part = here()?.to(at, duration - (500 * Prefs.speed).toLong())
+    }
+
+    fun partOff() {
+        part = null
+    }
+
+    private fun repeatPart(p: Part) {
+        val left = (((p.end ?: return) - exo.currentPosition) / Prefs.speed).toLong()
+        if (left <= 0) return exo.seekTo(p.start)
+        // The clock ticks too seldom to go back at the right moment.
+        if (left < 260 && again?.isActive != true) again = scope.launch {
+            delay(left)
+            if (part == p && playing && exo.currentPosition >= p.end - 80) exo.seekTo(p.start)
+        }
+    }
+
     fun cycleRepeat() {
         exo.repeatMode = when (exo.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -461,6 +525,7 @@ object Playback {
             val rest = queue.drop(index + 1).shuffled()
             exo.replaceMediaItems(index + 1, queue.size, rest.map(::item))
         } else {
+            queue.drop(index + 1).filter { it.mixed }.forEach { remove(it.key) }
             val sorted = queue.sortedBy { it.order }
             val at = sorted.indexOf(now)
             val was = index
@@ -688,14 +753,14 @@ object Playback {
         val saved = Local.loadQueue() ?: return
         if (saved.tracks.isEmpty()) return
         from = saved.from
-        val all = saved.tracks.mapIndexed { i, t -> Entry(t, ++keys, saved.order.getOrElse(i) { i }) }
+        val all = saved.tracks.mapIndexed { i, t -> Entry(t, ++keys, saved.order.getOrElse(i) { i }, mixed = i in saved.mixed) }
         exo.setMediaItems(all.map(::item), saved.index.coerceIn(all.indices), saved.position)
         position = saved.position
     }
 
     fun save() {
         if (!::exo.isInitialized) return
-        Local.saveQueue(SavedQueue(queue.map { it.track }, queue.map { it.order }, index, place, from))
+        Local.saveQueue(SavedQueue(queue.map { it.track }, queue.map { it.order }, index, place, from, queue.indices.filter { queue[it].mixed }))
     }
 
     fun like(on: Boolean? = null) {
@@ -730,10 +795,12 @@ object Playback {
         val t = track ?: return
         if (!playing) return
         val s = position / 1000.0
-        val may = !live && !t.episode && !sleepAtEnd && exo.repeatMode != Player.REPEAT_MODE_ONE
+        val may = !live && !t.episode && !sleepAtEnd && exo.repeatMode != Player.REPEAT_MODE_ONE && part?.end == null
         // With a crossfade, an ending without music isn't jumped over, as the next song comes in there.
         val fades = may && Prefs.crossfade > 0 && exo.hasNextMediaItem()
-        skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 && !(cameIn && it[1] * 1000 <= opening(skips)) && !(fades && it[1] * 1000 > duration - 3_000) }?.let { exo.seekTo((it[1] * 1000).toLong()) }
+        val loop = part?.takeIf { it.end != null && it.id == t.id }
+        if (loop != null) repeatPart(loop)
+        else skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 && !(cameIn && it[1] * 1000 <= opening(skips)) && !(fades && it[1] * 1000 > duration - 3_000) }?.let { exo.seekTo((it[1] * 1000).toLong()) }
         heardAt = s
         fade.look(exo, queue.takeIf { may })
         // It went on to the next song just now.
@@ -786,6 +853,7 @@ object Playback {
         tries = 0
         triedAt = 0.0
         skips = emptyList()
+        if (part?.id != t?.id) part = null
         exo.setMaxSeekToPreviousPositionMs(3_000)
         reported = null
         noted = null
@@ -804,6 +872,7 @@ object Playback {
         // The next song's is looked for early.
         if (exo.hasNextMediaItem()) queue.getOrNull(exo.nextMediaItemIndex)?.track?.let(Sources::look)
         fill()
+        mix()
     }
 
     private fun failed(e: PlaybackException) {
@@ -934,6 +1003,7 @@ object Playback {
         override fun onShuffleModeEnabledChanged(on: Boolean) {
             if (Prefs.shuffle == on) return
             Prefs.shuffle = on
+            if (!on) Prefs.smart = false
             reshuffle(on)
         }
 

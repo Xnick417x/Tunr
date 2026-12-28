@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Saltar partes sin música</string>
     <string name="settings_skip_non_music_parts_desc">Salta hablado, sketches e interrupciones de patrocinio en videoclips, según marca la comunidad SponsorBlock. Las canciones de álbum no tienen.</string>
     <string name="settings_skip_translation">No traducir estos idiomas</string>
+    <string name="settings_smart_shuffle">Aleatorio inteligente</string>
     <string name="settings_sound">Sonido</string>
     <string name="settings_source_add">Añadir</string>
     <string name="settings_source_address">Dirección de la fuente</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Ocultar canción</string>
     <string name="ui_like">Me gusta</string>
     <string name="ui_like_song">Me gusta esta canción</string>
+    <string name="ui_loop_end">Terminar bucle aquí</string>
+    <string name="ui_loop_start">Iniciar bucle aquí</string>
+    <string name="ui_loop_stop">Detener bucle</string>
     <string name="ui_more_options">Más opciones</string>
     <string name="ui_new_playlist">Nueva lista</string>
     <string name="ui_next">Siguiente</string>

@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Salta le parti senza musica</string>
     <string name="settings_skip_non_music_parts_desc">Salta dialoghi, scenette e sponsorizzazioni segnalati dalla comunità di SponsorBlock nei video musicali. Le versioni da album non contengono questi segmenti.</string>
     <string name="settings_skip_translation">Non tradurre queste lingue</string>
+    <string name="settings_smart_shuffle">Casuale intelligente</string>
     <string name="settings_sound">Audio</string>
     <string name="settings_source_add">Aggiungi</string>
     <string name="settings_source_address">Indirizzo della fonte</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Nascondi brano</string>
     <string name="ui_like">Mi piace</string>
     <string name="ui_like_song">Metti «Mi piace» al brano</string>
+    <string name="ui_loop_end">Termina loop qui</string>
+    <string name="ui_loop_start">Inizia loop qui</string>
+    <string name="ui_loop_stop">Interrompi loop</string>
     <string name="ui_more_options">Altre opzioni</string>
     <string name="ui_new_playlist">Nuova playlist</string>
     <string name="ui_next">Successivo</string>

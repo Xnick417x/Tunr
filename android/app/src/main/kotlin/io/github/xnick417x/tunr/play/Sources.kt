@@ -92,7 +92,7 @@ object Sources {
         return true
     }
 
-    private val on get() = list.any { it.enabled } && (Prefs.sourcesMobile || !App.system(ConnectivityManager::class.java).isActiveNetworkMetered)
+    private val on get() = list.any { it.enabled } && !Streams.saving && (Prefs.sourcesMobile || !App.system(ConnectivityManager::class.java).isActiveNetworkMetered)
 
     fun mayHave(t: Track) = on && t.asSourceSong() != null && finder.left(list) { "${t.id}/$it" in passed } > 0
 

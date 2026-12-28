@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Skip non-music parts</string>
     <string name="settings_skip_non_music_parts_desc">Jump over talking, skits and sponsor breaks in music videos, as marked by the SponsorBlock community. Album songs don\'t have any.</string>
     <string name="settings_skip_translation">Don\'t translate these languages</string>
+    <string name="settings_smart_shuffle">Smart shuffle</string>
     <string name="settings_sound">Sound</string>
     <string name="settings_source_add">Add</string>
     <string name="settings_source_address">Source address</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Hide song</string>
     <string name="ui_like">Like</string>
     <string name="ui_like_song">Like song</string>
+    <string name="ui_loop_end">End loop here</string>
+    <string name="ui_loop_start">Start loop here</string>
+    <string name="ui_loop_stop">Stop looping</string>
     <string name="ui_more_options">More options</string>
     <string name="ui_new_playlist">New playlist</string>
     <string name="ui_next">Next</string>

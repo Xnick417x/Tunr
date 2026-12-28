@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">Passagen ohne Musik überspringen</string>
     <string name="settings_skip_non_music_parts_desc">Überspringt von der SponsorBlock-Community markierte Gespräche, Einlagen und Werbepausen in Musikvideos. Albumaufnahmen enthalten solche Passagen nicht.</string>
     <string name="settings_skip_translation">Diese Sprachen nicht übersetzen</string>
+    <string name="settings_smart_shuffle">Smart Shuffle</string>
     <string name="settings_sound">Ton</string>
     <string name="settings_source_add">Hinzufügen</string>
     <string name="settings_source_address">Quelladresse</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">Titel ausblenden</string>
     <string name="ui_like">Gefällt mir</string>
     <string name="ui_like_song">Gefällt mir</string>
+    <string name="ui_loop_end">Schleife hier enden lassen</string>
+    <string name="ui_loop_start">Schleife hier beginnen</string>
+    <string name="ui_loop_stop">Schleife beenden</string>
     <string name="ui_more_options">Weitere Optionen</string>
     <string name="ui_new_playlist">Neue Playlist</string>
     <string name="ui_next">Weiter</string>

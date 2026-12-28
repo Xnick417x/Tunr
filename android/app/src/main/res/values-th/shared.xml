@@ -148,6 +148,7 @@
     <string name="settings_skip_non_music_parts">ข้ามส่วนที่ไม่ใช่เพลง</string>
     <string name="settings_skip_non_music_parts_desc">กระโดดข้ามการพูดคุย การละเล่น และการพักสปอนเซอร์ในมิวสิกวิดีโอ ตามที่ชุมชน SponsorBlock ทำเครื่องหมายไว้ เพลงในอัลบั้มไม่มีเลย</string>
     <string name="settings_skip_translation">ไม่แปลภาษาเหล่านี้</string>
+    <string name="settings_smart_shuffle">สุ่มอัจฉริยะ</string>
     <string name="settings_sound">เสียง</string>
     <string name="settings_source_add">เพิ่ม</string>
     <string name="settings_source_address">ที่อยู่แหล่ง</string>
@@ -208,6 +209,9 @@
     <string name="ui_hide_song">ซ่อนเพลง</string>
     <string name="ui_like">ชอบ</string>
     <string name="ui_like_song">ชอบเพลง</string>
+    <string name="ui_loop_end">สิ้นสุดวนซ้ำที่นี่</string>
+    <string name="ui_loop_start">เริ่มวนซ้ำที่นี่</string>
+    <string name="ui_loop_stop">หยุดวนซ้ำ</string>
     <string name="ui_more_options">ตัวเลือกเพิ่มเติม</string>
     <string name="ui_new_playlist">เพลย์ลิสต์ใหม่</string>
     <string name="ui_next">ถัดไป</string>

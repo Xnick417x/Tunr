@@ -935,7 +935,10 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
         val shuffle = Prefs.shuffle
         val repeat = Prefs.repeat
         if (t.episode) Hop("10", stringResource(R.string.back_10)) { Playback.skip(-10_000) }
-        else IconButton(Glyph.Shuffle, stringResource(if (shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (shuffle) accent else Ink.text) { Playback.toggleShuffle() }
+        else Box {
+            IconButton(Glyph.Shuffle, stringResource(if (Prefs.smart) R.string.settings_smart_shuffle else if (shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (shuffle) accent else Ink.text) { Playback.cycleShuffle() }
+            if (Prefs.smart) Icon(Glyph.Sparkles, Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 3.dp), 12.dp, accent)
+        }
         SkipButton(false, 56.dp, 28.dp)
         PlayButton(play)
         SkipButton(true, 56.dp, 28.dp)
@@ -945,7 +948,7 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
             else -> R.string.player_repeat_off
         }
         if (t.episode) Hop("30", stringResource(R.string.ahead_30), ahead = true) { Playback.skip(30_000) }
-        else IconButton(if (repeat == Player.REPEAT_MODE_ONE) Glyph.Repeat1 else Glyph.Repeat, stringResource(name), color = if (repeat != Player.REPEAT_MODE_OFF) accent else Ink.text) { Playback.cycleRepeat() }
+        else IconButton(if (repeat == Player.REPEAT_MODE_ONE) Glyph.Repeat1 else Glyph.Repeat, stringResource(name), color = if (repeat != Player.REPEAT_MODE_OFF || Playback.part != null) accent else Ink.text, hold = { Sheets.show { PartSheet() } }) { Playback.cycleRepeat() }
     }
 }
 
@@ -966,10 +969,13 @@ private fun Seek() {
     val long = Playback.duration.coerceAtLeast(1).toFloat()
     val at = held ?: Playback.position.toFloat().coerceIn(0f, long)
     val look = Themes.now
-    Slider(at, 0f..long, stringResource(R.string.ui_seek), color = look.seekColor ?: LocalAccent.current, thick = look.seekPx.dp, thumb = look.seekThumb, band = look.seekColors, onEnd = {
-        Playback.seek(it.toLong())
-        held = null
-    }) { held = it }
+    Box {
+        PartMarks(Modifier.matchParentSize())
+        Slider(at, 0f..long, stringResource(R.string.ui_seek), color = look.seekColor ?: LocalAccent.current, thick = look.seekPx.dp, thumb = look.seekThumb, band = look.seekColors, onEnd = {
+            Playback.seek(it.toLong())
+            held = null
+        }) { held = it }
+    }
     // Up into the bar's own space, away from the large button below.
     Row(Modifier.fillMaxWidth().offset(y = (-6).dp)) {
         T(clock((at / 1000).toLong()), Modifier.weight(1f), size = 12.sp, color = Ink.dim)
@@ -1064,6 +1070,7 @@ private fun QueueRow(e: Entry, modifier: Modifier, current: Boolean, onHold: () 
     val drop by rememberUpdatedState(onDrop)
     val hold by rememberUpdatedState(onHold)
     TrackRow(e.track, modifier, current = current, menu = { Sheets.show { TrackMenu(e.track, queueKey = e.key) } }, trailing = {
+        if (e.mixed) Icon(Glyph.Sparkles, Modifier.padding(start = 8.dp), 13.dp, LocalAccent.current)
         IconButton(Glyph.X, stringResource(R.string.ui_remove_queue), size = 38.dp, icon = 15.dp, color = Ink.faint) { Playback.remove(e.key) }
         Box(
             Modifier.size(40.dp).pointerInput(e.key) {
