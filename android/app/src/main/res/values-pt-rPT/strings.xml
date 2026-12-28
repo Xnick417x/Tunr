@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Fora do Início</string>
     <string name="home_sections_reset">Repor o Início</string>
     <string name="home_sections_reset_done">O Início voltou ao normal</string>
+    <string name="keep_queue">Manter as músicas da fila</string>
+    <string name="keep_queue_desc">As músicas adicionadas a seguir ou à fila continuam quando reproduzes outra coisa.</string>
+    <string name="shuffle_desc">Equilibrado separa músicas do mesmo artista. Ao acaso deixa à sorte.</string>
+    <string name="shuffle_balanced">Equilibrado</string>
+    <string name="shuffle_random">Ao acaso</string>
+    <string name="smart_every_desc">Quantas das tuas músicas tocam antes de entrar uma parecida.</string>
+    <string name="reshuffle">Baralhar de novo</string>
     <string name="home_arrange">Organizar o Início</string>
     <string name="settings_find">Pesquisar nas definições</string>
     <string name="settings_find_none">Nenhuma definição assim</string>

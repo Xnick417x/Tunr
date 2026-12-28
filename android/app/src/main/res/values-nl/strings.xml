@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Niet op Home</string>
     <string name="home_sections_reset">Home herstellen</string>
     <string name="home_sections_reset_done">Home is weer zoals het was</string>
+    <string name="keep_queue">Nummers in je wachtrij houden</string>
+    <string name="keep_queue_desc">Nummers die je als volgende of aan de wachtrij hebt toegevoegd, blijven als je iets anders afspeelt.</string>
+    <string name="shuffle_desc">Gebalanceerd houdt nummers van dezelfde artiest uit elkaar. Willekeurig laat het aan het toeval over.</string>
+    <string name="shuffle_balanced">Gebalanceerd</string>
+    <string name="shuffle_random">Willekeurig</string>
+    <string name="smart_every_desc">Hoeveel van je nummers spelen voordat er een vergelijkbaar nummer tussen komt.</string>
+    <string name="reshuffle">Opnieuw shuffelen</string>
     <string name="home_arrange">Home indelen</string>
     <string name="settings_find">Zoeken in instellingen</string>
     <string name="settings_find_none">Zo\'n instelling is er niet</string>

@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Не на головній</string>
     <string name="home_sections_reset">Скинути головну</string>
     <string name="home_sections_reset_done">Головна знову як звичайно</string>
+    <string name="keep_queue">Зберігати додані треки</string>
+    <string name="keep_queue_desc">Треки, додані наступними або в чергу, залишаються, коли ви вмикаєте щось інше.</string>
+    <string name="shuffle_desc">Рівномірно: треки одного виконавця не йдуть поспіль. Випадково: як пощастить.</string>
+    <string name="shuffle_balanced">Рівномірно</string>
+    <string name="shuffle_random">Випадково</string>
+    <string name="smart_every_desc">Скільки ваших треків грає, перш ніж додасться схожий.</string>
+    <string name="reshuffle">Перемішати ще раз</string>
     <string name="home_arrange">Упорядкувати головну</string>
     <string name="settings_find">Пошук у налаштуваннях</string>
     <string name="settings_find_none">Такого налаштування немає</string>

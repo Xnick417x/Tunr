@@ -178,6 +178,7 @@ fun SettingsScreen() {
         section(R.string.settings_playback) {
             Toggle(stringResource(R.string.settings_autoplay), stringResource(R.string.settings_autoplay_desc), Prefs.autoplay) { Prefs.autoplay = it }
             Toggle(stringResource(R.string.queue_next), stringResource(R.string.queue_next_desc), Prefs.queueNext) { Prefs.queueNext = it }
+            Toggle(stringResource(R.string.keep_queue), stringResource(R.string.keep_queue_desc), Prefs.keepQueued) { Prefs.keepQueued = it }
             Toggle(stringResource(R.string.settings_skip_non_music_parts), stringResource(R.string.settings_skip_non_music_parts_desc), Prefs.skipNonMusic) { Prefs.skipNonMusic = it }
             Toggle(stringResource(R.string.settings_hide_explicit_songs), stringResource(R.string.settings_hide_explicit_songs_desc), Prefs.hideExplicit) { Prefs.hideExplicit = it }
             Toggle(stringResource(R.string.settings_hide_videos_in_search), stringResource(R.string.settings_hide_videos_in_search_desc), Prefs.hideVideos) { Prefs.hideVideos = it }
@@ -234,6 +235,9 @@ fun SettingsScreen() {
         }
         section(R.string.settings_lyrics_and_now_playing) {
             Action(Glyph.MicVocal, stringResource(R.string.settings_lyrics), stringResource(R.string.lyrics_options_desc), words = LYRIC_WORDS.map { stringResource(it) }.joinToString(" ")) { Nav.open(Page.Lyrics) }
+            Choice(stringResource(R.string.ui_shuffle), listOf(R.string.shuffle_balanced, R.string.shuffle_random).map { stringResource(it) }, if (Prefs.randomShuffle) 1 else 0, stringResource(R.string.shuffle_desc)) { Prefs.randomShuffle = it == 1 }
+            val every = listOf(1, 2, 3, 4, 5, 7, 10)
+            Choice(stringResource(R.string.settings_smart_shuffle), every.map { "$it" }, every.indexOf(Prefs.smartEvery), stringResource(R.string.smart_every_desc)) { Playback.mixEvery(every[it]) }
         }
         section(R.string.settings_storage) {
             BackupRows()

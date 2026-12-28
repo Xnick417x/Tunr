@@ -28,7 +28,7 @@ object Plays {
     private var savedMs = 0L
 
     // Called while a song really plays, with the milliseconds since the last time.
-    fun tick(t: Track, stepMs: Long, position: Long, duration: Long) {
+    fun tick(t: Track, stepMs: Long, position: Long, duration: Long, live: Boolean) {
         if (t.episode) return over()
         val now = System.currentTimeMillis()
         val before = open?.takeIf { it.song.id == t.id } ?: run {
@@ -44,7 +44,8 @@ object Plays {
             savedMs = p.heardMs
             writer.launch { log.saveOpen(p) }
         }
-        scrobbler.tick(count, t, p.heardMs, duration, 1f)
+        // A broadcast has no end, so no half of it can be heard.
+        if (!live) scrobbler.tick(count, t, p.heardMs, duration, 1f)
     }
 
     // The song that played is over. Close to its end it was played through, however the next one came.

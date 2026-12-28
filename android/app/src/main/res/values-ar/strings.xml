@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">ليست في الصفحة الرئيسية</string>
     <string name="home_sections_reset">إعادة ضبط الصفحة الرئيسية</string>
     <string name="home_sections_reset_done">عادت الصفحة الرئيسية إلى وضعها الطبيعي</string>
+    <string name="keep_queue">الاحتفاظ بالأغاني التي أضفتها</string>
+    <string name="keep_queue_desc">تبقى الأغاني المضافة عبر «التشغيل تاليًا» أو «الإضافة إلى قائمة الانتظار» عند تشغيل شيء آخر.</string>
+    <string name="shuffle_desc">يباعد الوضع المتوازن بين أغاني الفنان نفسه، ويترك العشوائي الأمر للصدفة.</string>
+    <string name="shuffle_balanced">متوازن</string>
+    <string name="shuffle_random">عشوائي</string>
+    <string name="smart_every_desc">عدد أغانيك التي تُشغَّل قبل إدراج أغنية مشابهة.</string>
+    <string name="reshuffle">خلط من جديد</string>
     <string name="home_arrange">ترتيب الصفحة الرئيسية</string>
     <string name="settings_find">البحث في الإعدادات</string>
     <string name="settings_find_none">لا يوجد إعداد كهذا</string>

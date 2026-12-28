@@ -10,6 +10,10 @@ Tunr has no accounts of its own, no ads and no analytics, and sends nothing abou
 - **GitHub** (`raw.githubusercontent.com`): gives AutoEq's list of headphones and the curve of the one you pick, only when you open **Equalizer › Headphones**. It receives nothing about you or your music beyond the request itself.
 - **Your own music sources**, only if you add any under **Settings › Sound › Sources**: receive the title and artist of the songs you play, the ones up next, and the ones you download if you switch that on, and can see your IP address. Tunr comes with none. Their addresses are kept encrypted on your phone.
 - **SponsorBlock** (`sponsor.ajay.app`), while **Skip non-music parts** is on: receives the first four characters of a hash of the video's ID. It never sees which video is playing.
+- **Shazam** (`amp.shazam.com`, run by Apple), only when you use **Recognize a song**: receives a fingerprint of up to 12 seconds of what the microphone hears, which can't be played back, with a random ID and a fixed placeholder location, not yours. The recording itself never leaves your phone.
+- **Spotify** (`spotify.com`), only when you use **Import playlists** with a Spotify link or sign-in: is asked for the playlists you pick. Your Spotify sign-in is kept encrypted on your phone. The songs' titles and artists are then searched for on YouTube Music.
+- **Last.fm** (`ws.audioscrobbler.com`), only after you connect it: receives the songs you play, with their artist, album, length and when you played them.
+- **ListenBrainz** (`api.listenbrainz.org`, or the server you enter), only after you connect it: receives the same, and the song's YouTube Music link.
 - **Aeri's theme site** (`themes.aerimusic.app`), only on the **Themes** page: is asked for its list of themes, and for a theme's file when you tap one that isn't on your phone yet or has an update. A download counts for the theme's maker. To count each visitor once a day, the site keeps a shortened one-way hash made from your IP address and the app's name.
 - **GitHub** (`api.github.com`, `raw.githubusercontent.com`), while **Check for updates** is on: is asked once a day for the newest version's number and for small fixes, and up to once an hour while songs don't play. The fixes are settings signed by Tunr's developer, never code. Nothing about you is sent.
 
@@ -29,4 +33,5 @@ Your sign-in, queue, listening and search history, settings, downloads and the c
 
 - **Internet and network state**: to stream, and to follow your choice about downloads over mobile data.
 - **Notifications**: to show the player's controls and download progress. Tunr works without it.
+- **Microphone**: only while **Recognize a song** listens. Android asks you first, and Tunr works without it.
 - **Foreground service and wake lock**: to keep playing and downloading while the screen is off.

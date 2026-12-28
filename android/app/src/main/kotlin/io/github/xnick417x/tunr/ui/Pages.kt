@@ -84,6 +84,11 @@ fun CollectionScreen(id: String, album: Boolean) {
             waits = false
         }
     }
+    Seeks(state, load.value, load.value?.continuation != null) { id ->
+        val c = load.value ?: return@Seeks null
+        val shows = Hidden.list.shows(c.tracks)
+        c.tracks.filter { shows(it) && (!Prefs.hideExplicit || !it.explicit) && it.found(find) }.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { it + if (c.tracks.size > 15) 2 else 1 }
+    }
     if (waits && card != null && wideCovers()) WideCover(card.thumbs, null, TALL, 0.62f)
     val picks = remember { Selection() }
     Loaded(load) { c -> Box(Modifier.fillMaxSize()) {
@@ -119,6 +124,21 @@ fun CollectionScreen(id: String, album: Boolean) {
             act { c.dropAt(at, load) }
         } else null)
     } }
+}
+
+// Goes to the song that plays, when the list was opened from the player. A long list loads a few more pages for it.
+@Composable
+private fun Seeks(state: LazyListState, list: Any?, more: Boolean, place: (String) -> Int?) {
+    var tries by remember { mutableStateOf(0) }
+    LaunchedEffect(list, Nav.seek) {
+        val id = Nav.seek ?: return@LaunchedEffect
+        if (list == null) return@LaunchedEffect
+        // The list has its rows a moment after its songs.
+        delay(350)
+        val at = place(id)
+        if (at != null) state.animateScrollToItem(at, -state.layoutInfo.viewportSize.height / 3)
+        if (at == null && more && tries++ < 8) state.scrollToItem((state.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) else Nav.seek = null
+    }
 }
 
 private fun Track.found(text: String) = text.isBlank() || title.contains(text, true) || artist.contains(text, true)
@@ -287,7 +307,7 @@ private fun ArtistHead(a: ArtistPage, top: List<Track>, load: Load<ArtistPage>, 
         Row(Modifier.padding(top = 14.dp).offset(x = (-8).dp), Arrangement.spacedBy(8.dp)) {
             if (a.top.isNotEmpty()) Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true, color = Ink.text) {
                 val list = a.topPlaylist
-                if (list == null) Playback.play(top, from = a.name, shuffle = true)
+                if (list == null) Playback.play(top, from = a.name, shuffle = true, origin = "artist/${a.id}")
                 else act { Playback.playAll(Engine.ask<Collection>("playlist", "id" to list).copy(title = a.name), shuffle = true) }
             }
             val first = top.firstOrNull()
@@ -319,11 +339,12 @@ fun ReleasesScreen(p: Page.ReleaseList) = PagedCards(p.title, "releases/${p.sour
 fun ListenAgainScreen() = PagedCards(stringResource(R.string.nav_listen_again), "again", { Engine.ask("listen_again") }) { Engine.ask("listen_again", "continuation" to it) }
 
 @Composable
-private fun SongList(title: String, tracks: List<Track>, empty: String, trailing: @Composable () -> Unit = {}, head: (@Composable () -> Unit)? = null, next: String? = null, more: () -> Unit = {}, forget: ((Track) -> Unit)? = null, drop: Pair<Int, (List<Track>) -> Unit>? = null) = Box(Modifier.fillMaxSize()) {
+private fun SongList(title: String, origin: String, tracks: List<Track>, empty: String, trailing: @Composable () -> Unit = {}, head: (@Composable () -> Unit)? = null, next: String? = null, more: () -> Unit = {}, forget: ((Track) -> Unit)? = null, drop: Pair<Int, (List<Track>) -> Unit>? = null) = Box(Modifier.fillMaxSize()) {
     val picks = remember { Selection() }
     val shows = Hidden.list.shows(tracks)
     var find by rememberSaveable { mutableStateOf("") }
     val state = rememberPageList()
+    Seeks(state, tracks, false) { id -> tracks.filter { shows(it) && it.found(find) }.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { it + 2 + (if (head != null) 1 else 0) + if (tracks.size > 15) 1 else 0 } }
     // Looking for a song would load years of them.
     NearEnd(state, Triple(tracks.size, next, find)) { if (next != null && find.isBlank()) more() }
     LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current) {
@@ -335,8 +356,8 @@ private fun SongList(title: String, tracks: List<Track>, empty: String, trailing
         }
         item(key = "play") {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
-                Plain(stringResource(R.string.ui_play), glyph = Glyph.Play, tall = true, color = Ink.text) { Playback.play(tracks, from = title) }
-                Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true) { Playback.play(tracks, from = title, shuffle = true) }
+                Plain(stringResource(R.string.ui_play), glyph = Glyph.Play, tall = true, color = Ink.text) { Playback.play(tracks, from = title, origin = origin) }
+                Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true) { Playback.play(tracks, from = title, shuffle = true, origin = origin) }
             }
         }
         if (tracks.size > 15) item(key = "find") { FindRow(find, picks) { find = it } }
@@ -344,7 +365,7 @@ private fun SongList(title: String, tracks: List<Track>, empty: String, trailing
         items(rows, key = { "${it.index}/${it.value.id}" }) { (i, t) ->
             TrackRow(t, Modifier.animateItem().padding(horizontal = 8.dp), time = true, picked = if (picks.on) t.id in picks.keys else null, swipe = true, menu = {
                 Sheets.show { TrackMenu(t, forget = forget?.let { f -> { f(t) } }, select = { picks.start(t.id) }) }
-            }) { if (picks.on) picks.tap(t.id) else Playback.play(tracks, i, title) }
+            }) { if (picks.on) picks.tap(t.id) else Playback.play(tracks, i, title, origin = origin) }
         }
         if (next != null && find.isBlank()) item(key = "more") { Waiting(Modifier.height(70.dp)) }
         if (picks.on) item(key = "bar") { Spacer(Modifier.height(116.dp)) }
@@ -354,12 +375,12 @@ private fun SongList(title: String, tracks: List<Track>, empty: String, trailing
 }
 
 @Composable
-fun LikedScreen() = SongList(stringResource(R.string.nav_liked_songs), Local.likes.toList(), stringResource(R.string.no_likes))
+fun LikedScreen() = SongList(stringResource(R.string.nav_liked_songs), "liked", Local.likes.toList(), stringResource(R.string.no_likes))
 
 @Composable
 fun HistoryScreen() {
     val title = stringResource(R.string.nav_history)
-    if (!Prefs.signedIn) return SongList(title, Local.history.toList(), stringResource(R.string.no_history), {
+    if (!Prefs.signedIn) return SongList(title, "history", Local.history.toList(), stringResource(R.string.no_history), {
         if (Local.history.isNotEmpty()) IconButton(Glyph.Trash2, stringResource(R.string.clear_history), icon = 19.dp) {
             Sheets.show { Confirm(stringResource(R.string.clear_history_ask), stringResource(R.string.clear)) { Local.clearHistory() } }
         }
@@ -368,7 +389,7 @@ fun HistoryScreen() {
     LaunchedEffect(Unit) { load.refresh() }
     var busy by remember(load) { mutableStateOf(false) }
     Loaded(load) { page ->
-        SongList(title, page.tracks, stringResource(R.string.no_history), next = page.continuation, more = {
+        SongList(title, "history", page.tracks, stringResource(R.string.no_history), next = page.continuation, more = {
             val next = page.continuation
             if (next != null && !busy) {
                 busy = true
@@ -411,7 +432,7 @@ fun DownloadsScreen() {
             }
         }
     })
-    SongList(stringResource(R.string.settings_downloads), songs.map { it.track }, stringResource(R.string.no_downloads), {
+    SongList(stringResource(R.string.settings_downloads), "downloads", songs.map { it.track }, stringResource(R.string.no_downloads), {
         if (songs.isNotEmpty()) T(size, Modifier.padding(end = 8.dp), color = Ink.dim, size = 13.sp)
     }, head, drop = R.string.remove_download to { all -> Downloads.remove(all.map { it.id }) })
 }

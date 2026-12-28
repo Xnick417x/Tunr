@@ -15,5 +15,5 @@ data class Part(val id: String, val start: Long = 0, val end: Long? = null) {
     }
 }
 
-// Before which of the songs to come smart shuffle's go: one after every three.
-internal fun mixSlots(upcoming: Int, found: Int) = (1..found).map { it * 3 }.takeWhile { it <= upcoming }
+// Before which of the songs to come smart shuffle's go: one after every so many.
+internal fun mixSlots(upcoming: Int, found: Int, every: Int = 3) = (1..found).map { it * every }.takeWhile { it <= upcoming }

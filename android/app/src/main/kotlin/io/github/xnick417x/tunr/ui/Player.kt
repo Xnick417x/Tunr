@@ -706,7 +706,7 @@ private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 12
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         val e = Playback.entry
         if (e != null && !t.episode && !Playback.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
-        if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 2.dp), size = 11.5.sp, color = Ink.dim)
+        if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 2.dp).offset(y = 2.dp).clip(CircleShape).then(if (Playback.origin.isNotEmpty()) Modifier.tap { Nav.source(Playback.origin, t.id) } else Modifier).padding(horizontal = 8.dp, vertical = 2.dp), size = 11.5.sp, color = Ink.dim)
     }
     IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { TrackMenu(t, playing = true) } }
 }
@@ -943,6 +943,11 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
         val repeat = Prefs.repeat
         if (t.episode) Hop("10", stringResource(R.string.back_10)) { Playback.skip(-10_000) }
         else Box {
+            LaunchedEffect(t.id, Nav.player, Prefs.smart) {
+                if (!Nav.player || Prefs.smart || Prefs.dataSaver) return@LaunchedEffect
+                delay(700)
+                Playback.warmMix()
+            }
             IconButton(Glyph.Shuffle, stringResource(if (Prefs.smart) R.string.settings_smart_shuffle else if (shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (shuffle) accent else Ink.text) { Playback.cycleShuffle() }
             if (Prefs.smart) Icon(Glyph.Sparkles, Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 3.dp), 12.dp, accent)
         }
@@ -1065,6 +1070,7 @@ private fun QueueView() {
                 val left = rows.drop(Playback.index).sumOf { (it.track.duration ?: 0).toLong() }
                 T("${(rows.size - Playback.index).coerceAtLeast(0)} • ${clock(left)}", size = 12.sp, color = Ink.dim)
             }
+            if (Prefs.shuffle && rows.size - Playback.index > 2) IconButton(Glyph.Shuffle, stringResource(R.string.reshuffle), icon = 18.dp, color = Ink.dim) { Playback.mixUp() }
             if (Prefs.signedIn) IconButton(Glyph.ListPlus, stringResource(R.string.ui_save_queue), icon = 19.dp, color = Ink.dim) { Sheets.show { NewPlaylist(rows.map { it.track }) } }
             IconButton(Glyph.Trash2, stringResource(R.string.ui_clear_queue), icon = 18.dp, color = Ink.dim) { Playback.clearUpcoming() }
         }

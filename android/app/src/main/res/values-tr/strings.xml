@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Ana sayfada değil</string>
     <string name="home_sections_reset">Ana sayfayı sıfırla</string>
     <string name="home_sections_reset_done">Ana sayfa eski hâline döndü</string>
+    <string name="keep_queue">Sıraya eklediğin şarkıları koru</string>
+    <string name="keep_queue_desc">Sıradaki olarak veya sıraya eklediğin şarkılar, başka bir şey çaldığında kalır.</string>
+    <string name="shuffle_desc">Dengeli, aynı sanatçının şarkılarını birbirinden ayırır. Rastgele, işi şansa bırakır.</string>
+    <string name="shuffle_balanced">Dengeli</string>
+    <string name="shuffle_random">Rastgele</string>
+    <string name="smart_every_desc">Benzer bir şarkı eklenmeden önce kaç şarkının çalacağı.</string>
+    <string name="reshuffle">Yeniden karıştır</string>
     <string name="home_arrange">Ana sayfayı düzenle</string>
     <string name="settings_find">Ayarlarda ara</string>
     <string name="settings_find_none">Böyle bir ayar yok</string>

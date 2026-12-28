@@ -44,6 +44,11 @@ object Prefs {
     var repeat by pref(0)
     var shuffle by pref(false)
     var smart by pref(false)
+
+    // How many of the listener's songs play before a similar one.
+    var smartEvery by pref(3)
+    var randomShuffle by pref(false)
+    var keepQueued by pref(false)
     var dataSaver by pref(false)
     var stopWithApp by pref(false)
 

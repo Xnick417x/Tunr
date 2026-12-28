@@ -130,6 +130,26 @@ object Nav {
         is Target.Artist -> open(Page.Artist(t.id))
     }
 
+    // The song a list goes to once it's there.
+    var seek by mutableStateOf<String?>(null)
+
+    // Where the music plays from.
+    fun source(origin: String, song: String?) {
+        val id = origin.substringAfter('/', "")
+        val page = when (origin.substringBefore('/')) {
+            "album" -> Page.Album(id)
+            "playlist" -> Page.Playlist(id)
+            "artist" -> Page.Artist(id)
+            "liked" -> Page.Liked
+            "history" -> Page.History
+            "downloads" -> Page.Downloaded
+            "search" -> return pick(Tab.Search)
+            else -> return
+        }
+        open(page)
+        if (page !is Page.Artist) seek = song
+    }
+
     fun back() {
         if (stack.size > 1) stack.removeAt(stack.lastIndex) else tab = Tab.Home
     }

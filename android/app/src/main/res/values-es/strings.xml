@@ -173,6 +173,13 @@
     <string name="home_sections_hidden">Fuera de Inicio</string>
     <string name="home_sections_reset">Restablecer Inicio</string>
     <string name="home_sections_reset_done">Inicio vuelve a estar como antes</string>
+    <string name="keep_queue">Conservar las canciones en cola</string>
+    <string name="keep_queue_desc">Las canciones que añadiste a continuación o a la cola se quedan cuando reproduces otra cosa.</string>
+    <string name="shuffle_desc">Equilibrado separa las canciones del mismo artista. Al azar lo deja a la suerte.</string>
+    <string name="shuffle_balanced">Equilibrado</string>
+    <string name="shuffle_random">Al azar</string>
+    <string name="smart_every_desc">Cuántas de tus canciones suenan antes de añadir una parecida.</string>
+    <string name="reshuffle">Volver a mezclar</string>
     <string name="home_arrange">Organizar Inicio</string>
     <string name="settings_find">Buscar en los ajustes</string>
     <string name="settings_find_none">No hay ningún ajuste así</string>

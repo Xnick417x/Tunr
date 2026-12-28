@@ -174,6 +174,13 @@
     <string name="home_sections_hidden">Not on Home</string>
     <string name="home_sections_reset">Reset Home</string>
     <string name="home_sections_reset_done">Home is back to normal</string>
+    <string name="keep_queue">Keep songs you queued</string>
+    <string name="keep_queue_desc">Songs added with Play next or Add to queue stay when you play something else.</string>
+    <string name="shuffle_desc">Balanced keeps songs by the same artist apart. Random leaves it to chance.</string>
+    <string name="shuffle_balanced">Balanced</string>
+    <string name="shuffle_random">Random</string>
+    <string name="smart_every_desc">How many of your songs play before a similar one is mixed in.</string>
+    <string name="reshuffle">Shuffle again</string>
     <string name="home_arrange">Arrange Home</string>
     <string name="settings_find">Search settings</string>
     <string name="settings_find_none">No setting like that</string>
