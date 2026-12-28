@@ -1,6 +1,8 @@
 package io.github.xnick417x.tunr.ui
 
-import androidx.compose.animation.core.AnimationVector1D
+import kotlinx.coroutines.Job
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -251,7 +253,7 @@ fun TrackRow(
 ) = Box(modifier) {
     val touch = rememberTouch()
     val place = remember { Place() }
-    val pull = if (swipe && picked == null) remember { Animatable(0f) } else null
+    val pull = if (swipe && picked == null) remember { mutableFloatStateOf(0f) } else null
     if (pull != null) NextMark(pull)
     Row(
         (if (pull != null) Modifier.pullsNext(t, pull) else Modifier).arrive().alpha(if (dim) 0.4f else 1f).squeeze(touch, 0.95f).fillMaxWidth().height(60.dp).clip(CardShape).background(if (current || picked == true) Ink.fill else Color.Transparent).tap(hold = if (picked == null) menu else onTap, touch = touch) {
@@ -294,31 +296,33 @@ private val PULL = 84.dp
 
 // Pulled to the right, a song plays next.
 @Composable
-private fun Modifier.pullsNext(t: Track, pull: Animatable<Float, AnimationVector1D>): Modifier {
-    val scope = rememberCoroutineScope()
+private fun Modifier.pullsNext(t: Track, pull: MutableFloatState): Modifier {
     val haptic = LocalHapticFeedback.current
     val far = with(LocalDensity.current) { PULL.toPx() }
     val told = stringResource(R.string.plays_next)
+    var back by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    // Set at once: a movement that came in late would stop the way back and leave the row aside.
     val drag = rememberDraggableState { d ->
-        val to = (pull.value + d * if (pull.value > far) 0.25f else 0.8f).coerceIn(0f, far * 1.4f)
-        if (pull.value < far && to >= far) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-        scope.launch { pull.snapTo(to) }
+        val was = pull.floatValue
+        pull.floatValue = (was + d * if (was > far) 0.25f else 0.8f).coerceIn(0f, far * 1.4f)
+        if (was < far && pull.floatValue >= far) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
     }
-    return draggable(drag, Orientation.Horizontal, onDragStopped = {
-        if (pull.value >= far) {
+    return draggable(drag, Orientation.Horizontal, onDragStarted = { back?.cancel() }, onDragStopped = {
+        if (pull.floatValue >= far) {
             Playback.playNext(listOf(t))
             Toasts.show(told)
         }
-        pull.animateTo(0f, Motion.settle())
-    }).graphicsLayer { translationX = pull.value }
+        back = scope.launch { animate(pull.floatValue, 0f, animationSpec = Motion.settle()) { v, _ -> pull.floatValue = v } }
+    }).graphicsLayer { translationX = pull.floatValue }
 }
 
 @Composable
-private fun BoxScope.NextMark(pull: Animatable<Float, AnimationVector1D>) {
+private fun BoxScope.NextMark(pull: MutableFloatState) {
     val far = with(LocalDensity.current) { PULL.toPx() }
-    val shown by remember { derivedStateOf { pull.value > 0f } }
+    val shown by remember { derivedStateOf { pull.floatValue > 0f } }
     if (shown) Box(Modifier.align(Alignment.CenterStart).padding(start = 22.dp).graphicsLayer {
-        val part = (pull.value / far).coerceIn(0f, 1f)
+        val part = (pull.floatValue / far).coerceIn(0f, 1f)
         alpha = part
         scaleX = 0.6f + 0.4f * part
         scaleY = scaleX
