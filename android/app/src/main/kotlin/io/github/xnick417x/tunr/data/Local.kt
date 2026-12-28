@@ -59,6 +59,7 @@ object Local {
         searches += read("searches", words).orEmpty()
         likes += read("likes", tracks).orEmpty()
         places += read("places", spots).orEmpty()
+        Hidden.init()
     }
 
     fun played(t: Track) {
@@ -99,6 +100,10 @@ object Local {
     fun saveQueue(q: SavedQueue) = write("queue", SavedQueue.serializer(), q)
 
     fun loadQueue(): SavedQueue? = read("queue", SavedQueue.serializer())
+
+    fun saveHidden(l: HiddenList) = write("hidden", HiddenList.serializer(), l)
+
+    fun loadHidden(): HiddenList? = read("hidden", HiddenList.serializer())
 
     private fun <T> read(name: String, s: KSerializer<T>): T? {
         val f = AtomicFile(dir.resolve("$name.json"))

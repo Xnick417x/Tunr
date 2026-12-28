@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Impossible d\'enregistrer vos sources.</string>
     <string name="slowed">Ralenti</string>
     <string name="sped_up">Accéléré</string>
+    <string name="hidden_title">Titres et artistes masqués</string>
+    <string name="hide_what">Masquer le titre ou l\'artiste</string>
+    <string name="hidden_done">%1$s est masqué</string>
+    <string name="smart_on">Lecture aléatoire intelligente : des titres similaires sont ajoutés</string>
+    <string name="repeat_part">Répéter un passage</string>
+    <string name="data_saver">Économiseur de données</string>
+    <string name="data_saver_desc">Sur les données mobiles, les titres utilisent leur plus petit fichier, environ un tiers des données, et le son est moins net. Les vidéos passent en 360p.</string>
 </resources>

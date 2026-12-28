@@ -35,6 +35,7 @@ import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Collection
 import io.github.xnick417x.tunr.data.Eq
 import io.github.xnick417x.tunr.data.Kept
+import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.RadioChip
@@ -244,11 +245,19 @@ object Playback {
 
     private fun nextOrder() = (queue.maxOfOrNull { it.order } ?: -1) + 1
 
-    private fun allowed(tracks: List<Track>) = if (Prefs.hideExplicit) tracks.filterNot { it.explicit } else tracks
+    private fun allowed(tracks: List<Track>, picked: Track? = null) = Hidden.list.leaves(tracks, picked).filter { it === picked || !Prefs.hideExplicit || !it.explicit }
 
-    fun play(tracks: List<Track>, start: Int = 0, from: String = "", shuffle: Boolean = false, radio: Boolean = false) {
-        val first = tracks.getOrNull(start) ?: return
-        val list = if (Prefs.hideExplicit) tracks.filter { it === first || !it.explicit } else tracks
+    // What was just hidden leaves the queue, and stops playing.
+    fun leaveHidden() {
+        val now = entry
+        queue.filter { it.key != now?.key && Hidden.hides(it.track) }.forEach { remove(it.key) }
+        if (now != null && Hidden.hides(now.track) && exo.hasNextMediaItem()) exo.seekToNextMediaItem()
+    }
+
+    // Without a "start", from the first song that isn't hidden.
+    fun play(tracks: List<Track>, start: Int? = null, from: String = "", shuffle: Boolean = false, radio: Boolean = false) {
+        val first = (if (start != null) tracks.getOrNull(start) else allowed(tracks).firstOrNull() ?: tracks.firstOrNull()) ?: return
+        val list = allowed(tracks, first)
         renew()
         problem = null
         failures = 0
@@ -282,7 +291,7 @@ object Playback {
 
     fun playSong(t: Track) {
         if (reopen(t)) return
-        play(listOf(t))
+        play(listOf(t), 0)
         if (Prefs.autoplay) fill()
     }
 
@@ -314,7 +323,7 @@ object Playback {
     }
 
     // A playlist longer than its first page keeps being added while it plays.
-    fun playAll(c: Collection, start: Int = 0, shuffle: Boolean = false) {
+    fun playAll(c: Collection, start: Int? = null, shuffle: Boolean = false) {
         play(c.tracks, start, c.title, shuffle)
         more(c.continuation ?: return)
     }
@@ -343,7 +352,7 @@ object Playback {
 
     fun playNext(tracks: List<Track>) {
         if (queue.isEmpty()) return play(tracks)
-        exo.addMediaItems(index + 1, entries(allowed(tracks), nextOrder(), queued = true).map(::item))
+        exo.addMediaItems(index + 1, entries(allowed(tracks, tracks.singleOrNull()), nextOrder(), queued = true).map(::item))
     }
 
     // After what was picked, before what autoplay added; or before both, in the order added.
@@ -351,7 +360,7 @@ object Playback {
         if (queue.isEmpty()) return play(tracks)
         val soon = Prefs.queueNext
         val at = queue.withIndex().firstOrNull { (i, e) -> i > index && if (soon) !e.queued else e.auto }?.index ?: exo.mediaItemCount
-        exo.addMediaItems(at, entries(allowed(tracks), nextOrder(), queued = soon).map(::item))
+        exo.addMediaItems(at, entries(allowed(tracks, tracks.singleOrNull()), nextOrder(), queued = soon).map(::item))
     }
 
     fun remove(key: Long) {

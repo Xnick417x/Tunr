@@ -65,6 +65,7 @@ import io.github.xnick417x.tunr.data.Account
 import io.github.xnick417x.tunr.data.Channel
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Loudness
+import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.sized
 import io.github.xnick417x.tunr.engine.Engine
@@ -161,6 +162,7 @@ fun SettingsScreen() {
             Toggle(stringResource(R.string.settings_skip_non_music_parts), stringResource(R.string.settings_skip_non_music_parts_desc), Prefs.skipNonMusic) { Prefs.skipNonMusic = it }
             Toggle(stringResource(R.string.settings_hide_explicit_songs), stringResource(R.string.settings_hide_explicit_songs_desc), Prefs.hideExplicit) { Prefs.hideExplicit = it }
             Toggle(stringResource(R.string.settings_hide_videos_in_search), stringResource(R.string.settings_hide_videos_in_search_desc), Prefs.hideVideos) { Prefs.hideVideos = it }
+            Action(Glyph.X, stringResource(R.string.hidden_title), Hidden.list.run { songs.size + artists.size }.takeIf { it > 0 }?.toString()) { Nav.open(Page.Hidden) }
             Toggle(stringResource(R.string.settings_show_podcasts), stringResource(R.string.settings_show_podcasts_desc), Prefs.podcasts) {
                 Prefs.podcasts = it
                 act {

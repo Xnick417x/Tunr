@@ -126,4 +126,11 @@
     <string name="sources_not_saved">No se pudieron guardar tus fuentes.</string>
     <string name="slowed">Ralentizada</string>
     <string name="sped_up">Acelerada</string>
+    <string name="hidden_title">Canciones y artistas ocultos</string>
+    <string name="hide_what">Ocultar canción o artista</string>
+    <string name="hidden_done">%1$s está oculto</string>
+    <string name="smart_on">Aleatorio inteligente: se mezclan canciones similares</string>
+    <string name="repeat_part">Repetir una parte</string>
+    <string name="data_saver">Ahorro de datos</string>
+    <string name="data_saver_desc">Con datos móviles, las canciones usan su archivo más pequeño, cerca de un tercio de los datos, y suenan con menos claridad. Los vídeos se ven en 360p.</string>
 </resources>

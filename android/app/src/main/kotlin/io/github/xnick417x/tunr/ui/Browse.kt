@@ -51,6 +51,7 @@ import io.github.xnick417x.tunr.data.HomePage
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.MoodGroup
 import io.github.xnick417x.tunr.data.MoodPage
+import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Shelf
 import io.github.xnick417x.tunr.data.sized
@@ -240,7 +241,7 @@ fun CardGrid(title: String, cards: List<Card>?, problem: EngineError? = null, ag
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { TopLine(title, Modifier.padding(start = 0.dp)) }
-        if (cards != null) items(cards) { c -> androidx.compose.foundation.layout.BoxWithConstraints { CardItem(c, maxWidth) } }
+        if (cards != null) items(cards.filterNot(Hidden::hides)) { c -> androidx.compose.foundation.layout.BoxWithConstraints { CardItem(c, maxWidth) } }
         else item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { if (problem != null) Problem(problem, again = again) else Waiting() }
     }
 }

@@ -111,6 +111,11 @@
     <string name="settings_group_look">עיצוב</string>
     <string name="settings_headphone_crossfeed">מיזוג ערוצים באוזניות</string>
     <string name="settings_headphone_crossfeed_desc">מאפשר לכל אוזן לשמוע מעט מהבס של הצד השני, כמו מרמקולים שמולך, כך ששירים שמוטים חזק לצד אחד נעימים יותר באוזניות.</string>
+    <string name="settings_hidden_artists">אמנים מוסתרים</string>
+    <string name="settings_hidden_artists_none">אין אמנים מוסתרים. כדי להסתיר אמן, השתמשו ב\"הסתרת האמן\" בדף שלו או בתפריט של שיר.</string>
+    <string name="settings_hidden_home_show">הצגה</string>
+    <string name="settings_hidden_songs">שירים מוסתרים</string>
+    <string name="settings_hidden_songs_none">אין שירים מוסתרים. כדי להסתיר שיר, השתמשו ב\"הסתרת השיר\" בתפריט שלו.</string>
     <string name="settings_hide_explicit_songs">הסתרת שירים עם תוכן בוטה</string>
     <string name="settings_hide_explicit_songs_desc">שירים המסומנים ב-E לא יופיעו ברשימות, בחיפוש, בתור ובהפעלה אוטומטית. שירים שכבר מתנגנים יסתיימו.</string>
     <string name="settings_hide_videos_in_search">הסתרת סרטונים בחיפוש</string>
@@ -198,6 +203,8 @@
     <string name="ui_duration_seconds">%1$s שנ׳</string>
     <string name="ui_edit">עריכה</string>
     <string name="ui_find_list">חיפוש ברשימה</string>
+    <string name="ui_hide_artist">הסתרת האמן</string>
+    <string name="ui_hide_song">הסתרת השיר</string>
     <string name="ui_like">לייק</string>
     <string name="ui_like_song">לייק לשיר</string>
     <string name="ui_more_options">אפשרויות נוספות</string>
@@ -232,6 +239,8 @@
     <string name="ui_theme">ערכת נושא</string>
     <string name="ui_title">כותרת</string>
     <string name="ui_try_again">לנסות שוב</string>
+    <string name="ui_unhide_artist">הצגת האמן</string>
+    <string name="ui_unhide_song">הצגת השיר</string>
     <string name="ui_unlike">הסרת לייק</string>
     <string name="ui_up_next">הבא בתור</string>
     <string name="ui_video">סרטון</string>

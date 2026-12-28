@@ -126,4 +126,11 @@
     <string name="sources_not_saved">無法儲存你的來源。</string>
     <string name="slowed">慢速</string>
     <string name="sped_up">加速</string>
+    <string name="hidden_title">已隱藏的歌曲和藝人</string>
+    <string name="hide_what">隱藏歌曲或藝人</string>
+    <string name="hidden_done">已隱藏%1$s</string>
+    <string name="smart_on">智慧隨機播放：會混入相似歌曲</string>
+    <string name="repeat_part">重複播放片段</string>
+    <string name="data_saver">省數據模式</string>
+    <string name="data_saver_desc">使用行動數據時，歌曲會用最小的檔案播放，數據用量約三分之一，音質會差一些。影片以 360p 播放。</string>
 </resources>

@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Не вдалося зберегти джерела.</string>
     <string name="slowed">Сповільнено</string>
     <string name="sped_up">Прискорено</string>
+    <string name="hidden_title">Приховані пісні та виконавці</string>
+    <string name="hide_what">Приховати пісню або виконавця</string>
+    <string name="hidden_done">Приховано: %1$s</string>
+    <string name="smart_on">Розумне перемішування: додаються схожі пісні</string>
+    <string name="repeat_part">Повторювати частину</string>
+    <string name="data_saver">Заощадження трафіку</string>
+    <string name="data_saver_desc">Через мобільні дані пісні грають із найменшого файлу: близько третини трафіку, але звук менш чіткий. Відео йдуть у 360p.</string>
 </resources>

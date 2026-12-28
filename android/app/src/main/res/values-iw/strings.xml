@@ -126,4 +126,11 @@
     <string name="sources_not_saved">לא ניתן היה לשמור את המקורות שלך.</string>
     <string name="slowed">מואט</string>
     <string name="sped_up">מואץ</string>
+    <string name="hidden_title">שירים ואמנים מוסתרים</string>
+    <string name="hide_what">הסתרת שיר או אמן</string>
+    <string name="hidden_done">%1$s הוסתר</string>
+    <string name="smart_on">ערבוב חכם: שירים דומים מתווספים</string>
+    <string name="repeat_part">חזרה על קטע</string>
+    <string name="data_saver">חיסכון בנתונים</string>
+    <string name="data_saver_desc">בנתונים סלולריים השירים משתמשים בקובץ הקטן ביותר שלהם, כשליש מהנתונים, ונשמעים פחות ברורים. סרטונים מוצגים ב-360p.</string>
 </resources>

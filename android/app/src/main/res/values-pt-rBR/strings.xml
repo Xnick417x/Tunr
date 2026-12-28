@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Não foi possível salvar suas fontes.</string>
     <string name="slowed">Desacelerada</string>
     <string name="sped_up">Acelerada</string>
+    <string name="hidden_title">Músicas e artistas ocultos</string>
+    <string name="hide_what">Ocultar música ou artista</string>
+    <string name="hidden_done">%1$s foi ocultado</string>
+    <string name="smart_on">Aleatório inteligente: músicas parecidas entram no meio</string>
+    <string name="repeat_part">Repetir um trecho</string>
+    <string name="data_saver">Economia de dados</string>
+    <string name="data_saver_desc">Nos dados móveis, as músicas usam o menor arquivo, cerca de um terço dos dados, e soam menos nítidas. Os vídeos tocam em 360p.</string>
 </resources>

@@ -126,4 +126,11 @@
     <string name="sources_not_saved">소스를 저장하지 못했습니다.</string>
     <string name="slowed">느리게</string>
     <string name="sped_up">빠르게</string>
+    <string name="hidden_title">숨긴 노래와 아티스트</string>
+    <string name="hide_what">노래 또는 아티스트 숨기기</string>
+    <string name="hidden_done">%1$s 숨김</string>
+    <string name="smart_on">스마트 셔플: 비슷한 노래가 섞입니다</string>
+    <string name="repeat_part">일부분 반복</string>
+    <string name="data_saver">데이터 절약</string>
+    <string name="data_saver_desc">모바일 데이터에서는 노래가 가장 작은 파일로 재생되어 데이터를 약 3분의 1만 쓰지만 음질이 덜 선명합니다. 동영상은 360p로 재생됩니다.</string>
 </resources>

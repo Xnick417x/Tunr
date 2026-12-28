@@ -111,6 +111,11 @@
     <string name="settings_group_look">दिखावट</string>
     <string name="settings_headphone_crossfeed">हेडफोन क्रॉसफ़ीड</string>
     <string name="settings_headphone_crossfeed_desc">प्रत्येक कान को दूसरी तरफ के बास को थोड़ा-थोड़ा सुनने दें, जैसे कि आपके सामने वाले स्पीकर से, ताकि एक तरफ जोर से चलाए गए गाने हेडफ़ोन पर कानों पर आसानी से सुनाई दें।</string>
+    <string name="settings_hidden_artists">छिपाए गए कलाकार</string>
+    <string name="settings_hidden_artists_none">कोई कलाकार छिपाया नहीं गया है। छिपाने के लिए उनके पेज या गाने के मेनू में कलाकार छिपाएँ का उपयोग करें।</string>
+    <string name="settings_hidden_home_show">दिखाएँ</string>
+    <string name="settings_hidden_songs">छिपाए गए गाने</string>
+    <string name="settings_hidden_songs_none">कोई गाना छिपाया नहीं गया है। छिपाने के लिए उसके मेनू में गाना छिपाएँ का उपयोग करें।</string>
     <string name="settings_hide_explicit_songs">स्पष्ट गाने छुपाएं</string>
     <string name="settings_hide_explicit_songs_desc">ई के रूप में चिह्नित गानों को सूची से बाहर छोड़ें, खोजें, कतार में रखें और ऑटोप्ले करें। जो पहले से ही खेल रहे हैं वे समाप्त हो गए हैं।</string>
     <string name="settings_hide_videos_in_search">खोज में वीडियो छुपाएं</string>
@@ -198,6 +203,8 @@
     <string name="ui_duration_seconds">%1$s सेकंड</string>
     <string name="ui_edit">संपादित करें</string>
     <string name="ui_find_list">इस सूची में खोजें</string>
+    <string name="ui_hide_artist">कलाकार छिपाएँ</string>
+    <string name="ui_hide_song">गाना छिपाएँ</string>
     <string name="ui_like">जैसे</string>
     <string name="ui_like_song">गाना पसंद है</string>
     <string name="ui_more_options">अधिक विकल्प</string>
@@ -232,6 +239,8 @@
     <string name="ui_theme">थीम</string>
     <string name="ui_title">शीर्षक</string>
     <string name="ui_try_again">पुनः प्रयास करें</string>
+    <string name="ui_unhide_artist">कलाकार दिखाएँ</string>
+    <string name="ui_unhide_song">गाना दिखाएँ</string>
     <string name="ui_unlike">लाइक हटाएं</string>
     <string name="ui_up_next">आगे</string>
     <string name="ui_video">वीडियो</string>

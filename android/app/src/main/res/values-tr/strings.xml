@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Kaynaklarınız kaydedilemedi.</string>
     <string name="slowed">Yavaşlatılmış</string>
     <string name="sped_up">Hızlandırılmış</string>
+    <string name="hidden_title">Gizli şarkılar ve sanatçılar</string>
+    <string name="hide_what">Şarkıyı veya sanatçıyı gizle</string>
+    <string name="hidden_done">%1$s gizlendi</string>
+    <string name="smart_on">Akıllı karıştırma: benzer şarkılar araya eklenir</string>
+    <string name="repeat_part">Bir bölümü tekrarla</string>
+    <string name="data_saver">Veri tasarrufu</string>
+    <string name="data_saver_desc">Mobil veride şarkılar en küçük dosyalarını kullanır, verinin yaklaşık üçte biri harcanır ve ses daha az net olur. Videolar 360p oynatılır.</string>
 </resources>

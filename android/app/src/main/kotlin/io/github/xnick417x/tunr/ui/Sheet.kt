@@ -88,6 +88,9 @@ import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Card
 import io.github.xnick417x.tunr.data.Collection
 import io.github.xnick417x.tunr.data.Credit
+import io.github.xnick417x.tunr.data.ArtistPage
+import io.github.xnick417x.tunr.data.Hidden
+import io.github.xnick417x.tunr.data.HiddenArtist
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Target
@@ -253,6 +256,7 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     }
     val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
     if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
+    if (!t.episode) MenuRow(Glyph.X, stringResource(R.string.hide_what)) { Sheets.show { HideSheet(t) } }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, t.url) } }
     MenuRow(Glyph.Info, stringResource(R.string.ui_song_info)) { Sheets.show { SongInfo(t) } }
     if (forget != null) MenuRow(Glyph.Trash2, stringResource(R.string.remove_from_history)) { pick(forget) }
@@ -299,7 +303,7 @@ fun playCard(c: Card, shuffle: Boolean = false) {
             is Target.Playlist -> Playback.playAll(Engine.ask("playlist", "id" to t.id), shuffle = shuffle)
             is Target.Artist -> {
                 val a = Engine.ask<io.github.xnick417x.tunr.data.ArtistPage>("artist", "id" to t.id)
-                if (a.mix != null && !shuffle) Playback.playMix(a.mix, a.name) else Playback.play(a.top.shown(), from = a.name, shuffle = shuffle)
+                if (a.mix != null && !shuffle) Playback.playMix(a.mix, a.name) else Playback.play(a.top.shown(Hidden.list.artist(a.id)), from = a.name, shuffle = shuffle)
             }
         }
     }
@@ -344,7 +348,27 @@ fun CardMenu(c: Card) = Menu {
         MenuRow(Glyph.Download, stringResource(R.string.settings_download)) { pick { act { Downloads.add(songsOf(c)) } } }
     }
     if (Unwanted.can(Unwanted.key(c))) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.card(c) } }
+    (c.target as? Target.Artist)?.let { a -> HideArtistRow(HiddenArtist(c.title, setOf(a.id))) }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, linkOf(c.target)) } }
+}
+
+@Composable
+private fun HideArtistRow(a: HiddenArtist) {
+    val gone = a.ids.any(Hidden.list::artist)
+    MenuRow(Glyph.X, stringResource(if (gone) R.string.ui_unhide_artist else R.string.ui_hide_artist)) {
+        Sheets.close()
+        if (gone) Hidden.set(Hidden.list.without(a)) else hideArtist(a)
+    }
+}
+
+@Composable
+fun ArtistMenu(a: ArtistPage) = Menu(a.name) {
+    val context = LocalContext.current
+    HideArtistRow(HiddenArtist(a.name, setOfNotNull(a.id, a.channelId)))
+    MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) {
+        Sheets.close()
+        share(context, linkOf(Target.Artist(a.id)))
+    }
 }
 
 @Composable

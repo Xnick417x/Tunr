@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Je bronnen konden niet worden opgeslagen.</string>
     <string name="slowed">Vertraagd</string>
     <string name="sped_up">Versneld</string>
+    <string name="hidden_title">Verborgen nummers en artiesten</string>
+    <string name="hide_what">Nummer of artiest verbergen</string>
+    <string name="hidden_done">%1$s is verborgen</string>
+    <string name="smart_on">Slim shuffelen: vergelijkbare nummers worden ertussen gezet</string>
+    <string name="repeat_part">Een deel herhalen</string>
+    <string name="data_saver">Databesparing</string>
+    <string name="data_saver_desc">Via mobiele data gebruiken nummers hun kleinste bestand, ongeveer een derde van de data, en klinken ze minder helder. Video\'s spelen in 360p.</string>
 </resources>

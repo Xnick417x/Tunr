@@ -66,6 +66,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -106,6 +107,7 @@ import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Card
+import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Shelf
 import io.github.xnick417x.tunr.data.Target
@@ -235,12 +237,13 @@ fun TrackRow(
     time: Boolean = false,
     menu: () -> Unit = { Sheets.show { TrackMenu(t) } },
     trailing: (@Composable () -> Unit)? = null,
+    dim: Boolean = Hidden.hides(t),
     onTap: () -> Unit,
 ) {
     val touch = rememberTouch()
     val place = remember { Place() }
     Row(
-        modifier.arrive().squeeze(touch, 0.95f).fillMaxWidth().height(60.dp).clip(CardShape).background(if (current) Ink.fill else Color.Transparent).tap(hold = menu, touch = touch) {
+        modifier.arrive().alpha(if (dim) 0.4f else 1f).squeeze(touch, 0.95f).fillMaxWidth().height(60.dp).clip(CardShape).background(if (current) Ink.fill else Color.Transparent).tap(hold = menu, touch = touch) {
             // In the queue the song itself can be there twice.
             if (trailing == null && Playback.reopen(t)) return@tap
             Fly.ready(t, place.rect)
@@ -483,13 +486,14 @@ private fun <T : Any> Load<T>.Appear(content: @Composable () -> Unit) {
     }) { content() }
 }
 
-fun List<Track>.shown() = filter { (!Prefs.hideExplicit || !it.explicit) }
+// "own" is a page of a hidden artist, which still has their songs.
+fun List<Track>.shown(own: Boolean = false) = filter { (!Prefs.hideExplicit || !it.explicit) && (own || !Hidden.hides(it)) }
 
 @Composable
 fun ShelfView(s: Shelf) = Column {
     val songs = s.kind.songs
     val tracks = songs?.tracks?.shown().orEmpty().plus(Further.songs(s)).filterNot { Unwanted.hides(Unwanted.key(it)) }
-    val cards = (s.kind.cards.orEmpty() + Further.cards(s)).filterNot { Unwanted.hides(Unwanted.key(it)) }
+    val cards = (s.kind.cards.orEmpty() + Further.cards(s)).filterNot { Unwanted.hides(Unwanted.key(it)) || Hidden.hides(it) }
     val more: (() -> Unit)? = when {
         s.again || s.more?.id == "FEmusic_listen_again" -> ({ Nav.open(Page.ListenAgain) })
         s.more?.id == "FEmusic_new_releases_albums" -> ({ Nav.open(Page.NewReleases) })

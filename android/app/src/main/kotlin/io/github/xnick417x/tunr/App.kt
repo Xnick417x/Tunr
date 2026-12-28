@@ -68,7 +68,7 @@ class App : Application(), SingletonImageLoader.Factory {
     companion object {
         private lateinit var app: App
 
-        fun text(id: Int): String = app.getString(id)
+        fun text(id: Int, vararg values: Any): String = if (values.isEmpty()) app.getString(id) else app.getString(id, *values)
 
         fun <T : Any> system(kind: Class<T>): T = app.getSystemService(kind)
 

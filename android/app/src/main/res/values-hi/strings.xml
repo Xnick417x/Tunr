@@ -126,4 +126,11 @@
     <string name="sources_not_saved">आपके स्रोत सेव नहीं हो सके।</string>
     <string name="slowed">धीमा</string>
     <string name="sped_up">तेज़</string>
+    <string name="hidden_title">छिपाए गए गाने और कलाकार</string>
+    <string name="hide_what">गाना या कलाकार छिपाएँ</string>
+    <string name="hidden_done">%1$s छिपा दिया गया</string>
+    <string name="smart_on">स्मार्ट शफ़ल: मिलते-जुलते गाने मिलाए जाते हैं</string>
+    <string name="repeat_part">एक हिस्सा दोहराएँ</string>
+    <string name="data_saver">डेटा सेवर</string>
+    <string name="data_saver_desc">मोबाइल डेटा पर गाने अपनी सबसे छोटी फ़ाइल से चलते हैं, लगभग एक तिहाई डेटा में, और आवाज़ कम साफ़ होती है। वीडियो 360p में चलते हैं।</string>
 </resources>

@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Tidak dapat menyimpan sumber Anda.</string>
     <string name="slowed">Diperlambat</string>
     <string name="sped_up">Dipercepat</string>
+    <string name="hidden_title">Lagu dan artis tersembunyi</string>
+    <string name="hide_what">Sembunyikan lagu atau artis</string>
+    <string name="hidden_done">%1$s disembunyikan</string>
+    <string name="smart_on">Acak pintar: lagu serupa ikut dicampurkan</string>
+    <string name="repeat_part">Ulangi satu bagian</string>
+    <string name="data_saver">Penghemat data</string>
+    <string name="data_saver_desc">Dengan data seluler, lagu memakai file terkecilnya, sekitar sepertiga data, dan suaranya kurang jernih. Video diputar dalam 360p.</string>
 </resources>

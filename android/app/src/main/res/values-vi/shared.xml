@@ -111,6 +111,11 @@
     <string name="settings_group_look">Giao diện</string>
     <string name="settings_headphone_crossfeed">Nguồn cấp chéo tai nghe</string>
     <string name="settings_headphone_crossfeed_desc">Hãy để mỗi tai nghe được một chút âm trầm của bên kia, chẳng hạn như từ các loa phía trước bạn, để các bài hát được chuyển mạnh sang một bên sẽ dễ nghe hơn trên tai qua tai nghe.</string>
+    <string name="settings_hidden_artists">Nghệ sĩ đã ẩn</string>
+    <string name="settings_hidden_artists_none">Chưa có nghệ sĩ nào bị ẩn. Để ẩn một nghệ sĩ, hãy chọn Ẩn nghệ sĩ trên trang của họ hoặc trong menu bài hát.</string>
+    <string name="settings_hidden_home_show">Hiện</string>
+    <string name="settings_hidden_songs">Bài hát đã ẩn</string>
+    <string name="settings_hidden_songs_none">Chưa có bài hát nào bị ẩn. Để ẩn một bài hát, hãy chọn Ẩn bài hát trong menu của bài đó.</string>
     <string name="settings_hide_explicit_songs">Ẩn bài hát tục tĩu</string>
     <string name="settings_hide_explicit_songs_desc">Loại bỏ các bài hát được đánh dấu E khỏi danh sách, tìm kiếm, hàng đợi và tự động phát. Những người đã chơi xong.</string>
     <string name="settings_hide_videos_in_search">Ẩn video trong tìm kiếm</string>
@@ -198,6 +203,8 @@
     <string name="ui_duration_seconds">%1$s giây</string>
     <string name="ui_edit">Chỉnh sửa</string>
     <string name="ui_find_list">Tìm trong danh sách này</string>
+    <string name="ui_hide_artist">Ẩn nghệ sĩ</string>
+    <string name="ui_hide_song">Ẩn bài hát</string>
     <string name="ui_like">Thích</string>
     <string name="ui_like_song">Thích bài hát</string>
     <string name="ui_more_options">Thêm lựa chọn</string>
@@ -232,6 +239,8 @@
     <string name="ui_theme">Chủ đề</string>
     <string name="ui_title">Tiêu đề</string>
     <string name="ui_try_again">Thử lại</string>
+    <string name="ui_unhide_artist">Hiện lại nghệ sĩ</string>
+    <string name="ui_unhide_song">Hiện lại bài hát</string>
     <string name="ui_unlike">Bỏ thích</string>
     <string name="ui_up_next">Tiếp theo</string>
     <string name="ui_video">Video</string>

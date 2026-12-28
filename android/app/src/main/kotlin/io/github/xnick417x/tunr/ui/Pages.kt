@@ -43,6 +43,7 @@ import io.github.xnick417x.tunr.data.ArtistPage
 import io.github.xnick417x.tunr.data.CardPage
 import io.github.xnick417x.tunr.data.Collection
 import io.github.xnick417x.tunr.data.Local
+import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.data.Track
@@ -226,11 +227,12 @@ fun ArtistScreen(id: String) {
     val load = rememberLoad("artist/$id") { Engine.ask<ArtistPage>("artist", "id" to id) }
     Loaded(load) { a ->
         val state = rememberPageList()
+        val top = a.top.shown(Hidden.list.artist(a.id) || Hidden.list.artist(a.channelId))
         LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current.below()) {
-            item { ArtistHead(a, load, state) }
+            item { ArtistHead(a, top, load, state) }
             if (a.top.isNotEmpty()) {
                 item { Heading(stringResource(R.string.nav_top_songs), action = a.topPlaylist?.let { stringResource(R.string.player_more) }) { a.topPlaylist?.let { Nav.open(Page.Playlist(it)) } } }
-                itemsIndexed(a.top.shown().take(5)) { i, t -> TrackRow(t, Modifier.padding(horizontal = 8.dp)) { Playback.play(a.top.shown(), i, a.name) } }
+                itemsIndexed(top.take(5)) { i, t -> TrackRow(t, Modifier.padding(horizontal = 8.dp)) { Playback.play(top, i, a.name) } }
             }
             items(a.releases.filter { it.cards.isNotEmpty() }) { r ->
                 val more = r.more?.takeIf { it !is JsonNull }
@@ -253,7 +255,7 @@ fun ArtistScreen(id: String) {
 }
 
 @Composable
-private fun ArtistHead(a: ArtistPage, load: Load<ArtistPage>, state: LazyListState) = Box {
+private fun ArtistHead(a: ArtistPage, top: List<Track>, load: Load<ArtistPage>, state: LazyListState) = Box {
     Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
         if (a.banner.isNotEmpty()) Box(Modifier.wrapContentHeight(Alignment.Top, true).topPicture(state).grain()) { WideCover(a.banner, null, 1f, 0.45f) }
     }
@@ -264,10 +266,10 @@ private fun ArtistHead(a: ArtistPage, load: Load<ArtistPage>, state: LazyListSta
         Row(Modifier.padding(top = 14.dp).offset(x = (-8).dp), Arrangement.spacedBy(8.dp)) {
             if (a.top.isNotEmpty()) Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true, color = Ink.text) {
                 val list = a.topPlaylist
-                if (list == null) Playback.play(a.top.shown(), from = a.name, shuffle = true)
+                if (list == null) Playback.play(top, from = a.name, shuffle = true)
                 else act { Playback.playAll(Engine.ask<Collection>("playlist", "id" to list).copy(title = a.name), shuffle = true) }
             }
-            val first = a.top.shown().firstOrNull()
+            val first = top.firstOrNull()
             if (a.mix != null || first != null) Plain(stringResource(R.string.ui_radio), glyph = Glyph.Radio, tall = true) { if (a.mix != null) Playback.playMix(a.mix, a.name) else Playback.startRadio(first!!) }
             val channel = a.channelId
             if (channel != null && Prefs.signedIn) Plain(stringResource(if (a.subscribed) R.string.ui_subscribed else R.string.ui_subscribe), tall = true) {
@@ -279,8 +281,9 @@ private fun ArtistHead(a: ArtistPage, load: Load<ArtistPage>, state: LazyListSta
             }
         }
     }
-    Box(Modifier.padding(top = LocalRoom.current.calculateTopPadding() + 4.dp, start = 6.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = LocalRoom.current.calculateTopPadding() + 4.dp, start = 6.dp, end = 6.dp), Arrangement.SpaceBetween) {
         OnCover(Glyph.ArrowLeft, stringResource(R.string.nav_back)) { Nav.back() }
+        OnCover(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { ArtistMenu(a) } }
     }
 }
 
@@ -310,7 +313,7 @@ private fun SongList(title: String, tracks: List<Track>, empty: String, trailing
         item(key = "play") {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
                 Plain(stringResource(R.string.ui_play), glyph = Glyph.Play, tall = true, color = Ink.text) { Playback.play(tracks, from = title) }
-                Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true) { Playback.play(tracks, (tracks.indices).random(), title, shuffle = true) }
+                Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true) { Playback.play(tracks, from = title, shuffle = true) }
             }
         }
         if (tracks.size > 15) item(key = "find") { Find(find) { find = it } }

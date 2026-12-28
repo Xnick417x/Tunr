@@ -2,6 +2,8 @@ package io.github.xnick417x.tunr
 
 import io.github.xnick417x.tunr.data.Card
 import io.github.xnick417x.tunr.data.Link
+import io.github.xnick417x.tunr.data.HiddenArtist
+import io.github.xnick417x.tunr.data.HiddenList
 import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Thumb
@@ -921,5 +923,24 @@ class CoreTest {
         assertTrue("$near", near in 89_100..89_250)
         val held = List(20) { t += 8_333_333L; clock.at(t, 89_160L + random.nextInt(50), false, 1f) }
         assertEquals(1, held.distinct().size)
+    }
+
+    @Test
+    fun `hidden songs and artists are left out, unless they were picked`() {
+        fun t(id: String, vararg by: String) = Track(id, id, by.map { Link(it, it) })
+        val all = listOf(t("1", "a"), t("2", "b"), t("3", "a", "b"), t("4", "c"))
+        var h = HiddenList().with(all[3])
+        assertEquals(listOf("1", "2", "3"), h.leaves(all).map { it.id })
+        assertEquals(listOf("1", "2", "3", "4"), h.leaves(all, all[3]).map { it.id })
+        // Any of a song's artists is enough. A list opened at one of their songs plays theirs.
+        h = HiddenList().with(HiddenArtist("a", setOf("a")))
+        assertEquals(listOf("2", "4"), h.leaves(all).map { it.id })
+        assertEquals(listOf("1", "2", "3", "4"), h.leaves(all, all[0]).map { it.id })
+        // The channel and the id in songs are one artist, brought back together.
+        h = h.with(HiddenArtist("a", setOf("a", "channel")))
+        assertEquals(1, h.artists.size)
+        assertTrue(h.without(HiddenArtist("a", setOf("channel"))).artists.isEmpty())
+        val said = json.encodeToString(HiddenList.serializer(), h.with(all[1]))
+        assertEquals(h.with(all[1]), json.decodeFromString(HiddenList.serializer(), said))
     }
 }

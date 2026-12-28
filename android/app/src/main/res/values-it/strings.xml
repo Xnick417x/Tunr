@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Impossibile salvare le tue fonti.</string>
     <string name="slowed">Rallentato</string>
     <string name="sped_up">Accelerato</string>
+    <string name="hidden_title">Brani e artisti nascosti</string>
+    <string name="hide_what">Nascondi brano o artista</string>
+    <string name="hidden_done">%1$s è nascosto</string>
+    <string name="smart_on">Riproduzione casuale intelligente: si aggiungono brani simili</string>
+    <string name="repeat_part">Ripeti una parte</string>
+    <string name="data_saver">Risparmio dati</string>
+    <string name="data_saver_desc">Con i dati mobili i brani usano il file più piccolo, circa un terzo dei dati, e suonano meno nitidi. I video sono in 360p.</string>
 </resources>

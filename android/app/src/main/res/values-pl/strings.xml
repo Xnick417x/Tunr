@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Nie udało się zapisać źródeł.</string>
     <string name="slowed">Zwolniony</string>
     <string name="sped_up">Przyspieszony</string>
+    <string name="hidden_title">Ukryte utwory i wykonawcy</string>
+    <string name="hide_what">Ukryj utwór lub wykonawcę</string>
+    <string name="hidden_done">Ukryto: %1$s</string>
+    <string name="smart_on">Inteligentne losowanie: dodawane są podobne utwory</string>
+    <string name="repeat_part">Powtarzaj fragment</string>
+    <string name="data_saver">Oszczędzanie danych</string>
+    <string name="data_saver_desc">Przy danych komórkowych utwory używają najmniejszego pliku, około jednej trzeciej danych, i brzmią mniej wyraźnie. Filmy są odtwarzane w 360p.</string>
 </resources>

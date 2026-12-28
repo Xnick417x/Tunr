@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Deine Quellen konnten nicht gespeichert werden.</string>
     <string name="slowed">Verlangsamt</string>
     <string name="sped_up">Beschleunigt</string>
+    <string name="hidden_title">Ausgeblendete Songs und Künstler</string>
+    <string name="hide_what">Song oder Künstler ausblenden</string>
+    <string name="hidden_done">%1$s ist ausgeblendet</string>
+    <string name="smart_on">Smart Shuffle: ähnliche Songs werden eingemischt</string>
+    <string name="repeat_part">Einen Teil wiederholen</string>
+    <string name="data_saver">Datensparmodus</string>
+    <string name="data_saver_desc">Über mobile Daten nutzen Songs ihre kleinste Datei, etwa ein Drittel der Daten, und klingen weniger klar. Videos laufen in 360p.</string>
 </resources>

@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Не удалось сохранить источники.</string>
     <string name="slowed">Замедленно</string>
     <string name="sped_up">Ускоренно</string>
+    <string name="hidden_title">Скрытые треки и исполнители</string>
+    <string name="hide_what">Скрыть трек или исполнителя</string>
+    <string name="hidden_done">Скрыто: %1$s</string>
+    <string name="smart_on">Умное перемешивание: добавляются похожие треки</string>
+    <string name="repeat_part">Повторять фрагмент</string>
+    <string name="data_saver">Экономия трафика</string>
+    <string name="data_saver_desc">Через мобильную сеть треки играют из самого маленького файла: около трети трафика, но звук менее чёткий. Видео идут в 360p.</string>
 </resources>

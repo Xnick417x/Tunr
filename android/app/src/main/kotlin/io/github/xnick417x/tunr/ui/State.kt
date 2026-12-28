@@ -46,6 +46,7 @@ sealed interface Page {
     data object Lyrics : Page
     data object Themes : Page
     data object Credits : Page
+    data object Hidden : Page
     data object SignIn : Page
 }
 

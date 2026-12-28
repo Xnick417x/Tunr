@@ -348,6 +348,7 @@ private fun Show(p: Page) = when (p) {
     Page.Lyrics -> LyricsScreen()
     Page.Themes -> ThemesScreen()
     Page.Credits -> CreditsScreen()
+    Page.Hidden -> HiddenScreen()
     Page.SignIn -> SignInScreen()
 }
 

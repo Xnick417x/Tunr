@@ -126,4 +126,11 @@
     <string name="sources_not_saved">无法保存你的来源。</string>
     <string name="slowed">慢速</string>
     <string name="sped_up">加速</string>
+    <string name="hidden_title">已隐藏的歌曲和艺人</string>
+    <string name="hide_what">隐藏歌曲或艺人</string>
+    <string name="hidden_done">已隐藏%1$s</string>
+    <string name="smart_on">智能随机播放：会混入相似歌曲</string>
+    <string name="repeat_part">重复播放片段</string>
+    <string name="data_saver">省流量模式</string>
+    <string name="data_saver_desc">使用移动数据时，歌曲会用最小的文件播放，流量约为三分之一，音质会差一些。视频以 360p 播放。</string>
 </resources>

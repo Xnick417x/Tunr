@@ -126,4 +126,11 @@
     <string name="sources_not_saved">Không lưu được các nguồn của bạn.</string>
     <string name="slowed">Làm chậm</string>
     <string name="sped_up">Tăng tốc</string>
+    <string name="hidden_title">Bài hát và nghệ sĩ đã ẩn</string>
+    <string name="hide_what">Ẩn bài hát hoặc nghệ sĩ</string>
+    <string name="hidden_done">Đã ẩn %1$s</string>
+    <string name="smart_on">Trộn bài thông minh: thêm các bài tương tự</string>
+    <string name="repeat_part">Lặp lại một đoạn</string>
+    <string name="data_saver">Tiết kiệm dữ liệu</string>
+    <string name="data_saver_desc">Khi dùng dữ liệu di động, bài hát dùng tệp nhỏ nhất, khoảng một phần ba dữ liệu, và âm thanh kém rõ hơn. Video phát ở 360p.</string>
 </resources>

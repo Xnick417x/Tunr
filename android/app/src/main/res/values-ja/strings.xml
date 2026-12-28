@@ -126,4 +126,11 @@
     <string name="sources_not_saved">ソースを保存できませんでした。</string>
     <string name="slowed">スロー</string>
     <string name="sped_up">スピードアップ</string>
+    <string name="hidden_title">非表示の曲とアーティスト</string>
+    <string name="hide_what">曲またはアーティストを非表示</string>
+    <string name="hidden_done">%1$sを非表示にしました</string>
+    <string name="smart_on">スマートシャッフル：似た曲が混ざります</string>
+    <string name="repeat_part">一部をリピート</string>
+    <string name="data_saver">データセーバー</string>
+    <string name="data_saver_desc">モバイルデータでは曲が最小のファイルで再生され、データ量は約3分の1になりますが、音の鮮明さは下がります。動画は360pで再生されます。</string>
 </resources>

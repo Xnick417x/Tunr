@@ -126,4 +126,11 @@
     <string name="sources_not_saved">تعذّر حفظ مصادرك.</string>
     <string name="slowed">مبطّأ</string>
     <string name="sped_up">مسرّع</string>
+    <string name="hidden_title">الأغاني والفنانون المخفيون</string>
+    <string name="hide_what">إخفاء أغنية أو فنان</string>
+    <string name="hidden_done">تم إخفاء %1$s</string>
+    <string name="smart_on">خلط ذكي: تُضاف أغانٍ مشابهة</string>
+    <string name="repeat_part">تكرار جزء</string>
+    <string name="data_saver">توفير البيانات</string>
+    <string name="data_saver_desc">عند استخدام بيانات الجوال، تستخدم الأغاني أصغر ملف لها، أي نحو ثلث البيانات، ويكون صوتها أقل وضوحًا. وتُعرض الفيديوهات بدقة 360p.</string>
 </resources>

@@ -126,4 +126,11 @@
     <string name="sources_not_saved">บันทึกแหล่งของคุณไม่ได้</string>
     <string name="slowed">ช้าลง</string>
     <string name="sped_up">เร็วขึ้น</string>
+    <string name="hidden_title">เพลงและศิลปินที่ซ่อนไว้</string>
+    <string name="hide_what">ซ่อนเพลงหรือศิลปิน</string>
+    <string name="hidden_done">ซ่อน %1$s แล้ว</string>
+    <string name="smart_on">สุ่มอัจฉริยะ: แทรกเพลงที่คล้ายกัน</string>
+    <string name="repeat_part">เล่นซ้ำบางส่วน</string>
+    <string name="data_saver">ประหยัดข้อมูล</string>
+    <string name="data_saver_desc">เมื่อใช้เน็ตมือถือ เพลงจะใช้ไฟล์ที่เล็กที่สุด ใช้ข้อมูลราวหนึ่งในสาม และเสียงคมชัดน้อยลง วิดีโอเล่นที่ 360p</string>
 </resources>

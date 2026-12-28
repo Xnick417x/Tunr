@@ -127,4 +127,11 @@
     <string name="sources_not_saved">Couldn\'t save your sources.</string>
     <string name="slowed">Slowed</string>
     <string name="sped_up">Sped up</string>
+    <string name="hidden_title">Hidden songs and artists</string>
+    <string name="hide_what">Hide song or artist</string>
+    <string name="hidden_done">%1$s is hidden</string>
+    <string name="smart_on">Smart shuffle: similar songs get mixed in</string>
+    <string name="repeat_part">Repeat a part</string>
+    <string name="data_saver">Data saver</string>
+    <string name="data_saver_desc">On mobile data, songs use their smallest file, about a third of the data, and sound less clear. Videos play in 360p.</string>
 </resources>
