@@ -32,6 +32,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.ShuffleOrder
 import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.R
+import io.github.xnick417x.tunr.listens.PlayEnd
 import io.github.xnick417x.tunr.data.Collection
 import io.github.xnick417x.tunr.data.Eq
 import io.github.xnick417x.tunr.data.Kept
@@ -818,6 +819,7 @@ object Playback {
         }
         val before = heard
         heard += step
+        Plays.tick(t, (step * 1000).toLong(), position, duration)
         if (before < 10 && heard >= 10 && noted != t.id) {
             noted = t.id
             Local.played(t)
@@ -950,6 +952,7 @@ object Playback {
                 cameIn = false
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) fade.passed()
             }
+            Plays.over(if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) PlayEnd.Done else PlayEnd.Changed)
             started(entry?.track)
             save()
         }
@@ -969,6 +972,7 @@ object Playback {
         override fun onEvents(player: Player, events: Player.Events) {
             live = player.isCurrentMediaItemLive
             playing = player.isPlaying
+            if (player.playbackState == Player.STATE_ENDED) Plays.over(PlayEnd.Done)
             loading = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
             index = player.currentMediaItemIndex
         }

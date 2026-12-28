@@ -22,3 +22,9 @@ inline fun <reified E : Throwable> assertFailsWith(message: String? = null, run:
 }
 
 fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder().connectionSpecs(listOf(ConnectionSpec.MODERN_TLS)).build()
+fun assertContentEquals(want: IntArray?, got: IntArray?) = Assert.assertArrayEquals(want, got)
+
+inline fun <reified T> assertIs(v: Any?): T {
+    org.junit.Assert.assertTrue("$v", v is T)
+    return v as T
+}

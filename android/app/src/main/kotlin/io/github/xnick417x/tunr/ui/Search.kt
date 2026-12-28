@@ -144,6 +144,9 @@ fun SearchScreen() {
                 Searching.query = ""
                 typing = true
                 field.requestFocus()
+            } else IconButton(Glyph.MicVocal, stringResource(R.string.recognize), size = 38.dp, icon = 18.dp) {
+                leave()
+                Sheets.show { RecognizeSheet() }
             }
         }
         if (typing || Searching.query.isEmpty()) Suggest { go(it) } else Results()

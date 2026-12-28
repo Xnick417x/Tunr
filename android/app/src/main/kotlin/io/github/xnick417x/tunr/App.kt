@@ -7,6 +7,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.request.crossfade
+import io.github.xnick417x.tunr.data.Backups
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Safe
@@ -16,6 +17,7 @@ import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Sources
 import io.github.xnick417x.tunr.play.Streams
+import io.github.xnick417x.tunr.ui.Toasts
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +33,9 @@ class App : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         app = this
         Crash.init(this)
+        val back = Backups(this).apply()
         Prefs.init(this)
+        if (back) Toasts.show(getString(R.string.backup_back))
         Local.init(this)
         Downloads.init(this)
         Streams.init(this)
@@ -71,6 +75,12 @@ class App : Application(), SingletonImageLoader.Factory {
         fun text(id: Int, vararg values: Any): String = if (values.isEmpty()) app.getString(id) else app.getString(id, *values)
 
         fun <T : Any> system(kind: Class<T>): T = app.getSystemService(kind)
+
+        fun files(): android.content.ContentResolver = app.contentResolver
+
+        fun files(name: String) = app.filesDir.resolve(name)
+
+        fun context(): android.content.Context = app
 
         fun folder(name: String) = app.noBackupFilesDir.resolve(name)
 

@@ -1,5 +1,9 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -26,7 +30,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -131,12 +134,14 @@ fun SettingsScreen() {
     val context = LocalContext.current
     val resources = LocalResources.current
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
-        item { TopLine(stringResource(R.string.settings_title)) }
+    var find by rememberSaveable { mutableStateOf("") }
+    val words = find.trim()
+    androidx.activity.compose.BackHandler(find.isNotEmpty()) { find = "" }
+    val parts = buildList {
         section(R.string.settings_account) {
             if (Prefs.signedIn) {
                 LaunchedEffect(Unit) { Session.refresh() }
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (finds(Prefs.accountName, "YouTube Premium".takeIf { Prefs.premium })) Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (Prefs.accountPhoto.isNotEmpty()) AsyncImage(sized(Prefs.accountPhoto, 144), null, Modifier.size(46.dp).clip(CircleShape)) else Icon(Glyph.CircleUser, size = 40.dp, color = Ink.dim)
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         T(Prefs.accountName.ifEmpty { stringResource(R.string.settings_account) }, size = 16.sp, weight = FontWeight.SemiBold)
@@ -161,9 +166,13 @@ fun SettingsScreen() {
             } else {
                 Action(Glyph.CircleUser, stringResource(R.string.login_youtube), stringResource(R.string.nav_library_sign_in)) { Nav.open(Page.SignIn) }
             }
+            Action(Glyph.ListPlus, stringResource(R.string.import_title), stringResource(R.string.import_desc)) { Nav.open(Page.Import) }
+            Action(Glyph.TrendingUp, stringResource(R.string.stats_title), stringResource(R.string.stats_desc)) { Nav.open(Page.Stats) }
+            ScrobbleRows()
         }
         section(R.string.appearance) {
             Action(null, stringResource(R.string.themes), Themes.now.name) { Nav.open(Page.Themes) }
+            Action(Glyph.House, stringResource(R.string.home_sections), stringResource(R.string.home_sections_desc)) { Nav.open(Page.HomeSections) }
             Toggle(stringResource(R.string.moving_background), stringResource(R.string.moving_background_desc), Prefs.movingBackground) { Prefs.movingBackground = it }
         }
         section(R.string.settings_playback) {
@@ -193,7 +202,7 @@ fun SettingsScreen() {
                 Prefs.loudness = Loudness.entries[it].name
                 Playback.applySound()
             }
-            Action(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), stringResource(R.string.settings_equalizer_desc)) { Nav.open(Page.Equalizer) }
+            Action(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), stringResource(R.string.settings_equalizer_desc), words = stringResource(R.string.headphones)) { Nav.open(Page.Equalizer) }
             Action(Glyph.Gauge, stringResource(R.string.settings_playback_speed), stringResource(R.string.speed_desc)) { Sheets.show { SpeedSheet() } }
             val lengths = listOf(0, 3, 6, 9, 12)
             Choice(stringResource(R.string.settings_crossfade_songs), lengths.map { if (it == 0) stringResource(R.string.ui_off) else stringResource(R.string.ui_duration_seconds, "$it") }, lengths.indexOf(Prefs.crossfade), stringResource(R.string.settings_crossfade_songs_desc)) { Prefs.crossfade = lengths[it] }
@@ -205,7 +214,7 @@ fun SettingsScreen() {
                 Prefs.mono = it
                 Playback.applySound()
             }
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 11.dp)) {
+            if (finds(stringResource(R.string.settings_balance), stringResource(R.string.settings_balance_desc))) Column(Modifier.padding(horizontal = 16.dp, vertical = 11.dp)) {
                 Row {
                     T(stringResource(R.string.settings_balance), Modifier.weight(1f), size = 15.sp, weight = FontWeight.Medium)
                     T("%+d%%".format(Prefs.balance).replace("+0%", "0%"), size = 13.sp, color = Ink.dim)
@@ -224,9 +233,10 @@ fun SettingsScreen() {
             }
         }
         section(R.string.settings_lyrics_and_now_playing) {
-            Action(Glyph.MicVocal, stringResource(R.string.settings_lyrics), stringResource(R.string.lyrics_options_desc)) { Nav.open(Page.Lyrics) }
+            Action(Glyph.MicVocal, stringResource(R.string.settings_lyrics), stringResource(R.string.lyrics_options_desc), words = LYRIC_WORDS.map { stringResource(it) }.joinToString(" ")) { Nav.open(Page.Lyrics) }
         }
         section(R.string.settings_storage) {
+            BackupRows()
             Toggle(stringResource(R.string.download_mobile), null, Prefs.downloadMobile) {
                 Prefs.downloadMobile = it
                 if (io.github.xnick417x.tunr.play.Downloads.waiting.isNotEmpty()) io.github.xnick417x.tunr.play.Downloads.start()
@@ -262,7 +272,23 @@ fun SettingsScreen() {
             Action(Glyph.MicVocal, stringResource(R.string.settings_lyrics), stringResource(R.string.settings_about_lyrics_sources)) { open("https://better-lyrics.boidu.dev") }
         }
     }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
+        item { TopLine(stringResource(R.string.settings_title)) }
+        item { Box(Modifier.padding(horizontal = 12.dp)) { Field(find, stringResource(R.string.settings_find), Glyph.Search) { find = it } } }
+        if (words.isEmpty()) parts.forEach { (title, content) -> item(key = title) { Group(title, content) } }
+        else item(key = "found") {
+            Found(words, parts)
+            // Room for the keyboard.
+            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.ime))
+        }
+    }
 }
+
+// What the lyrics' own page has, so it's found by it.
+private val LYRIC_WORDS = listOf(
+    R.string.lyrics_size, R.string.settings_line_weight, R.string.lyrics_align, R.string.line_spacing, R.string.movement, R.string.keep_screen_on, R.string.settings_timing_offset,
+    R.string.settings_word_synced_trim, R.string.settings_line_synced_trim, R.string.show_translation, R.string.translate_all, R.string.settings_translate_into, R.string.settings_sources,
+)
 
 // What a crash left, to read before anything is sent.
 @Composable
@@ -281,7 +307,7 @@ fun CrashSheet() = Sheet(stringResource(R.string.report_problem)) {
     T(text, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), size = 11.sp, color = Ink.dim, lines = 200, height = 15.sp)
 }
 
-fun LazyListScope.section(title: Int, content: @Composable () -> Unit) = item { Group(title, content) }
+private fun MutableList<Pair<Int, @Composable () -> Unit>>.section(title: Int, content: @Composable () -> Unit) = add(title to content)
 
 @Composable
 fun Group(title: Int, content: @Composable () -> Unit) {
@@ -313,37 +339,46 @@ fun Switch(on: Boolean) {
 }
 
 @Composable
-fun Toggle(title: String, about: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 54.dp).toggleable(on, null, Press, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 11.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Column(Modifier.weight(1f).padding(end = 14.dp)) {
-        T(title, size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
-        if (about != null) T(about, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 16.5.sp)
-    }
-    Switch(on)
-}
-
-@Composable
-fun Action(glyph: String?, title: String, about: String? = null, place: Place = remember { Place() }, onTap: () -> Unit) = Row(
-    // A page grows out of the row that opens it.
-    Modifier.at(place).fillMaxWidth().heightIn(min = 54.dp).tap { Nav.from(place.rect?.let { Nav.Origin(it, emptyList(), false, row = true) }, onTap) }.padding(horizontal = 16.dp, vertical = 11.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    // The themes' row shows the theme's own colors.
-    if (glyph == "") Unit else if (glyph != null) Icon(glyph, size = 19.dp, color = Ink.dim)
-    else Box(Modifier.size(19.dp).clip(CircleShape).background(LocalAccent.current).border(1.5.dp, Ink.text, CircleShape))
-    Column(Modifier.weight(1f).padding(start = if (glyph == "") 0.dp else 14.dp)) {
-        T(title, size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
-        if (about != null) T(about, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 16.5.sp)
+fun Toggle(title: String, about: String?, on: Boolean, onChange: (Boolean) -> Unit) {
+    if (!finds(title, about)) return
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 54.dp).toggleable(on, null, Press, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 14.dp)) {
+            T(title, size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
+            if (about != null) T(about, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 16.5.sp)
+        }
+        Switch(on)
     }
 }
 
 @Composable
-fun Choice(title: String, names: List<String>, now: Int, about: String? = null, onPick: (Int) -> Unit) = Column(Modifier.padding(vertical = 11.dp)) {
-    T(title, Modifier.padding(horizontal = 16.dp), size = 15.sp, weight = FontWeight.Medium)
-    if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 5, height = 16.5.sp)
-    Chips(names.mapIndexed { i, n -> n to (i == now) }, Modifier.padding(top = 9.dp), onPick)
+fun Action(glyph: String?, title: String, about: String? = null, place: Place = remember { Place() }, words: String? = null, onTap: () -> Unit) {
+    if (!finds(title, about, words)) return
+    Row(
+        // A page grows out of the row that opens it.
+        Modifier.at(place).fillMaxWidth().heightIn(min = 54.dp).tap { Nav.from(place.rect?.let { Nav.Origin(it, emptyList(), false, row = true) }, onTap) }.padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The themes' row shows the theme's own colors.
+        if (glyph == "") Unit else if (glyph != null) Icon(glyph, size = 19.dp, color = Ink.dim)
+        else Box(Modifier.size(19.dp).clip(CircleShape).background(LocalAccent.current).border(1.5.dp, Ink.text, CircleShape))
+        Column(Modifier.weight(1f).padding(start = if (glyph == "") 0.dp else 14.dp)) {
+            T(title, size = 15.sp, weight = FontWeight.Medium, lines = 2, height = 19.sp)
+            if (about != null) T(about, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 16.5.sp)
+        }
+    }
+}
+
+@Composable
+fun Choice(title: String, names: List<String>, now: Int, about: String? = null, onPick: (Int) -> Unit) {
+    if (!finds(title, about)) return
+    Column(Modifier.padding(vertical = 11.dp)) {
+        T(title, Modifier.padding(horizontal = 16.dp), size = 15.sp, weight = FontWeight.Medium)
+        if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 5, height = 16.5.sp)
+        Chips(names.mapIndexed { i, n -> n to (i == now) }, Modifier.padding(top = 9.dp), onPick)
+    }
 }
 
 private val SCRIPTS = "ar be bg bn el fa gu he hi hy ja ka kk km kn ko ky lo mk ml mn mr my ne pa ru sr ta te th uk ur yue zh".split(' ')

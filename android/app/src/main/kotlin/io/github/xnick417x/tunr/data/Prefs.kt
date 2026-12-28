@@ -79,6 +79,8 @@ object Prefs {
     var translateSkip by pref("")
 
     var podcasts by pref(true)
+    var homeOrder by pref("")
+    var homeHidden by pref("")
     var pictures by pref(false)
 
     var checkUpdates by pref(true)

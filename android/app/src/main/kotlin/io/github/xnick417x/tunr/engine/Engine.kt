@@ -19,7 +19,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.concurrent.Executors
 
-class EngineError(val kind: String, message: String) : Exception(message) {
+// "raw" is what the engine itself said, for the code that has to tell answers apart.
+class EngineError(val kind: String, message: String, val raw: String = message) : Exception(message) {
     val offline get() = kind == "offline"
     val signIn get() = kind == "sign_in"
 }
@@ -69,7 +70,7 @@ object Engine {
             "refused" -> R.string.song_refused
             "unchanged" -> R.string.not_changed
             else -> R.string.went_wrong
-        }))
+        }), said)
     }
 
     private fun obj(vararg args: Pair<String, Any?>) = JsonObject(args.filter { it.second != null }.associate { (k, v) -> k to element(v) })

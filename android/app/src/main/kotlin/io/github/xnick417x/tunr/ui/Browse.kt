@@ -90,21 +90,9 @@ fun HomeScreen() {
     var chips by remember { mutableStateOf<List<Chip>>(emptyList()) }
     load.value?.let { if (it.chips.isNotEmpty()) chips = it.chips }
     LaunchedEffect(load.value) { load.value?.let { Unwanted.offers(it.unwanted) } }
-    var more by remember(load) { mutableStateOf(false) }
-    NearEnd(state, load.value) {
-        val page = load.value ?: return@NearEnd
-        val next = page.continuation ?: return@NearEnd
-        if (more) return@NearEnd
-        more = true
-        act {
-            try {
-                val p = Engine.ask<HomePage>("home", "continuation" to next)
-                load.value = page.copy(shelves = page.shelves + p.shelves, continuation = p.continuation, unwanted = p.unwanted)
-            } finally {
-                more = false
-            }
-        }
-    }
+    NearEnd(state, load.value) { HomeOrder.more(load) }
+    // Sections that were moved need all of Home at once, or they would jump into place later.
+    if (mood == null && HomeOrder.touched) LaunchedEffect(load.value) { HomeOrder.more(load) }
     LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current) {
         item(key = "top") {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -123,8 +111,10 @@ fun HomeScreen() {
         val page = load.value
         val problem = load.problem
         if (page != null) {
-            itemsIndexed(page.shelves) { _, s -> ShelfView(s) }
+            val shown = if (mood == null) HomeOrder.shown(page.shelves) else page.shelves
+            itemsIndexed(shown) { _, s -> ShelfView(s) }
             if (page.continuation != null) item(key = "more") { Waiting(Modifier.height(80.dp)) }
+            else if (mood == null) item(key = "arrange") { Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), Alignment.Center) { Pill(stringResource(R.string.home_arrange), glyph = Glyph.SlidersVertical, small = true) { Nav.open(Page.HomeSections) } } }
         } else if (problem != null) {
             item(key = "problem") {
                 Problem(problem) { load.refresh() }

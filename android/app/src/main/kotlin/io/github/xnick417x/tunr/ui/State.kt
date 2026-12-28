@@ -49,10 +49,15 @@ sealed interface Page {
     data object Credits : Page
     data object Hidden : Page
     data object SignIn : Page
+    data object Import : Page
+    data object HomeSections : Page
+    data object Stats : Page
+    data class Recap(val year: Int) : Page
+    data object SpotifySignIn : Page
 }
 
 // Settings and what it opens go back when they're dragged to the right.
-val Page.ofSettings get() = this in setOf(Page.Settings, Page.Equalizer, Page.Lyrics, Page.Themes, Page.Credits, Page.Hidden, Page.SignIn)
+val Page.ofSettings get() = this in setOf(Page.Settings, Page.Equalizer, Page.Lyrics, Page.Themes, Page.Credits, Page.Hidden, Page.SignIn, Page.Import, Page.SpotifySignIn, Page.HomeSections, Page.Stats)
 
 enum class Tab(val root: Page) { Home(Page.Home), Explore(Page.Explore), Search(Page.Search), Library(Page.Library) }
 

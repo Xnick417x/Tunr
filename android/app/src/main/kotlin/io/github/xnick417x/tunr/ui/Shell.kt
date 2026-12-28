@@ -435,6 +435,11 @@ private fun Show(p: Page) = when (p) {
     Page.Credits -> CreditsScreen()
     Page.Hidden -> HiddenScreen()
     Page.SignIn -> SignInScreen()
+    Page.Import -> ImportScreen()
+    Page.HomeSections -> HomeSectionsScreen()
+    Page.Stats -> StatsScreen()
+    is Page.Recap -> RecapScreen(p.year)
+    Page.SpotifySignIn -> SpotifySignInScreen()
 }
 
 // The floating glass: what's playing over the tabs.
