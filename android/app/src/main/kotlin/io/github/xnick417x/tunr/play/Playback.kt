@@ -510,8 +510,7 @@ object Playback {
     // They are like any one of the listener's own songs, so it's others every time.
     private fun similar(): Deferred<Result<List<Track>>> {
         similar?.takeIf { it.first == round }?.let { return it.second }
-        val own = queue.drop(index).filter { !it.mixed && !it.auto && !it.track.episode }.ifEmpty { listOfNotNull(entry) }
-        val id = own.random().track.id
+        val id = seeds(queue.drop(index + 1), entry).random().track.id
         val mine = round
         return scope.async { runCatching { Engine.ask<RadioPage>("radio", "id" to id).tracks }.onFailure { if (similar?.first == mine) similar = null } }.also { similar = mine to it }
     }
@@ -526,17 +525,23 @@ object Playback {
         val seed = track ?: return
         val rest = queue.drop(index + 1)
         if (!Prefs.smart || !Prefs.shuffle || seed.episode || live || mixing?.isActive == true) return
-        if (rest.size < Prefs.smartEvery || rest.any { it.mixed } || rest.all { it.auto }) return
+        if (rest.size < Prefs.smartEvery || rest.any { it.mixed }) return
         val mine = round
         mixing = scope.launch {
             try {
-                val found = similar().await().getOrThrow()
-                if (mine != round || !Prefs.smart) return@launch
-                val have = queue.mapTo(HashSet()) { it.track.id }
+                val found = ArrayList<Track>()
+                var tries = 0
+                // Songs like one of them can all be in the queue already.
+                while (found.size < 5 && tries++ < 3) {
+                    val more = similar().await().getOrThrow()
+                    if (mine != round || !Prefs.smart) return@launch
+                    similar = null
+                    val have = (queue.map { it.track.id } + found.map { it.id }).toHashSet()
+                    found += allowed(more).filter { have.add(it.id) }
+                }
                 if (latelyOf != mine) lately.clear()
                 latelyOf = mine
-                val new = others(allowed(found).filter { have.add(it.id) }, lately, Random.Default)
-                similar = null
+                val new = others(found, lately, Random.Default)
                 val at = index + 1
                 // From the last one on, so the places before it stay right.
                 val slots = mixSlots(queue.size - at, new.size, Prefs.smartEvery)
@@ -813,6 +818,7 @@ object Playback {
                 if (mine != round) return@launch
                 exo.addMediaItems(entries(more, nextOrder(), auto = true).map(::item))
                 chips = r.chips
+                mix()
             } catch (e: EngineError) {
                 Log.w("Tunr", "no similar songs", e)
             }
