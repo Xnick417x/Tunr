@@ -54,6 +54,8 @@ mod themes_site;
 mod turnstile;
 #[path = "../../../src/translate.rs"]
 mod translate;
+#[path = "../../../src/trim.rs"]
+mod trim;
 #[path = "../../../src/tv.rs"]
 mod tv;
 #[path = "shim/update.rs"]
