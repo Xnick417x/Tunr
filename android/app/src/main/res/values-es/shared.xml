@@ -197,6 +197,7 @@
     <string name="ui_delete">Eliminar</string>
     <string name="ui_dislike_song">No me gusta esta canción</string>
     <string name="ui_done">Listo</string>
+    <string name="ui_done_selecting">Terminar selección</string>
     <string name="ui_download_progress">Descargando %1$s de %2$s</string>
     <string name="ui_downloaded">Descargado</string>
     <string name="ui_duration">Duración</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Guardar en la biblioteca</string>
     <string name="ui_save_queue">Guardar la cola en una lista</string>
     <string name="ui_seek">Posición de reproducción</string>
+    <string name="ui_select_all">Seleccionar todo</string>
+    <string name="ui_select_none">Deseleccionar todo</string>
+    <string name="ui_select_songs">Seleccionar canciones</string>
+    <string name="ui_selected_count">Seleccionados: %1$s</string>
     <string name="ui_share">Compartir</string>
     <string name="ui_shuffle">Aleatorio</string>
     <string name="ui_shuffle_play">Reproducir en aleatorio</string>

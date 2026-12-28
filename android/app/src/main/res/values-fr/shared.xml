@@ -197,6 +197,7 @@
     <string name="ui_delete">Supprimer</string>
     <string name="ui_dislike_song">Je n’aime pas ce titre</string>
     <string name="ui_done">Terminé</string>
+    <string name="ui_done_selecting">Terminer la sélection</string>
     <string name="ui_download_progress">Téléchargement : %1$s sur %2$s</string>
     <string name="ui_downloaded">Téléchargé</string>
     <string name="ui_duration">Durée</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Enregistrer dans la bibliothèque</string>
     <string name="ui_save_queue">Enregistrer la file d’attente dans une playlist</string>
     <string name="ui_seek">Position de lecture</string>
+    <string name="ui_select_all">Tout sélectionner</string>
+    <string name="ui_select_none">Tout désélectionner</string>
+    <string name="ui_select_songs">Sélectionner des titres</string>
+    <string name="ui_selected_count">Sélection : %1$s</string>
     <string name="ui_share">Partager</string>
     <string name="ui_shuffle">Aléatoire</string>
     <string name="ui_shuffle_play">Lecture aléatoire</string>

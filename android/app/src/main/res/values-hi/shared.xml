@@ -197,6 +197,7 @@
     <string name="ui_delete">हटाएं</string>
     <string name="ui_dislike_song">गाना नापसंद है</string>
     <string name="ui_done">हो गया</string>
+    <string name="ui_done_selecting">चयन पूरा हो गया</string>
     <string name="ui_download_progress">%2$s का %1$s डाउनलोड करना</string>
     <string name="ui_downloaded">डाउनलोड किया गया</string>
     <string name="ui_duration">अवधि</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">लाइब्रेरी में सहेजें</string>
     <string name="ui_save_queue">कतार को प्लेलिस्ट में सहेजें</string>
     <string name="ui_seek">खोजें</string>
+    <string name="ui_select_all">सभी का चयन करें</string>
+    <string name="ui_select_none">कोई नहीं चुनें</string>
+    <string name="ui_select_songs">गाने चुनें</string>
+    <string name="ui_selected_count">चयनित: %1$s</string>
     <string name="ui_share">साझा करें</string>
     <string name="ui_shuffle">फेरबदल</string>
     <string name="ui_shuffle_play">शफ़ल प्ले</string>

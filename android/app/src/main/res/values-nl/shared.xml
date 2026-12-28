@@ -197,6 +197,7 @@
     <string name="ui_delete">Verwijderen</string>
     <string name="ui_dislike_song">Vind ik niet leuk</string>
     <string name="ui_done">Klaar</string>
+    <string name="ui_done_selecting">Selectie afronden</string>
     <string name="ui_download_progress">Downloaden: %1$s van %2$s</string>
     <string name="ui_downloaded">Gedownload</string>
     <string name="ui_duration">Duur</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Opslaan in bibliotheek</string>
     <string name="ui_save_queue">Wachtrij opslaan in een afspeellijst</string>
     <string name="ui_seek">Afspeelpositie</string>
+    <string name="ui_select_all">Alles selecteren</string>
+    <string name="ui_select_none">Alles deselecteren</string>
+    <string name="ui_select_songs">Nummers selecteren</string>
+    <string name="ui_selected_count">Geselecteerd: %1$s</string>
     <string name="ui_share">Delen</string>
     <string name="ui_shuffle">Willekeurig</string>
     <string name="ui_shuffle_play">Willekeurig afspelen</string>

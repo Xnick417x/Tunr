@@ -197,6 +197,7 @@
     <string name="ui_delete">Delete</string>
     <string name="ui_dislike_song">Dislike song</string>
     <string name="ui_done">Done</string>
+    <string name="ui_done_selecting">Done selecting</string>
     <string name="ui_download_progress">Downloading %1$s of %2$s</string>
     <string name="ui_downloaded">Downloaded</string>
     <string name="ui_duration">Duration</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Save to library</string>
     <string name="ui_save_queue">Save queue to a playlist</string>
     <string name="ui_seek">Seek</string>
+    <string name="ui_select_all">Select all</string>
+    <string name="ui_select_none">Select none</string>
+    <string name="ui_select_songs">Select songs</string>
+    <string name="ui_selected_count">Selected: %1$s</string>
     <string name="ui_share">Share</string>
     <string name="ui_shuffle">Shuffle</string>
     <string name="ui_shuffle_play">Shuffle play</string>

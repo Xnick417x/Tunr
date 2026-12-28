@@ -197,6 +197,7 @@
     <string name="ui_delete">Hapus</string>
     <string name="ui_dislike_song">Tidak suka lagu</string>
     <string name="ui_done">Selesai</string>
+    <string name="ui_done_selecting">Selesai memilih</string>
     <string name="ui_download_progress">Mengunduh %1$s dari %2$s</string>
     <string name="ui_downloaded">Terunduh</string>
     <string name="ui_duration">Durasi</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Simpan ke koleksi</string>
     <string name="ui_save_queue">Simpan antrean ke playlist</string>
     <string name="ui_seek">Geser posisi</string>
+    <string name="ui_select_all">Pilih semua</string>
+    <string name="ui_select_none">Batalkan semua pilihan</string>
+    <string name="ui_select_songs">Pilih lagu</string>
+    <string name="ui_selected_count">Terpilih: %1$s</string>
     <string name="ui_share">Bagikan</string>
     <string name="ui_shuffle">Acak</string>
     <string name="ui_shuffle_play">Putar acak</string>

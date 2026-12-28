@@ -197,6 +197,7 @@
     <string name="ui_delete">Видалити</string>
     <string name="ui_dislike_song">Позначити «Не подобається»</string>
     <string name="ui_done">Готово</string>
+    <string name="ui_done_selecting">Завершити вибір</string>
     <string name="ui_download_progress">Завантаження: %1$s з %2$s</string>
     <string name="ui_downloaded">Завантажено</string>
     <string name="ui_duration">Тривалість</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Зберегти в бібліотеці</string>
     <string name="ui_save_queue">Зберегти чергу в список відтворення</string>
     <string name="ui_seek">Позиція відтворення</string>
+    <string name="ui_select_all">Вибрати всі</string>
+    <string name="ui_select_none">Зняти виділення</string>
+    <string name="ui_select_songs">Виберіть треки</string>
+    <string name="ui_selected_count">Вибрано: %1$s</string>
     <string name="ui_share">Поділитися</string>
     <string name="ui_shuffle">Перемішати</string>
     <string name="ui_shuffle_play">Відтворити впереміш</string>

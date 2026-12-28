@@ -197,6 +197,7 @@
     <string name="ui_delete">ลบ</string>
     <string name="ui_dislike_song">ไม่ชอบเพลง</string>
     <string name="ui_done">เสร็จแล้ว</string>
+    <string name="ui_done_selecting">เลือกเสร็จแล้ว</string>
     <string name="ui_download_progress">กำลังดาวน์โหลด %1$s ของ %2$s</string>
     <string name="ui_downloaded">ดาวน์โหลดแล้ว</string>
     <string name="ui_duration">ระยะเวลา</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">บันทึกลงในห้องสมุด</string>
     <string name="ui_save_queue">บันทึกคิวลงเพลย์ลิสต์</string>
     <string name="ui_seek">แสวงหา</string>
+    <string name="ui_select_all">เลือกทั้งหมด</string>
+    <string name="ui_select_none">เลือกไม่มี</string>
+    <string name="ui_select_songs">เลือกเพลง</string>
+    <string name="ui_selected_count">เลือกแล้ว: %1$s</string>
     <string name="ui_share">แบ่งปัน</string>
     <string name="ui_shuffle">สุ่ม</string>
     <string name="ui_shuffle_play">สุ่มเล่น</string>

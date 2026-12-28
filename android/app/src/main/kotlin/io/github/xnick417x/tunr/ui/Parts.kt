@@ -1,5 +1,12 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -238,15 +245,21 @@ fun TrackRow(
     menu: () -> Unit = { Sheets.show { TrackMenu(t) } },
     trailing: (@Composable () -> Unit)? = null,
     dim: Boolean = Hidden.hides(t),
+    picked: Boolean? = null,
+    swipe: Boolean = false,
     onTap: () -> Unit,
-) {
+) = Box(modifier) {
     val touch = rememberTouch()
     val place = remember { Place() }
+    val pull = if (swipe && picked == null) remember { Animatable(0f) } else null
+    if (pull != null) NextMark(pull)
     Row(
-        modifier.arrive().alpha(if (dim) 0.4f else 1f).squeeze(touch, 0.95f).fillMaxWidth().height(60.dp).clip(CardShape).background(if (current) Ink.fill else Color.Transparent).tap(hold = menu, touch = touch) {
+        (if (pull != null) Modifier.pullsNext(t, pull) else Modifier).arrive().alpha(if (dim) 0.4f else 1f).squeeze(touch, 0.95f).fillMaxWidth().height(60.dp).clip(CardShape).background(if (current || picked == true) Ink.fill else Color.Transparent).tap(hold = if (picked == null) menu else onTap, touch = touch) {
             // In the queue the song itself can be there twice.
-            if (trailing == null && Playback.reopen(t)) return@tap
-            Fly.ready(t, place.rect)
+            if (picked == null) {
+                if (trailing == null && Playback.reopen(t)) return@tap
+                Fly.ready(t, place.rect)
+            }
             onTap()
         }.padding(start = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -273,8 +286,43 @@ fun TrackRow(
             }
         }
         if (time) t.duration?.let { T(clock(it.toLong()), Modifier.padding(start = 8.dp), size = 12.5.sp, color = Ink.dim) }
-        if (trailing != null) trailing() else IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_song_options), icon = 18.dp, color = Ink.dim, onTap = menu)
+        if (picked != null) Tick(picked) else if (trailing != null) trailing() else IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_song_options), icon = 18.dp, color = Ink.dim, onTap = menu)
     }
+}
+
+private val PULL = 84.dp
+
+// Pulled to the right, a song plays next.
+@Composable
+private fun Modifier.pullsNext(t: Track, pull: Animatable<Float, AnimationVector1D>): Modifier {
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val far = with(LocalDensity.current) { PULL.toPx() }
+    val told = stringResource(R.string.plays_next)
+    val drag = rememberDraggableState { d ->
+        val to = (pull.value + d * if (pull.value > far) 0.25f else 0.8f).coerceIn(0f, far * 1.4f)
+        if (pull.value < far && to >= far) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        scope.launch { pull.snapTo(to) }
+    }
+    return draggable(drag, Orientation.Horizontal, onDragStopped = {
+        if (pull.value >= far) {
+            Playback.playNext(listOf(t))
+            Toasts.show(told)
+        }
+        pull.animateTo(0f, Motion.settle())
+    }).graphicsLayer { translationX = pull.value }
+}
+
+@Composable
+private fun BoxScope.NextMark(pull: Animatable<Float, AnimationVector1D>) {
+    val far = with(LocalDensity.current) { PULL.toPx() }
+    val shown by remember { derivedStateOf { pull.value > 0f } }
+    if (shown) Box(Modifier.align(Alignment.CenterStart).padding(start = 22.dp).graphicsLayer {
+        val part = (pull.value / far).coerceIn(0f, 1f)
+        alpha = part
+        scaleX = 0.6f + 0.4f * part
+        scaleY = scaleX
+    }) { Icon(Glyph.ListStart, size = 24.dp, color = LocalAccent.current) }
 }
 
 @Composable

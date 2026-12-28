@@ -197,6 +197,7 @@
     <string name="ui_delete">Eliminar</string>
     <string name="ui_dislike_song">Não gosto desta música</string>
     <string name="ui_done">Concluído</string>
+    <string name="ui_done_selecting">Concluir seleção</string>
     <string name="ui_download_progress">A transferir %1$s de %2$s</string>
     <string name="ui_downloaded">Transferido</string>
     <string name="ui_duration">Duração</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Guardar na biblioteca</string>
     <string name="ui_save_queue">Guardar a fila numa lista de reprodução</string>
     <string name="ui_seek">Posição da reprodução</string>
+    <string name="ui_select_all">Selecionar tudo</string>
+    <string name="ui_select_none">Desmarcar tudo</string>
+    <string name="ui_select_songs">Selecionar faixas</string>
+    <string name="ui_selected_count">Selecionadas: %1$s</string>
     <string name="ui_share">Partilhar</string>
     <string name="ui_shuffle">Aleatório</string>
     <string name="ui_shuffle_play">Tocar no aleatório</string>

@@ -197,6 +197,7 @@
     <string name="ui_delete">Удалить</string>
     <string name="ui_dislike_song">Поставить «Не нравится»</string>
     <string name="ui_done">Готово</string>
+    <string name="ui_done_selecting">Завершить выбор</string>
     <string name="ui_download_progress">Загрузка: %1$s из %2$s</string>
     <string name="ui_downloaded">Скачано</string>
     <string name="ui_duration">Длительность</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Сохранить в медиатеку</string>
     <string name="ui_save_queue">Сохранить очередь в плейлист</string>
     <string name="ui_seek">Позиция воспроизведения</string>
+    <string name="ui_select_all">Выбрать все</string>
+    <string name="ui_select_none">Снять выделение</string>
+    <string name="ui_select_songs">Выберите треки</string>
+    <string name="ui_selected_count">Выбрано: %1$s</string>
     <string name="ui_share">Поделиться</string>
     <string name="ui_shuffle">Перемешать</string>
     <string name="ui_shuffle_play">Воспроизвести вперемешку</string>

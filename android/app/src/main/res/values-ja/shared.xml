@@ -197,6 +197,7 @@
     <string name="ui_delete">削除</string>
     <string name="ui_dislike_song">曲に低評価を付ける</string>
     <string name="ui_done">完了</string>
+    <string name="ui_done_selecting">選択を終了</string>
     <string name="ui_download_progress">%2$s 件中 %1$s 件をダウンロード中</string>
     <string name="ui_downloaded">ダウンロード済み</string>
     <string name="ui_duration">再生時間</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">ライブラリに保存</string>
     <string name="ui_save_queue">再生キューをプレイリストに保存</string>
     <string name="ui_seek">再生位置</string>
+    <string name="ui_select_all">すべて選択</string>
+    <string name="ui_select_none">すべての選択を解除</string>
+    <string name="ui_select_songs">曲を選択</string>
+    <string name="ui_selected_count">%1$s 件選択中</string>
     <string name="ui_share">共有</string>
     <string name="ui_shuffle">シャッフル</string>
     <string name="ui_shuffle_play">シャッフル再生</string>

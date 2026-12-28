@@ -197,6 +197,7 @@
     <string name="ui_delete">删除</string>
     <string name="ui_dislike_song">不喜欢歌曲</string>
     <string name="ui_done">完成</string>
+    <string name="ui_done_selecting">完成选择</string>
     <string name="ui_download_progress">正在下载 %2$s 的 %1$s</string>
     <string name="ui_downloaded">已下载</string>
     <string name="ui_duration">持续时间</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">保存到库</string>
     <string name="ui_save_queue">将队列保存到播放列表</string>
     <string name="ui_seek">寻求</string>
+    <string name="ui_select_all">选择全部</string>
+    <string name="ui_select_none">不选择</string>
+    <string name="ui_select_songs">选择歌曲</string>
+    <string name="ui_selected_count">已选择：%1$s</string>
     <string name="ui_share">分享</string>
     <string name="ui_shuffle">随机播放</string>
     <string name="ui_shuffle_play">随机播放</string>

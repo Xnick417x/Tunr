@@ -197,6 +197,7 @@
     <string name="ui_delete">حذف</string>
     <string name="ui_dislike_song">عدم الإعجاب بالأغنية</string>
     <string name="ui_done">تم</string>
+    <string name="ui_done_selecting">إنهاء التحديد</string>
     <string name="ui_download_progress">جارٍ تنزيل %1$s من %2$s</string>
     <string name="ui_downloaded">تم التنزيل</string>
     <string name="ui_duration">المدة</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">حفظ في المكتبة</string>
     <string name="ui_save_queue">حفظ قائمة الانتظار في قائمة تشغيل</string>
     <string name="ui_seek">تقديم أو تأخير</string>
+    <string name="ui_select_all">تحديد الكل</string>
+    <string name="ui_select_none">إلغاء التحديد</string>
+    <string name="ui_select_songs">تحديد أغانٍ</string>
+    <string name="ui_selected_count">المحدد: %1$s</string>
     <string name="ui_share">مشاركة</string>
     <string name="ui_shuffle">عشوائي</string>
     <string name="ui_shuffle_play">تشغيل عشوائي</string>

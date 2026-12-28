@@ -197,6 +197,7 @@
     <string name="ui_delete">מחיקה</string>
     <string name="ui_dislike_song">דיסלייק לשיר</string>
     <string name="ui_done">סיום</string>
+    <string name="ui_done_selecting">סיום הבחירה</string>
     <string name="ui_download_progress">מורדים %1$s מתוך %2$s</string>
     <string name="ui_downloaded">הורד</string>
     <string name="ui_duration">משך</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">שמירה בספרייה</string>
     <string name="ui_save_queue">שמירת התור בפלייליסט</string>
     <string name="ui_seek">דילוג</string>
+    <string name="ui_select_all">בחירת הכול</string>
+    <string name="ui_select_none">ביטול הבחירה</string>
+    <string name="ui_select_songs">בחירת שירים</string>
+    <string name="ui_selected_count">נבחרו: %1$s</string>
     <string name="ui_share">שיתוף</string>
     <string name="ui_shuffle">ערבוב</string>
     <string name="ui_shuffle_play">הפעלה בערבוב</string>

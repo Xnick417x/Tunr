@@ -197,6 +197,7 @@
     <string name="ui_delete">Sil</string>
     <string name="ui_dislike_song">Şarkıyı beğenmedim</string>
     <string name="ui_done">Bitti</string>
+    <string name="ui_done_selecting">Seçim tamamlandı</string>
     <string name="ui_download_progress">%2$s\'nin %1$s\'si indiriliyor</string>
     <string name="ui_downloaded">İndirildi</string>
     <string name="ui_duration">Süre</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Kitaplığa kaydet</string>
     <string name="ui_save_queue">Sırayı bir çalma listesine kaydet</string>
     <string name="ui_seek">Ara</string>
+    <string name="ui_select_all">Tümünü seç</string>
+    <string name="ui_select_none">Hiçbirini seçme</string>
+    <string name="ui_select_songs">Şarkıları seçin</string>
+    <string name="ui_selected_count">Seçilen: %1$s</string>
     <string name="ui_share">Paylaş</string>
     <string name="ui_shuffle">Karıştır</string>
     <string name="ui_shuffle_play">Karışık çalma</string>

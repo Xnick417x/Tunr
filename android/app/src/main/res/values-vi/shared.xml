@@ -197,6 +197,7 @@
     <string name="ui_delete">Xóa</string>
     <string name="ui_dislike_song">Không thích bài hát</string>
     <string name="ui_done">Xong</string>
+    <string name="ui_done_selecting">Chọn xong</string>
     <string name="ui_download_progress">Đang tải xuống %1$s của %2$s</string>
     <string name="ui_downloaded">Đã tải xuống</string>
     <string name="ui_duration">Thời lượng</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">Lưu vào thư viện</string>
     <string name="ui_save_queue">Lưu hàng đợi vào danh sách phát</string>
     <string name="ui_seek">Tìm kiếm</string>
+    <string name="ui_select_all">Chọn tất cả</string>
+    <string name="ui_select_none">Không chọn gì</string>
+    <string name="ui_select_songs">Chọn bài hát</string>
+    <string name="ui_selected_count">Đã chọn: %1$s</string>
     <string name="ui_share">Chia sẻ</string>
     <string name="ui_shuffle">Xáo trộn</string>
     <string name="ui_shuffle_play">Chơi ngẫu nhiên</string>

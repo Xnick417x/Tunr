@@ -197,6 +197,7 @@
     <string name="ui_delete">Löschen</string>
     <string name="ui_dislike_song">Gefällt mir nicht</string>
     <string name="ui_done">Fertig</string>
+    <string name="ui_done_selecting">Auswahl abschließen</string>
     <string name="ui_download_progress">Lade %1$s von %2$s herunter</string>
     <string name="ui_downloaded">Heruntergeladen</string>
     <string name="ui_duration">Dauer</string>
@@ -227,6 +228,10 @@
     <string name="ui_save_library">In Mediathek speichern</string>
     <string name="ui_save_queue">Warteschlange in einer Playlist speichern</string>
     <string name="ui_seek">Wiedergabeposition</string>
+    <string name="ui_select_all">Alle auswählen</string>
+    <string name="ui_select_none">Auswahl aufheben</string>
+    <string name="ui_select_songs">Titel auswählen</string>
+    <string name="ui_selected_count">Ausgewählt: %1$s</string>
     <string name="ui_share">Teilen</string>
     <string name="ui_shuffle">Zufällig</string>
     <string name="ui_shuffle_play">Zufällig abspielen</string>

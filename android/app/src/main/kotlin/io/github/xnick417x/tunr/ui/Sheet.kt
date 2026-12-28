@@ -218,7 +218,7 @@ fun share(context: android.content.Context, url: String) {
 }
 
 @Composable
-fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, load: Load<Collection>? = null, queueKey: Long? = null, playing: Boolean = false, forget: (() -> Unit)? = null) = Menu {
+fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, load: Load<Collection>? = null, queueKey: Long? = null, playing: Boolean = false, forget: (() -> Unit)? = null, select: (() -> Unit)? = null) = Menu {
     val context = LocalContext.current
     LaunchedEffect(t.id) { Likes.look(t) }
     fun pick(run: () -> Unit) {
@@ -235,13 +235,7 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { Sheets.show { AddToPlaylist(listOf(t)) } }
     if (playlist != null && setId != null) MenuRow(Glyph.Trash2, stringResource(R.string.ui_remove_playlist)) {
         pick {
-            act {
-                tell("remove_from_playlist", "playlist" to playlist.id, "items" to listOf(listOf(t.id, setId)))
-                load?.value?.let { c ->
-                    val i = c.setIds.indexOf(setId)
-                    if (i >= 0) load.value = c.copy(tracks = c.tracks.filterIndexed { n, _ -> n != i }, setIds = c.setIds.filterIndexed { n, _ -> n != i })
-                }
-            }
+            act { playlist.dropAt(listOf(playlist.setIds.indexOf(setId)), load) }
         }
     }
     val kept = Downloads.all[t.id]
@@ -257,6 +251,7 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
     if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
     if (!t.episode) MenuRow(Glyph.X, stringResource(R.string.hide_what)) { Sheets.show { HideSheet(t) } }
+    if (select != null) MenuRow(Glyph.ListChecks, stringResource(R.string.ui_select_songs)) { pick(select) }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, t.url) } }
     MenuRow(Glyph.Info, stringResource(R.string.ui_song_info)) { Sheets.show { SongInfo(t) } }
     if (forget != null) MenuRow(Glyph.Trash2, stringResource(R.string.remove_from_history)) { pick(forget) }
@@ -492,7 +487,7 @@ private fun EditPlaylist(c: Collection, load: Load<Collection>) = Sheet(stringRe
 }
 
 @Composable
-private fun AddToPlaylist(tracks: List<Track>) = Sheet(stringResource(R.string.ui_add_playlist), scroll = false) {
+fun AddToPlaylist(tracks: List<Track>) = Sheet(stringResource(R.string.ui_add_playlist), scroll = false) {
     val lists = rememberLoad("library/saved_playlists") { Engine.ask<List<Card>>("saved_playlists") }
     val with = rememberLoad("with/${tracks.singleOrNull()?.id}") { tracks.singleOrNull()?.let { Engine.ask<Set<String>>("playlists_with", "id" to it.id) } ?: emptySet() }
     val added = stringResource(R.string.added_to_playlist)
