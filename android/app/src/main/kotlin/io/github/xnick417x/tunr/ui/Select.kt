@@ -78,6 +78,10 @@ fun Tick(on: Boolean) = Box(Modifier.size(44.dp), Alignment.Center) {
 @Composable
 fun SelectBar(picks: Selection, all: List<Any>, tracks: List<Track>, modifier: Modifier, drop: Pair<Int, () -> Unit>? = null) = AnimatedVisibility(picks.on, modifier, fadeIn() + slideInVertically { it / 2 }, fadeOut() + slideOutVertically { it / 2 }) {
     androidx.activity.compose.BackHandler { picks.stop() }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        Nav.picking = true
+        onDispose { Nav.picking = false }
+    }
     val next = stringResource(R.string.plays_next)
     val queued = stringResource(R.string.added_to_queue)
     val some = tracks.isNotEmpty()

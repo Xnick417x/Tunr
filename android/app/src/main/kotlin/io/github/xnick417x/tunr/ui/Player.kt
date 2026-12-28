@@ -531,11 +531,11 @@ private fun Modifier.keepsHeight(most: IntArray, tools: () -> Float, onCut: (Int
 
 // Looks at a finger before the lyrics do. They move by themselves, and a list that moves takes every touch.
 // Rows that scroll sideways keep theirs, unless the finger comes in from the left edge.
-fun Modifier.dragsRight(rows: Boolean, onDrag: (Float) -> Unit, edge: Int = 32, able: () -> Boolean = { true }, onEnd: (Float) -> Unit) = pointerInput(rows) {
+fun Modifier.dragsRight(rows: Boolean, onDrag: (Float) -> Unit, edge: () -> Int = { 32 }, able: () -> Boolean = { true }, onEnd: (Float) -> Unit) = pointerInput(rows) {
     awaitEachGesture {
         val down = awaitFirstDown(false, PointerEventPass.Initial)
         if (!able()) return@awaitEachGesture
-        val pass = if (rows && down.position.x > edge.dp.toPx()) PointerEventPass.Main else PointerEventPass.Initial
+        val pass = if (rows && down.position.x > edge().dp.toPx()) PointerEventPass.Main else PointerEventPass.Initial
         val speed = VelocityTracker()
         var gone = Offset.Zero
         var on = false

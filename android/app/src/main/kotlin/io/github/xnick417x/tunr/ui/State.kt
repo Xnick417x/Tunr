@@ -56,7 +56,7 @@ sealed interface Page {
     data object SpotifySignIn : Page
 }
 
-// Settings and what it opens go back when they're dragged to the right.
+// Settings and what it opens come and go quickly.
 val Page.ofSettings get() = this in setOf(Page.Settings, Page.Equalizer, Page.Lyrics, Page.Themes, Page.Credits, Page.Hidden, Page.SignIn, Page.Import, Page.SpotifySignIn, Page.HomeSections, Page.Stats)
 
 enum class Tab(val root: Page) { Home(Page.Home), Explore(Page.Explore), Search(Page.Search), Library(Page.Library) }
@@ -93,6 +93,10 @@ object Nav {
     val page get() = stack.last()
     val canGoBack get() = stack.size > 1 || tab != Tab.Home
     val spot get() = Spot(tab, stack.size, page)
+
+    // While songs are picked, a finger on the page doesn't leave it.
+    var picking = false
+    val leaves get() = stack.size > 1 && !player && !picking
 
     // Where going back leads.
     val before get() = if (stack.size > 1) Spot(tab, stack.size - 1, stack[stack.size - 2]) else stacks.getValue(Tab.Home).let { Spot(Tab.Home, it.size, it.last()) }

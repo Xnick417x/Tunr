@@ -254,8 +254,8 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
         all.forEach { a -> MenuRow(Glyph.User, if (all.size == 1 && !t.episode) stringResource(R.string.player_go_to_artist) else a.name) { Nav.open(Page.Artist(a.id!!)) } }
     }
     val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
-    if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
     MenuRow(Glyph.Users, stringResource(R.string.player_comments)) { Sheets.show { CommentsSheet(t) } }
+    if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
     if (!t.episode) MenuRow(Glyph.X, stringResource(R.string.hide_what)) { Sheets.show { HideSheet(t) } }
     if (select != null) MenuRow(Glyph.ListChecks, stringResource(R.string.ui_select_songs)) { pick(select) }
     MenuRow(Glyph.Share2, stringResource(R.string.ui_share)) { pick { share(context, t.url) } }

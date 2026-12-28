@@ -169,7 +169,10 @@
     <string name="backup_newer">Bản sao lưu này từ Tunr mới hơn. Hãy cập nhật Tunr trước.</string>
     <string name="home_sections">Các mục trên Trang chủ</string>
     <string name="home_sections_desc">Di chuyển hoặc ẩn những mục bạn không dùng</string>
-    <string name="home_sections_about">Kéo tay nắm của một mục để di chuyển. Tắt mục đó để ẩn khỏi Trang chủ.</string>
+    <string name="home_sections_about">Kéo tay nắm của một mục để di chuyển. Nhấn nút đỏ để bỏ mục đó khỏi Trang chủ.</string>
+    <string name="home_sections_hidden">Không có trên Trang chủ</string>
+    <string name="home_sections_reset">Đặt lại Trang chủ</string>
+    <string name="home_sections_reset_done">Trang chủ đã trở lại như cũ</string>
     <string name="home_arrange">Sắp xếp Trang chủ</string>
     <string name="settings_find">Tìm trong cài đặt</string>
     <string name="settings_find_none">Không có cài đặt nào như vậy</string>

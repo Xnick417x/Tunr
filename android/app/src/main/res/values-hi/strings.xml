@@ -169,7 +169,10 @@
     <string name="backup_newer">यह बैकअप नए Tunr का है। पहले Tunr अपडेट करें।</string>
     <string name="home_sections">होम के सेक्शन</string>
     <string name="home_sections_desc">इन्हें खिसकाएँ, या जो काम न आएँ उन्हें छिपाएँ</string>
-    <string name="home_sections_about">सेक्शन को खिसकाने के लिए उसका हैंडल खींचें। होम से छिपाने के लिए उसे बंद करें।</string>
+    <string name="home_sections_about">सेक्शन को खिसकाने के लिए उसका हैंडल खींचें। होम से हटाने के लिए लाल बटन दबाएं।</string>
+    <string name="home_sections_hidden">होम पर नहीं</string>
+    <string name="home_sections_reset">होम रीसेट करें</string>
+    <string name="home_sections_reset_done">होम फिर से सामान्य है</string>
     <string name="home_arrange">होम व्यवस्थित करें</string>
     <string name="settings_find">सेटिंग में खोजें</string>
     <string name="settings_find_none">ऐसी कोई सेटिंग नहीं है</string>

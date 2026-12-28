@@ -169,7 +169,10 @@
     <string name="backup_newer">Esta cópia é de um Tunr mais recente. Atualiza primeiro o Tunr.</string>
     <string name="home_sections">Secções do Início</string>
     <string name="home_sections_desc">Move-as ou oculta as que nunca usas</string>
-    <string name="home_sections_about">Arrasta uma secção pela pega para a mover. Desliga-a para a ocultar do Início.</string>
+    <string name="home_sections_about">Arrasta uma secção pela pega para a mover. Toca no botão vermelho para a tirar do Início.</string>
+    <string name="home_sections_hidden">Fora do Início</string>
+    <string name="home_sections_reset">Repor o Início</string>
+    <string name="home_sections_reset_done">O Início voltou ao normal</string>
     <string name="home_arrange">Organizar o Início</string>
     <string name="settings_find">Pesquisar nas definições</string>
     <string name="settings_find_none">Nenhuma definição assim</string>

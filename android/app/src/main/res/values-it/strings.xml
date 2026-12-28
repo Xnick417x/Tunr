@@ -169,7 +169,10 @@
     <string name="backup_newer">Questo backup viene da un Tunr più recente. Prima aggiorna Tunr.</string>
     <string name="home_sections">Sezioni della Home</string>
     <string name="home_sections_desc">Spostale, o nascondi quelle che non usi mai</string>
-    <string name="home_sections_about">Trascina una sezione dalla maniglia per spostarla. Disattivala per nasconderla dalla Home.</string>
+    <string name="home_sections_about">Trascina una sezione dalla maniglia per spostarla. Tocca il pulsante rosso per toglierla dalla Home.</string>
+    <string name="home_sections_hidden">Non nella Home</string>
+    <string name="home_sections_reset">Ripristina la Home</string>
+    <string name="home_sections_reset_done">La Home è tornata come prima</string>
     <string name="home_arrange">Organizza la Home</string>
     <string name="settings_find">Cerca nelle impostazioni</string>
     <string name="settings_find_none">Nessuna impostazione simile</string>

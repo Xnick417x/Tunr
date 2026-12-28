@@ -169,7 +169,10 @@
     <string name="backup_newer">ข้อมูลสำรองนี้มาจาก Tunr ที่ใหม่กว่า อัปเดต Tunr ก่อน</string>
     <string name="home_sections">ส่วนต่าง ๆ ของหน้าแรก</string>
     <string name="home_sections_desc">ย้ายหรือซ่อนส่วนที่คุณไม่เคยใช้</string>
-    <string name="home_sections_about">ลากที่จับของส่วนเพื่อย้าย ปิดเพื่อซ่อนจากหน้าแรก</string>
+    <string name="home_sections_about">ลากที่จับของส่วนเพื่อย้าย แตะปุ่มสีแดงเพื่อนำออกจากหน้าแรก</string>
+    <string name="home_sections_hidden">ไม่อยู่ในหน้าแรก</string>
+    <string name="home_sections_reset">รีเซ็ตหน้าแรก</string>
+    <string name="home_sections_reset_done">หน้าแรกกลับเป็นปกติแล้ว</string>
     <string name="home_arrange">จัดหน้าแรก</string>
     <string name="settings_find">ค้นหาการตั้งค่า</string>
     <string name="settings_find_none">ไม่มีการตั้งค่าแบบนั้น</string>

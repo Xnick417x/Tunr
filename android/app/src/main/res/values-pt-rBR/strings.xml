@@ -169,7 +169,10 @@
     <string name="backup_newer">Este backup é de um Tunr mais novo. Atualize o Tunr primeiro.</string>
     <string name="home_sections">Seções do Início</string>
     <string name="home_sections_desc">Mova-as ou oculte as que você nunca usa</string>
-    <string name="home_sections_about">Arraste uma seção pela alça para movê-la. Desative-a para ocultá-la do Início.</string>
+    <string name="home_sections_about">Arraste uma seção pela alça para movê-la. Toque no botão vermelho para tirá-la do Início.</string>
+    <string name="home_sections_hidden">Fora do Início</string>
+    <string name="home_sections_reset">Redefinir o Início</string>
+    <string name="home_sections_reset_done">O Início voltou ao normal</string>
     <string name="home_arrange">Organizar o Início</string>
     <string name="settings_find">Buscar nas configurações</string>
     <string name="settings_find_none">Nenhuma configuração assim</string>

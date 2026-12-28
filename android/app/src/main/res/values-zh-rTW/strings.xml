@@ -169,7 +169,10 @@
     <string name="backup_newer">這個備份來自較新的 Tunr。請先更新 Tunr。</string>
     <string name="home_sections">首頁區塊</string>
     <string name="home_sections_desc">移動區塊，或隱藏從不使用的</string>
-    <string name="home_sections_about">拖曳控點即可移動區塊。關閉即可從首頁隱藏。</string>
+    <string name="home_sections_about">拖曳控點即可移動區塊。輕觸紅色按鈕即可從首頁移除。</string>
+    <string name="home_sections_hidden">不在首頁</string>
+    <string name="home_sections_reset">重設首頁</string>
+    <string name="home_sections_reset_done">首頁已恢復原樣</string>
     <string name="home_arrange">整理首頁</string>
     <string name="settings_find">搜尋設定</string>
     <string name="settings_find_none">沒有這樣的設定</string>

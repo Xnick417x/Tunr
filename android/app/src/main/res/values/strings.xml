@@ -170,7 +170,10 @@
     <string name="backup_newer">This backup is from a newer Tunr. Update Tunr first.</string>
     <string name="home_sections">Home sections</string>
     <string name="home_sections_desc">Move them, or hide the ones you never use</string>
-    <string name="home_sections_about">Drag a section by its handle to move it. Turn it off to hide it from Home.</string>
+    <string name="home_sections_about">Drag a section by its handle to move it. Tap the red button to take it off Home.</string>
+    <string name="home_sections_hidden">Not on Home</string>
+    <string name="home_sections_reset">Reset Home</string>
+    <string name="home_sections_reset_done">Home is back to normal</string>
     <string name="home_arrange">Arrange Home</string>
     <string name="settings_find">Search settings</string>
     <string name="settings_find_none">No setting like that</string>

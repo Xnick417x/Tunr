@@ -169,7 +169,10 @@
     <string name="backup_newer">هذه النسخة من إصدار أحدث من Tunr. حدّث Tunr أولًا.</string>
     <string name="home_sections">أقسام الصفحة الرئيسية</string>
     <string name="home_sections_desc">انقلها أو أخفِ ما لا تستخدمه</string>
-    <string name="home_sections_about">اسحب القسم من مقبضه لنقله. أوقفه لإخفائه من الصفحة الرئيسية.</string>
+    <string name="home_sections_about">اسحب القسم من مقبضه لنقله. اضغط على الزر الأحمر لإزالته من الصفحة الرئيسية.</string>
+    <string name="home_sections_hidden">ليست في الصفحة الرئيسية</string>
+    <string name="home_sections_reset">إعادة ضبط الصفحة الرئيسية</string>
+    <string name="home_sections_reset_done">عادت الصفحة الرئيسية إلى وضعها الطبيعي</string>
     <string name="home_arrange">ترتيب الصفحة الرئيسية</string>
     <string name="settings_find">البحث في الإعدادات</string>
     <string name="settings_find_none">لا يوجد إعداد كهذا</string>

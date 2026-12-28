@@ -169,7 +169,10 @@
     <string name="backup_newer">Ця копія з новішої версії Tunr. Спершу оновіть Tunr.</string>
     <string name="home_sections">Розділи головної</string>
     <string name="home_sections_desc">Перемістіть їх або приховайте непотрібні</string>
-    <string name="home_sections_about">Перетягніть розділ за ручку, щоб перемістити його. Вимкніть, щоб приховати з головної.</string>
+    <string name="home_sections_about">Перетягніть розділ за ручку, щоб перемістити його. Натисніть червону кнопку, щоб прибрати його з головної.</string>
+    <string name="home_sections_hidden">Не на головній</string>
+    <string name="home_sections_reset">Скинути головну</string>
+    <string name="home_sections_reset_done">Головна знову як звичайно</string>
     <string name="home_arrange">Упорядкувати головну</string>
     <string name="settings_find">Пошук у налаштуваннях</string>
     <string name="settings_find_none">Такого налаштування немає</string>

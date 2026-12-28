@@ -169,7 +169,10 @@
     <string name="backup_newer">Эта копия из более новой версии Tunr. Сначала обновите Tunr.</string>
     <string name="home_sections">Разделы главной</string>
     <string name="home_sections_desc">Переместите их или скройте ненужные</string>
-    <string name="home_sections_about">Перетащите раздел за ручку, чтобы переместить его. Выключите, чтобы скрыть с главной.</string>
+    <string name="home_sections_about">Перетащите раздел за ручку, чтобы переместить его. Нажмите красную кнопку, чтобы убрать его с главной.</string>
+    <string name="home_sections_hidden">Не на главной</string>
+    <string name="home_sections_reset">Сбросить главную</string>
+    <string name="home_sections_reset_done">Главная снова как обычно</string>
     <string name="home_arrange">Настроить главную</string>
     <string name="settings_find">Поиск в настройках</string>
     <string name="settings_find_none">Такой настройки нет</string>

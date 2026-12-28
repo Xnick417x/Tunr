@@ -169,7 +169,10 @@
     <string name="backup_newer">Diese Sicherung stammt von einem neueren Tunr. Aktualisiere Tunr zuerst.</string>
     <string name="home_sections">Bereiche der Startseite</string>
     <string name="home_sections_desc">Verschiebe sie oder blende aus, was du nie nutzt</string>
-    <string name="home_sections_about">Ziehe einen Bereich am Griff, um ihn zu verschieben. Schalte ihn aus, um ihn auf der Startseite auszublenden.</string>
+    <string name="home_sections_about">Ziehe einen Bereich am Griff, um ihn zu verschieben. Tippe auf den roten Knopf, um ihn von der Startseite zu nehmen.</string>
+    <string name="home_sections_hidden">Nicht auf der Startseite</string>
+    <string name="home_sections_reset">Startseite zurücksetzen</string>
+    <string name="home_sections_reset_done">Die Startseite ist wieder wie am Anfang</string>
     <string name="home_arrange">Startseite anordnen</string>
     <string name="settings_find">Einstellungen durchsuchen</string>
     <string name="settings_find_none">Keine solche Einstellung</string>

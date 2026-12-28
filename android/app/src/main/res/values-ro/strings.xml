@@ -169,7 +169,10 @@
     <string name="backup_newer">Această copie este dintr-un Tunr mai nou. Actualizează întâi Tunr.</string>
     <string name="home_sections">Secțiunile paginii principale</string>
     <string name="home_sections_desc">Mută-le sau ascunde-le pe cele nefolosite</string>
-    <string name="home_sections_about">Trage o secțiune de mâner ca să o muți. Dezactiveaz-o ca să o ascunzi din pagina principală.</string>
+    <string name="home_sections_about">Trage o secțiune de mâner ca să o muți. Atinge butonul roșu ca să o scoți din pagina principală.</string>
+    <string name="home_sections_hidden">Nu sunt pe pagina principală</string>
+    <string name="home_sections_reset">Resetează pagina principală</string>
+    <string name="home_sections_reset_done">Pagina principală e din nou ca la început</string>
     <string name="home_arrange">Aranjează pagina principală</string>
     <string name="settings_find">Caută în setări</string>
     <string name="settings_find_none">Nu există o astfel de setare</string>

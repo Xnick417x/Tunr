@@ -169,7 +169,10 @@
     <string name="backup_newer">Cette sauvegarde vient d\'un Tunr plus récent. Mettez d\'abord Tunr à jour.</string>
     <string name="home_sections">Sections de l\'accueil</string>
     <string name="home_sections_desc">Déplacez-les, ou masquez celles que vous n\'utilisez jamais</string>
-    <string name="home_sections_about">Faites glisser une section par sa poignée pour la déplacer. Désactivez-la pour la masquer de l\'accueil.</string>
+    <string name="home_sections_about">Faites glisser une section par sa poignée pour la déplacer. Touchez le bouton rouge pour la retirer de l\'accueil.</string>
+    <string name="home_sections_hidden">Absentes de l\'accueil</string>
+    <string name="home_sections_reset">Réinitialiser l\'accueil</string>
+    <string name="home_sections_reset_done">L\'accueil est revenu à la normale</string>
     <string name="home_arrange">Organiser l\'accueil</string>
     <string name="settings_find">Rechercher dans les paramètres</string>
     <string name="settings_find_none">Aucun paramètre de ce genre</string>

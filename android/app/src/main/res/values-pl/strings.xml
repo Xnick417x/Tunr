@@ -169,7 +169,10 @@
     <string name="backup_newer">Ta kopia pochodzi z nowszego Tunr. Najpierw zaktualizuj Tunr.</string>
     <string name="home_sections">Sekcje strony głównej</string>
     <string name="home_sections_desc">Przesuń je lub ukryj te, których nie używasz</string>
-    <string name="home_sections_about">Przeciągnij sekcję za uchwyt, aby ją przesunąć. Wyłącz ją, aby ukryć ją na stronie głównej.</string>
+    <string name="home_sections_about">Przeciągnij sekcję za uchwyt, aby ją przesunąć. Dotknij czerwonego przycisku, aby usunąć ją ze strony głównej.</string>
+    <string name="home_sections_hidden">Poza stroną główną</string>
+    <string name="home_sections_reset">Zresetuj stronę główną</string>
+    <string name="home_sections_reset_done">Strona główna wygląda jak dawniej</string>
     <string name="home_arrange">Ułóż stronę główną</string>
     <string name="settings_find">Szukaj w ustawieniach</string>
     <string name="settings_find_none">Nie ma takiego ustawienia</string>

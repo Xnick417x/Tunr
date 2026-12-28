@@ -169,7 +169,10 @@
     <string name="backup_newer">Esta copia es de un Tunr más reciente. Actualiza Tunr primero.</string>
     <string name="home_sections">Secciones de Inicio</string>
     <string name="home_sections_desc">Muévelas u oculta las que nunca usas</string>
-    <string name="home_sections_about">Arrastra una sección por su asa para moverla. Desactívala para ocultarla de Inicio.</string>
+    <string name="home_sections_about">Arrastra una sección por su asa para moverla. Toca el botón rojo para quitarla de Inicio.</string>
+    <string name="home_sections_hidden">Fuera de Inicio</string>
+    <string name="home_sections_reset">Restablecer Inicio</string>
+    <string name="home_sections_reset_done">Inicio vuelve a estar como antes</string>
     <string name="home_arrange">Organizar Inicio</string>
     <string name="settings_find">Buscar en los ajustes</string>
     <string name="settings_find_none">No hay ningún ajuste así</string>

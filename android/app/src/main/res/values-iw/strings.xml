@@ -169,7 +169,10 @@
     <string name="backup_newer">הגיבוי הזה מגרסה חדשה יותר של Tunr. יש לעדכן קודם את Tunr.</string>
     <string name="home_sections">אזורים בדף הבית</string>
     <string name="home_sections_desc">אפשר להזיז אותם או להסתיר את מה שלא בשימוש</string>
-    <string name="home_sections_about">יש לגרור אזור בידית כדי להזיז אותו. כיבוי שלו מסתיר אותו מדף הבית.</string>
+    <string name="home_sections_about">יש לגרור אזור בידית כדי להזיז אותו. הקשה על הכפתור האדום מסירה אותו מדף הבית.</string>
+    <string name="home_sections_hidden">לא בדף הבית</string>
+    <string name="home_sections_reset">איפוס דף הבית</string>
+    <string name="home_sections_reset_done">דף הבית חזר לקדמותו</string>
     <string name="home_arrange">סידור דף הבית</string>
     <string name="settings_find">חיפוש בהגדרות</string>
     <string name="settings_find_none">אין הגדרה כזאת</string>

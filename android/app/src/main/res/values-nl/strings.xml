@@ -169,7 +169,10 @@
     <string name="backup_newer">Deze back-up komt van een nieuwere Tunr. Werk Tunr eerst bij.</string>
     <string name="home_sections">Onderdelen van Home</string>
     <string name="home_sections_desc">Verplaats ze, of verberg wat je nooit gebruikt</string>
-    <string name="home_sections_about">Sleep een onderdeel aan de greep om het te verplaatsen. Zet het uit om het op Home te verbergen.</string>
+    <string name="home_sections_about">Sleep een onderdeel aan de greep om het te verplaatsen. Tik op de rode knop om het van Home te halen.</string>
+    <string name="home_sections_hidden">Niet op Home</string>
+    <string name="home_sections_reset">Home herstellen</string>
+    <string name="home_sections_reset_done">Home is weer zoals het was</string>
     <string name="home_arrange">Home indelen</string>
     <string name="settings_find">Zoeken in instellingen</string>
     <string name="settings_find_none">Zo\'n instelling is er niet</string>

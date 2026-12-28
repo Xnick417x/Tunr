@@ -169,7 +169,10 @@
     <string name="backup_newer">Bu yedek daha yeni bir Tunr\'dan. Önce Tunr\'ı güncelle.</string>
     <string name="home_sections">Ana sayfa bölümleri</string>
     <string name="home_sections_desc">Yerlerini değiştir veya kullanmadıklarını gizle</string>
-    <string name="home_sections_about">Bir bölümü taşımak için tutamacından sürükle. Ana sayfada gizlemek için kapat.</string>
+    <string name="home_sections_about">Bir bölümü taşımak için tutamacından sürükle. Ana sayfadan kaldırmak için kırmızı düğmeye dokun.</string>
+    <string name="home_sections_hidden">Ana sayfada değil</string>
+    <string name="home_sections_reset">Ana sayfayı sıfırla</string>
+    <string name="home_sections_reset_done">Ana sayfa eski hâline döndü</string>
     <string name="home_arrange">Ana sayfayı düzenle</string>
     <string name="settings_find">Ayarlarda ara</string>
     <string name="settings_find_none">Böyle bir ayar yok</string>

@@ -282,7 +282,7 @@ private fun Pages(mini: Boolean) {
             throw e
         }
     }
-    // The same for a finger dragging a page of the settings to the right.
+    // The same for a finger dragging a page to the right, or down from its top.
     var out by remember { mutableFloatStateOf(0f) }
     fun drag(by: Float, wide: Int) {
         out = (out + by / wide).coerceIn(0f, 1f)
@@ -304,8 +304,9 @@ private fun Pages(mini: Boolean) {
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
     val room = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding() + (if (mini && !sideways()) 64.dp else 0.dp) + 58.dp + 22.dp)
     CompositionLocalProvider(LocalRoom provides room) {
+        // At the left edge it goes before what a row does when it is dragged. The settings have sliders there.
         // Watched from outside the pages, as a page that moves would throw off where the finger is.
-        val drags = Modifier.dragsRight(true, { drag(it, window.containerSize.width.coerceAtLeast(1)) }, 0, { Nav.page.ofSettings && !Nav.player }) { letGo(it) }.pullsDown({ Nav.page.ofSettings && !Nav.player }, { drag(it, (window.containerSize.height * 0.7f).roundToInt().coerceAtLeast(1)) }) { letGo(it, 0.15f) }
+        val drags = Modifier.dragsRight(true, { drag(it, window.containerSize.width.coerceAtLeast(1)) }, { if (Nav.page.ofSettings) 0 else 48 }, { Nav.leaves }) { letGo(it) }.pullsDown({ Nav.leaves }, { drag(it, (window.containerSize.height * 0.7f).roundToInt().coerceAtLeast(1)) }) { letGo(it, 0.15f) }
         rememberTransition(state, "page").AnimatedContent(drags, transitionSpec = {
             val (from, to) = initialState to targetState
             val deeper = if (to.depth > from.depth) to else from

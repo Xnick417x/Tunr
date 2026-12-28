@@ -169,7 +169,10 @@
     <string name="backup_newer">新しい Tunr のバックアップです。先に Tunr を更新してください。</string>
     <string name="home_sections">ホームのセクション</string>
     <string name="home_sections_desc">並べ替えたり、使わないものを非表示にしたりできます</string>
-    <string name="home_sections_about">ハンドルをドラッグするとセクションを移動できます。オフにするとホームで非表示になります。</string>
+    <string name="home_sections_about">ハンドルをドラッグするとセクションを移動できます。赤いボタンをタップするとホームから外れます。</string>
+    <string name="home_sections_hidden">ホームにないセクション</string>
+    <string name="home_sections_reset">ホームをリセット</string>
+    <string name="home_sections_reset_done">ホームを元に戻しました</string>
     <string name="home_arrange">ホームを整理</string>
     <string name="settings_find">設定を検索</string>
     <string name="settings_find_none">該当する設定はありません</string>
