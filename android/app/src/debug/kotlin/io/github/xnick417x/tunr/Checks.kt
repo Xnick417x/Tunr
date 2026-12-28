@@ -100,12 +100,14 @@ class Checks : Activity() {
                     val file = cacheDir.resolve("check-hear")
                     val words = intent.getStringExtra("version").orEmpty().replace('.', '+')
                     if (words.isEmpty()) withContext(Dispatchers.IO) { file.writeBytes(Streams.file(id, Streams.known[id] ?: return@withContext, 45) ?: return@withContext) }
-                    else withContext(Dispatchers.IO) {
-                        val found = java.net.URL("https://itunes.apple.com/search?entity=song&limit=1&term=$words").readText()
-                        val url = Regex("\"previewUrl\":\"([^\"]+)\"").find(found)?.groupValues?.get(1)
-                        if (url != null) file.writeBytes(java.net.URL(url).readBytes())
-                        Log.i("TunrCheck", "a preview of $words: ${file.length()} bytes")
-                    }
+                    else runCatching {
+                        withContext(Dispatchers.IO) {
+                            val found = java.net.URL("https://itunes.apple.com/search?entity=song&limit=1&term=$words").readText()
+                            val url = Regex("\"previewUrl\":\"([^\"]+)\"").find(found)?.groupValues?.get(1)
+                            if (url != null) file.writeBytes(java.net.URL(url).readBytes())
+                            Log.i("TunrCheck", "a preview of $words: ${file.length()} bytes")
+                        }
+                    }.onFailure { Log.i("TunrCheck", "no preview: $it") }
                     val sound = withContext(Dispatchers.Default) { runCatching { decoded(file.path, if (words.isEmpty()) 30 else 5, 14) }.getOrNull() }
                     file.delete()
                     Log.i("TunrCheck", "to be heard: $id ${sound?.size}")

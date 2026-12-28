@@ -97,6 +97,9 @@ private class Comments(val song: Track) {
     // The comment being answered, and the one its answers stand under.
     var answering by mutableStateOf<Pair<Comment, Comment>?>(null)
     var sending by mutableStateOf(false)
+
+    // Counts the new comments, so the list goes up to each one.
+    var written by mutableStateOf(0)
     private var job: Job? = null
 
     init {
@@ -266,7 +269,10 @@ private class Comments(val song: Track) {
     }
 
     private fun show(made: Comment, top: Comment?) {
-        if (top == null) list = listOf(made) + list
+        if (top == null) {
+            list = listOf(made) + list
+            written++
+        }
         else replies[top.id].let { r -> replies[top.id] = Replies(r?.list.orEmpty() + made, if (r == null) top.repliesToken else r.next, r?.busy == true) }
     }
 }
@@ -277,6 +283,7 @@ fun CommentsSheet(t: Track) = Sheet(stringResource(R.string.player_comments), sc
     val state = rememberLazyListState()
     val write = remember { FocusRequester() }
     LaunchedEffect(s.newest) { state.scrollToItem(0) }
+    LaunchedEffect(s.written) { if (s.written > 0) state.animateScrollToItem(0) }
     LaunchedEffect(s.answering) { if (s.answering != null) runCatching { write.requestFocus() } }
     if (s.orders.first != null && s.orders.second != null && s.list.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
