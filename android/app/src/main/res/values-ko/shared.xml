@@ -103,6 +103,7 @@
     <string name="player_start_radio">라디오 시작</string>
     <string name="player_sync_line">라인 동기화됨</string>
     <string name="player_sync_none">동기화되지 않음</string>
+    <string name="player_sync_syllable">음절 동기화됨</string>
     <string name="player_sync_word">워드 동기화됨</string>
     <string name="player_timing">타이밍</string>
     <string name="settings_about">정보</string>

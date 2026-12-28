@@ -103,6 +103,7 @@
     <string name="player_start_radio">Start radio</string>
     <string name="player_sync_line">Line synced</string>
     <string name="player_sync_none">Not synced</string>
+    <string name="player_sync_syllable">Syllable synced</string>
     <string name="player_sync_word">Word synced</string>
     <string name="player_timing">Timing</string>
     <string name="settings_about">About</string>

@@ -165,6 +165,7 @@ fun SettingsScreen() {
                 }
             } else {
                 Action(Glyph.CircleUser, stringResource(R.string.login_youtube), stringResource(R.string.nav_library_sign_in)) { Nav.open(Page.SignIn) }
+                phoneAccount { SignInAs.email = it; Nav.open(Page.SignIn) }?.let { pick -> Action(null, stringResource(R.string.phone_account), stringResource(R.string.phone_account_desc)) { pick() } }
             }
             Action(Glyph.ListPlus, stringResource(R.string.import_title), stringResource(R.string.import_desc)) { Nav.open(Page.Import) }
             Action(Glyph.TrendingUp, stringResource(R.string.stats_title), stringResource(R.string.stats_desc)) { Nav.open(Page.Stats) }
@@ -174,6 +175,7 @@ fun SettingsScreen() {
             Action(null, stringResource(R.string.themes), Themes.now.name) { Nav.open(Page.Themes) }
             Action(Glyph.House, stringResource(R.string.home_sections), stringResource(R.string.home_sections_desc)) { Nav.open(Page.HomeSections) }
             Toggle(stringResource(R.string.moving_background), stringResource(R.string.moving_background_desc), Prefs.movingBackground) { Prefs.movingBackground = it }
+            Toggle(stringResource(R.string.playlist_numbers), stringResource(R.string.playlist_numbers_desc), Prefs.playlistNumbers) { Prefs.playlistNumbers = it }
         }
         section(R.string.settings_playback) {
             Toggle(stringResource(R.string.settings_autoplay), stringResource(R.string.settings_autoplay_desc), Prefs.autoplay) { Prefs.autoplay = it }

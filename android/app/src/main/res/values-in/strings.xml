@@ -238,4 +238,9 @@
     <string name="comment_unsure">Mungkin belum terkirim. Periksa dulu sebelum mengirim lagi.</string>
     <string name="comment_held">YouTube sudah menerima komentarmu, tetapi belum menampilkannya.</string>
     <string name="stats_all_time">Sepanjang waktu</string>
+    <string name="playlist_numbers">Nomori lagu di playlist</string>
+    <string name="playlist_numbers_desc">Menampilkan urutan setiap lagu di samping sampulnya.</string>
+    <string name="added_by_you">Ditambahkan oleh Anda</string>
+    <string name="phone_account">Gunakan akun di ponsel ini</string>
+    <string name="phone_account_desc">Pilih dari daftar, dan alamatnya langsung terisi di halaman Google.</string>
 </resources>

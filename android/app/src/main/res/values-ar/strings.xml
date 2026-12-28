@@ -238,4 +238,9 @@
     <string name="comment_unsure">ربما لم يُنشر. تحقّق قبل إرساله مرة أخرى.</string>
     <string name="comment_held">وصل تعليقك إلى YouTube، لكنه لا يعرضه بعد.</string>
     <string name="stats_all_time">كل الوقت</string>
+    <string name="playlist_numbers">ترقيم الأغاني في قوائم التشغيل</string>
+    <string name="playlist_numbers_desc">يعرض ترتيب كل أغنية بجانب غلافها.</string>
+    <string name="added_by_you">أضفتها أنت</string>
+    <string name="phone_account">استخدام حساب على هذا الهاتف</string>
+    <string name="phone_account_desc">اختره من القائمة، فيُملأ عنوانه في صفحة Google.</string>
 </resources>

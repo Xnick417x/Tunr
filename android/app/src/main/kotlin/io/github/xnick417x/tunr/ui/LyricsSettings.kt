@@ -56,6 +56,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.zIndex
 import androidx.core.net.toUri
+import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.LYRIC_SOURCES
 import io.github.xnick417x.tunr.data.Local
@@ -148,16 +149,22 @@ fun Segments(names: List<String>, now: Int, modifier: Modifier = Modifier, onPic
     }
 }
 
+// How finely lyrics are timed, in words.
+internal fun Lyrics.timed() = when (sync) {
+    "Word" -> if (syllables) R.string.player_sync_syllable else R.string.player_sync_word
+    "Line" -> R.string.player_sync_line
+    else -> R.string.player_sync_none
+}
+
 @Composable
 private fun ThisSong() {
     val context = LocalContext.current
     val copied = stringResource(R.string.player_lyrics_copied)
-    val sync = mapOf("Word" to R.string.player_sync_word, "Line" to R.string.player_sync_line, "None" to R.string.player_sync_none)
     Lyric.sources.forEachIndexed { i, l ->
         Row(Modifier.fillMaxWidth().height(40.dp).tap { Lyric.pick(i) }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(19.dp)) { if (i == Lyric.picked) Icon(Glyph.Check, size = 19.dp, color = Ink.dim) }
             T(l.provider, Modifier.weight(1f).padding(start = 14.dp), size = 15.sp, weight = FontWeight.Medium)
-            T(stringResource(sync[l.sync] ?: R.string.player_sync_none), size = 13.sp, color = Ink.dim)
+            T(stringResource(l.timed()), size = 13.sp, color = Ink.dim)
         }
     }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {

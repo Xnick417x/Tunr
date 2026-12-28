@@ -103,6 +103,7 @@
     <string name="player_start_radio">Pornește radioul</string>
     <string name="player_sync_line">Sincronizare pe versuri</string>
     <string name="player_sync_none">Fără sincronizare</string>
+    <string name="player_sync_syllable">Sincronizare pe silabe</string>
     <string name="player_sync_word">Sincronizare pe cuvinte</string>
     <string name="player_timing">Sincronizare</string>
     <string name="settings_about">Despre</string>

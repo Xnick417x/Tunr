@@ -103,6 +103,7 @@
     <string name="player_start_radio">Mulai radio</string>
     <string name="player_sync_line">Sinkron per baris</string>
     <string name="player_sync_none">Tidak disinkronkan</string>
+    <string name="player_sync_syllable">Sinkron per suku kata</string>
     <string name="player_sync_word">Sinkron per kata</string>
     <string name="player_timing">Waktu</string>
     <string name="settings_about">Tentang</string>

@@ -238,4 +238,9 @@
     <string name="comment_unsure">Có thể chưa đăng được. Hãy kiểm tra trước khi gửi lại.</string>
     <string name="comment_held">YouTube đã nhận bình luận của bạn nhưng chưa hiển thị.</string>
     <string name="stats_all_time">Từ trước đến nay</string>
+    <string name="playlist_numbers">Đánh số bài hát trong danh sách phát</string>
+    <string name="playlist_numbers_desc">Hiện thứ tự của từng bài bên cạnh ảnh bìa.</string>
+    <string name="added_by_you">Do bạn thêm</string>
+    <string name="phone_account">Dùng tài khoản trên điện thoại này</string>
+    <string name="phone_account_desc">Chọn trong danh sách, địa chỉ sẽ được điền sẵn trên trang của Google.</string>
 </resources>

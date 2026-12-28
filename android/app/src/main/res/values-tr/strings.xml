@@ -238,4 +238,9 @@
     <string name="comment_unsure">Gönderilmemiş olabilir. Yeniden göndermeden önce bak.</string>
     <string name="comment_held">Yorumun YouTube\'da, ama henüz gösterilmiyor.</string>
     <string name="stats_all_time">Tüm zamanlar</string>
+    <string name="playlist_numbers">Çalma listelerindeki şarkıları numaralandır</string>
+    <string name="playlist_numbers_desc">Her şarkının sırasını kapağının yanında gösterir.</string>
+    <string name="added_by_you">Senin eklediğin</string>
+    <string name="phone_account">Bu telefondaki bir hesabı kullan</string>
+    <string name="phone_account_desc">Listeden seç, adresi Google\'ın sayfasında doldurulmuş olsun.</string>
 </resources>

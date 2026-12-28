@@ -103,6 +103,7 @@
     <string name="player_start_radio">بدء محطة راديو</string>
     <string name="player_sync_line">متزامنة بالأسطر</string>
     <string name="player_sync_none">غير متزامنة</string>
+    <string name="player_sync_syllable">متزامنة بالمقاطع</string>
     <string name="player_sync_word">متزامنة بالكلمات</string>
     <string name="player_timing">التوقيت</string>
     <string name="settings_about">حول</string>

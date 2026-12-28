@@ -238,4 +238,9 @@
     <string name="comment_unsure">हो सकता है यह पोस्ट न हुआ हो। दोबारा भेजने से पहले देख लें।</string>
     <string name="comment_held">YouTube को आपकी टिप्पणी मिल गई है, लेकिन वह अभी दिख नहीं रही।</string>
     <string name="stats_all_time">अब तक</string>
+    <string name="playlist_numbers">प्लेलिस्ट के गानों पर नंबर दिखाएँ</string>
+    <string name="playlist_numbers_desc">हर गाने का क्रम उसके कवर के पास दिखाता है।</string>
+    <string name="added_by_you">आपने जोड़ा</string>
+    <string name="phone_account">इस फ़ोन का कोई खाता इस्तेमाल करें</string>
+    <string name="phone_account_desc">सूची से चुनें, और उसका पता Google के पेज पर भरा हुआ मिलेगा।</string>
 </resources>

@@ -103,6 +103,7 @@
     <string name="player_start_radio">Radyoyu başlat</string>
     <string name="player_sync_line">Hat senkronize edildi</string>
     <string name="player_sync_none">Senkronize edilmedi</string>
+    <string name="player_sync_syllable">Hece senkronize edildi</string>
     <string name="player_sync_word">Kelime senkronize edildi</string>
     <string name="player_timing">Zamanlama</string>
     <string name="settings_about">Hakkında</string>

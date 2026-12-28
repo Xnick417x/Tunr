@@ -211,9 +211,22 @@ impl Streams {
         if !self.passed_over(id, Source::Hls) {
             return self.hls(api, id).await;
         }
-        anyhow::ensure!(!self.passed_over(id, Source::Kids), "YouTube refused this song's stream. Try again later.");
-        let vd = api.visitor_data(false).await?;
-        Ok(file(innertube::ios_producer_audio_stream(&http, id, &vd).await?, innertube::ios_producer_ua(), Source::Kids))
+        let failed = if self.passed_over(id, Source::Kids) {
+            anyhow::anyhow!("YouTube refused this song's stream. Try again later.")
+        } else {
+            let vd = api.visitor_data(false).await?;
+            match innertube::ios_producer_audio_stream(&http, id, &vd).await {
+                Ok(s) => return Ok(file(s, innertube::ios_producer_ua(), Source::Kids)),
+                Err(e) => e,
+            }
+        };
+        // Streams cut off for someone signed out can still be whole for the account.
+        if let Some(s) = &session
+            && let Ok(v) = self.account(api, s, id, want, signed_in_error).await
+        {
+            return Ok(v);
+        }
+        Err(failed)
     }
 
     // A song only an account gets. The web player's streams need Premium, the TV app's don't.

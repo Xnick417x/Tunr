@@ -238,4 +238,9 @@
     <string name="comment_unsure">可能未成功發布。再次傳送前請先查看。</string>
     <string name="comment_held">YouTube 已收到你的留言，但尚未顯示。</string>
     <string name="stats_all_time">所有時間</string>
+    <string name="playlist_numbers">為播放清單中的歌曲編號</string>
+    <string name="playlist_numbers_desc">在封面旁顯示每首歌的序號。</string>
+    <string name="added_by_you">由你加入</string>
+    <string name="phone_account">使用這支手機上的帳號</string>
+    <string name="phone_account_desc">從清單中選擇，Google 頁面上就會填好它的地址。</string>
 </resources>

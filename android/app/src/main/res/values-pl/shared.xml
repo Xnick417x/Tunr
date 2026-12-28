@@ -103,6 +103,7 @@
     <string name="player_start_radio">Uruchom radio</string>
     <string name="player_sync_line">Synchronizacja wierszami</string>
     <string name="player_sync_none">Bez synchronizacji</string>
+    <string name="player_sync_syllable">Synchronizacja sylabami</string>
     <string name="player_sync_word">Synchronizacja słowami</string>
     <string name="player_timing">Synchronizacja</string>
     <string name="settings_about">O aplikacji</string>

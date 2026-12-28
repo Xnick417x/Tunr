@@ -238,4 +238,9 @@
     <string name="comment_unsure">Puede que no se haya publicado. Compruébalo antes de volver a enviarlo.</string>
     <string name="comment_held">YouTube tiene tu comentario, pero aún no lo muestra.</string>
     <string name="stats_all_time">Desde siempre</string>
+    <string name="playlist_numbers">Numerar las canciones de las listas</string>
+    <string name="playlist_numbers_desc">Muestra la posición de cada canción junto a su portada.</string>
+    <string name="added_by_you">Añadida por ti</string>
+    <string name="phone_account">Usar una cuenta de este teléfono</string>
+    <string name="phone_account_desc">Elígela de la lista y su dirección ya aparecerá en la página de Google.</string>
 </resources>

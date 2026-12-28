@@ -103,6 +103,7 @@
     <string name="player_start_radio">开始广播</string>
     <string name="player_sync_line">线路已同步</string>
     <string name="player_sync_none">未同步</string>
+    <string name="player_sync_syllable">音节已同步</string>
     <string name="player_sync_word">字词已同步</string>
     <string name="player_timing">时机</string>
     <string name="settings_about">关于</string>

@@ -103,6 +103,7 @@
     <string name="player_start_radio">ラジオを開始</string>
     <string name="player_sync_line">行同期</string>
     <string name="player_sync_none">同期なし</string>
+    <string name="player_sync_syllable">音節同期</string>
     <string name="player_sync_word">単語同期</string>
     <string name="player_timing">タイミング</string>
     <string name="settings_about">アプリについて</string>

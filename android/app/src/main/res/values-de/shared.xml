@@ -103,6 +103,7 @@
     <string name="player_start_radio">Radio starten</string>
     <string name="player_sync_line">Zeilensynchron</string>
     <string name="player_sync_none">Nicht synchronisiert</string>
+    <string name="player_sync_syllable">Silbensynchron</string>
     <string name="player_sync_word">Wortsynchron</string>
     <string name="player_timing">Timing</string>
     <string name="settings_about">Über die App</string>
