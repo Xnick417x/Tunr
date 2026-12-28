@@ -112,8 +112,8 @@ class Crossfade(private val scope: CoroutineScope, private val make: () -> ExoPl
             var last = SystemClock.elapsedRealtime()
             // The next song goes on getting louder when the old one is over first.
             while (gone < length && !cutting && next.playbackState != Player.STATE_IDLE && next.playbackState != Player.STATE_ENDED) {
-                // Both stop when the music is paused, and the old song waits for a new one that still loads.
-                old.playWhenReady = next.playWhenReady
+                // Both stop when the music is paused or a call comes in, and the old song waits for a new one that still loads.
+                old.playWhenReady = next.isPlaying
                 val now = SystemClock.elapsedRealtime()
                 if (next.isPlaying) gone += now - last
                 last = now

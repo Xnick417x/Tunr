@@ -117,6 +117,7 @@ object Nav {
         // An episode names its show as its artist.
         val p = if (to is Page.Artist && to.id.startsWith("MPSP")) Page.Playlist(to.id) else to
         player = false
+        seek = null
         Sheets.close()
         if (page == p) return
         stack.add(p)
@@ -130,8 +131,8 @@ object Nav {
         is Target.Artist -> open(Page.Artist(t.id))
     }
 
-    // The song a list goes to once it's there.
-    var seek by mutableStateOf<String?>(null)
+    // The list that goes to a song once it's there, as in Playback.origin, and the song.
+    var seek by mutableStateOf<Pair<String, String>?>(null)
 
     // Where the music plays from.
     fun source(origin: String, song: String?) {
@@ -147,10 +148,11 @@ object Nav {
             else -> return
         }
         open(page)
-        if (page !is Page.Artist) seek = song
+        if (page !is Page.Artist) seek = song?.let { origin to it }
     }
 
     fun back() {
+        seek = null
         if (stack.size > 1) stack.removeAt(stack.lastIndex) else tab = Tab.Home
     }
 

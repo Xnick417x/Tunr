@@ -84,7 +84,7 @@ fun CollectionScreen(id: String, album: Boolean) {
             waits = false
         }
     }
-    Seeks(state, load.value, load.value?.continuation != null) { id ->
+    Seeks((if (album) "album/" else "playlist/") + id, state, load.value, load.value?.continuation != null) { id ->
         val c = load.value ?: return@Seeks null
         val shows = Hidden.list.shows(c.tracks)
         c.tracks.filter { shows(it) && (!Prefs.hideExplicit || !it.explicit) && it.found(find) }.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { it + if (c.tracks.size > 15) 2 else 1 }
@@ -128,10 +128,10 @@ fun CollectionScreen(id: String, album: Boolean) {
 
 // Goes to the song that plays, when the list was opened from the player. A long list loads a few more pages for it.
 @Composable
-private fun Seeks(state: LazyListState, list: Any?, more: Boolean, place: (String) -> Int?) {
-    var tries by remember { mutableStateOf(0) }
+private fun Seeks(origin: String, state: LazyListState, list: Any?, more: Boolean, place: (String) -> Int?) {
+    var tries by remember(Nav.seek) { mutableStateOf(0) }
     LaunchedEffect(list, Nav.seek) {
-        val id = Nav.seek ?: return@LaunchedEffect
+        val id = Nav.seek?.takeIf { it.first == origin }?.second ?: return@LaunchedEffect
         if (list == null) return@LaunchedEffect
         // The list has its rows a moment after its songs.
         delay(350)
@@ -344,7 +344,7 @@ private fun SongList(title: String, origin: String, tracks: List<Track>, empty: 
     val shows = Hidden.list.shows(tracks)
     var find by rememberSaveable { mutableStateOf("") }
     val state = rememberPageList()
-    Seeks(state, tracks, false) { id -> tracks.filter { shows(it) && it.found(find) }.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { it + 2 + (if (head != null) 1 else 0) + if (tracks.size > 15) 1 else 0 } }
+    Seeks(origin, state, tracks, false) { id -> tracks.filter { shows(it) && it.found(find) }.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { it + 2 + (if (head != null) 1 else 0) + if (tracks.size > 15) 1 else 0 } }
     // Looking for a song would load years of them.
     NearEnd(state, Triple(tracks.size, next, find)) { if (next != null && find.isBlank()) more() }
     LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current) {

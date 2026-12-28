@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.xnick417x.tunr.App
+import io.github.xnick417x.tunr.ui.Toasts
+import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.Twin
@@ -19,6 +21,7 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import io.github.xnick417x.tunr.data.early
@@ -95,12 +98,18 @@ object Lyric {
     // Lyrics found by hand or read from a file stay with the song they were picked for.
     fun use(l: Lyrics) {
         val song = id ?: return
-        store.edit().putString("pick $song", "own").apply()
         scope.launch {
-            withContext(Dispatchers.IO) {
-                mine.mkdirs()
-                File(mine, "$song.json").writeText(json.encodeToString(Lyrics.serializer(), l.copy(own = true)))
+            try {
+                withContext(Dispatchers.IO) {
+                    mine.mkdirs()
+                    val part = File(mine, "$song.part")
+                    part.writeText(json.encodeToString(Lyrics.serializer(), l.copy(own = true)))
+                    if (!part.renameTo(File(mine, "$song.json"))) throw IOException("the lyrics weren't kept")
+                }
+            } catch (e: IOException) {
+                return@launch Toasts.show(App.text(R.string.went_wrong))
             }
+            store.edit().putString("pick $song", "own").apply()
             if (song == id) load(Playback.track, again = true)
         }
     }

@@ -765,6 +765,9 @@ object Playback {
         sound = spareSound.also { spareSound = sound }
         next.setAudioAttributes(music, true)
         next.setHandleAudioBecomingNoisy(true)
+        // They can have been changed after it was made ready.
+        next.repeatMode = Prefs.repeat
+        next.shuffleModeEnabled = Prefs.shuffle
         next.playWhenReady = true
         next.addListener(Events)
         onSwap?.invoke(next)
