@@ -266,8 +266,9 @@ private fun Pages(mini: Boolean) {
             state.seekTo(0f, spot)
             repeat(2) { withFrameNanos {} }
         }
-        // The settings come and go quickly.
-        state.animateTo(spot, if (spot.page.ofSettings || state.currentState.page.ofSettings) tween(220, easing = LinearEasing) else null)
+        // The settings come and go quickly, and any page goes back quickly.
+        val was = state.currentState
+        state.animateTo(spot, if (spot.page.ofSettings || was.page.ofSettings || (was.tab == spot.tab && was.depth > spot.depth)) tween(220, easing = LinearEasing) else null)
     }
     // The page follows a finger swiping back, and returns when it is let go early.
     PredictiveBackHandler(Nav.canGoBack && !Nav.player) { moves ->
@@ -398,7 +399,7 @@ private fun Modifier.pullsDown(able: () -> Boolean, onDrag: (Float) -> Unit, onE
 
 // A page as large as the card it came from, then as large as the screen. Its cover is on top, as on the card.
 private fun GraphicsLayerScope.growFrom(o: Nav.Origin, part: Float) {
-    val from = o.at
+    val from = if (o.at.isEmpty) Rect(Offset(size.width * 0.35f, size.height * 0.35f), size * 0.3f) else o.at
     val scale = lerp(from.width / size.width, 1f, part)
     transformOrigin = TransformOrigin(0f, 0f)
     scaleX = scale

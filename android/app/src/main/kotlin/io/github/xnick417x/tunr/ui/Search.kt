@@ -297,10 +297,11 @@ private fun Everything(q: String) {
 @Composable
 private fun TopResult(c: Card) {
     val song = (c.target as? Target.Song)?.track
+    val place = remember { Place() }
     Column {
         Heading(stringResource(R.string.nav_top_result))
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(PanelShape).background(Ink.fill).tap(hold = { Sheets.show { if (song != null) TrackMenu(song) else CardMenu(c) } }) { openCard(c) }.padding(14.dp),
+            Modifier.padding(horizontal = 16.dp).at(place).fillMaxWidth().clip(PanelShape).background(Ink.fill).tap(hold = { Sheets.show { if (song != null) TrackMenu(song) else CardMenu(c) } }) { place.opens { openCard(c) } }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Cover(c.thumbs, 76.dp, Modifier.size(76.dp), if (c.round) CircleShape else CardShape, song?.id)

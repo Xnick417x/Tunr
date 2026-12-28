@@ -301,8 +301,8 @@ private fun LibraryCards(tab: Int) {
 }
 
 @Composable
-fun CardLine(c: Card) = Row(
-    Modifier.fillMaxWidth().height(68.dp).clip(CardShape).tap(hold = { Sheets.show { CardMenu(c) } }) { openCard(c) }.padding(horizontal = 8.dp),
+fun CardLine(c: Card, place: Place = remember(c) { Place() }) = Row(
+    Modifier.at(place).fillMaxWidth().height(68.dp).clip(CardShape).tap(hold = { Sheets.show { CardMenu(c) } }) { place.opens { openCard(c) } }.padding(horizontal = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Cover(c.thumbs, 52.dp, Modifier.size(52.dp), if (c.round) CircleShape else ThumbShape)
@@ -314,8 +314,8 @@ fun CardLine(c: Card) = Row(
 }
 
 @Composable
-private fun LibraryRow(glyph: String, title: String, n: Int?, onTap: () -> Unit) = Row(
-    Modifier.fillMaxWidth().height(54.dp).clip(CardShape).tap(onTap = onTap).padding(horizontal = 8.dp),
+private fun LibraryRow(glyph: String, title: String, n: Int?, place: Place = remember { Place() }, onTap: () -> Unit) = Row(
+    Modifier.at(place).fillMaxWidth().height(54.dp).clip(CardShape).tap { place.opens(onTap) }.padding(horizontal = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(Modifier.size(38.dp).clip(CardShape).background(Ink.fillStrong), Alignment.Center) { Icon(glyph, size = 18.dp) }

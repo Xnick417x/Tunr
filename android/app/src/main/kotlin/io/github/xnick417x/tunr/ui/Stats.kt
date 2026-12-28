@@ -221,7 +221,7 @@ private fun Tile(value: String, name: String, modifier: Modifier) = Column(modif
 }
 
 @Composable
-private fun Place(i: Int, name: String, by: String?, much: String, thumbs: List<Thumb>, round: Boolean, onTap: () -> Unit) = Row(Modifier.fillMaxWidth().tap { onTap() }.padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Place(i: Int, name: String, by: String?, much: String, thumbs: List<Thumb>, round: Boolean, place: Place = remember { Place() }, onTap: () -> Unit) = Row(Modifier.at(place).fillMaxWidth().tap { place.opens(onTap) }.padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
     T("${i + 1}", Modifier.padding(end = 12.dp), size = 13.sp, color = Ink.dim)
     Cover(thumbs, 46.dp, Modifier.size(46.dp), if (round) CircleShape else ThumbShape)
     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

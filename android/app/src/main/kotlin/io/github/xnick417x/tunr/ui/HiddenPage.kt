@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -72,7 +73,8 @@ fun HiddenScreen() {
         item(key = "artists") { Heading(stringResource(R.string.settings_hidden_artists)) }
         if (list.artists.isEmpty()) item(key = "no artists") { None(stringResource(R.string.settings_hidden_artists_none)) }
         items(list.artists, key = { it.ids.first() }) { a ->
-            Row(Modifier.animateItem().fillMaxWidth().heightIn(min = 54.dp).tap { Nav.open(Page.Artist(a.ids.first())) }.padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val place = remember { Place() }
+            Row(Modifier.animateItem().at(place).fillMaxWidth().heightIn(min = 54.dp).tap { place.opens { Nav.open(Page.Artist(a.ids.first())) } }.padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Glyph.User, size = 19.dp, color = Ink.dim)
                 T(a.name, Modifier.weight(1f).padding(horizontal = 14.dp), size = 15.sp, weight = FontWeight.Medium)
                 Pill(stringResource(R.string.settings_hidden_home_show), small = true) { Hidden.set(Hidden.list.without(a)) }

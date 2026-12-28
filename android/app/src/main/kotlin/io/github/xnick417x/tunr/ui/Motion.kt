@@ -239,6 +239,9 @@ class Place {
     val rect get() = node?.takeIf { it.isAttached }?.requireLayoutCoordinates()?.let { Rect(it.positionInRoot(), it.size.toSize()) }
 }
 
+// The page that opens grows out of this row, and folds back into it.
+fun Place.opens(open: () -> Unit) = Nav.from(rect?.let { Nav.Origin(it, emptyList(), false, row = true) }, open)
+
 fun Modifier.at(p: Place): Modifier = this then Placed(p)
 
 private data class Placed(val place: Place) : ModifierNodeElement<PlacedNode>() {

@@ -78,6 +78,9 @@ object Nav {
     // The card a page was opened from, which it grows out of and returns to.
     class Origin(val at: Rect, val thumbs: List<Thumb>, val round: Boolean, val row: Boolean = false)
 
+    // Opened from a menu or a link, a page has no card. It comes from the middle and goes there.
+    private val middle = Origin(Rect.Zero, emptyList(), false, row = true)
+
     private val origins = HashMap<Spot, Origin>()
     private var card: Origin? = null
 
@@ -117,7 +120,7 @@ object Nav {
         Sheets.close()
         if (page == p) return
         stack.add(p)
-        card.let { if (it != null) origins[spot] = it else origins.remove(spot) }
+        origins[spot] = card ?: middle
     }
 
     fun open(t: Target, tracks: List<Track>? = null) = when (t) {
