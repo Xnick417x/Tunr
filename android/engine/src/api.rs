@@ -388,6 +388,19 @@ impl Engine {
                 Value::Null
             }
             "uploads" => json!(ytm::uploads(api).await?),
+            // The app reads these answers itself. Nothing: comments are turned off.
+            "comments" => match opt(a, "continuation") {
+                Some(token) => api.call("next", json!({ "continuation": token }), auth).await?,
+                None => ytm::comments(api, need(a, "id")?, auth).await?.unwrap_or(Value::Null),
+            },
+            "comment_action" => {
+                let (what, body) = match need(a, "what")? {
+                    "comment" => ("create_comment", json!({ "createCommentParams": need(a, "params")?, "commentText": need(a, "text")? })),
+                    "reply" => ("create_comment_reply", json!({ "createReplyParams": need(a, "params")?, "commentText": need(a, "text")? })),
+                    _ => ("perform_comment_action", json!({ "actions": [need(a, "params")?] })),
+                };
+                api.call_signed_in(&format!("comment/{what}"), body).await?
+            }
             "rating" => json!(match ytm::song_rating(api, need(a, "id")?).await? {
                 Some(SongRating::Like) => "like",
                 Some(SongRating::Dislike) => "dislike",
