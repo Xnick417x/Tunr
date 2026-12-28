@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -14,6 +13,8 @@ use crate::ytmapi::Api;
 
 // How long a source that refused a song is passed over for it.
 const PASS_OVER: Duration = Duration::from_secs(30 * 60);
+// How long every song is asked for in parts after a file was refused.
+const PARTS_FIRST: Duration = Duration::from_secs(10 * 60);
 // Its player script is prepared within this too, a few seconds for each new version.
 const TV_LIMIT: Duration = Duration::from_secs(30);
 // The longest a song is waited for that YouTube holds back.
@@ -53,7 +54,8 @@ pub struct Streams {
     refused: Mutex<HashMap<(String, Source), Instant>>,
     // Whether file streams play past their first MiB here, and when that was checked.
     files: tokio::sync::Mutex<Option<(bool, Instant)>>,
-    prefer_hls: AtomicBool,
+    // Until then songs are asked for in parts first, which have no Opus.
+    parts_until: Mutex<Option<Instant>>,
     // The account asked about, and whether it has Premium.
     premium: tokio::sync::Mutex<Option<(u64, bool, Instant)>>,
     tv: Mutex<tv::Record>,
@@ -61,7 +63,7 @@ pub struct Streams {
 
 impl Streams {
     pub fn new(dir: &std::path::Path) -> Self {
-        Self { solver: Solver::new(dir), refused: Default::default(), files: Default::default(), prefer_hls: Default::default(), premium: Default::default(), tv: Default::default() }
+        Self { solver: Solver::new(dir), refused: Default::default(), files: Default::default(), parts_until: Default::default(), premium: Default::default(), tv: Default::default() }
     }
 
     // The player told us googlevideo turned this source down for the song.
@@ -69,9 +71,17 @@ impl Streams {
         let Some(source) = Source::from_key(source) else { return };
         log::warn!("{id}: {source:?} refused its stream");
         if source == Source::File {
-            self.prefer_hls.store(true, Relaxed);
+            self.parts_first(Some(PARTS_FIRST));
         }
         self.refused.lock().unwrap().insert((id.to_owned(), source), Instant::now());
+    }
+
+    fn parts_first(&self, long: Option<Duration>) {
+        *self.parts_until.lock().unwrap() = long.map(|d| Instant::now() + d);
+    }
+
+    fn in_parts(&self) -> bool {
+        self.parts_until.lock().unwrap().is_some_and(|t| Instant::now() < t)
     }
 
     fn passed_over(&self, id: &str, source: Source) -> bool {
@@ -165,7 +175,7 @@ impl Streams {
                 }
             }
         }
-        if self.prefer_hls.load(Relaxed) && !self.passed_over(id, Source::Hls) {
+        if self.in_parts() && !self.passed_over(id, Source::Hls) {
             match self.hls(api, id).await {
                 Ok(v) => return Ok(v),
                 Err(e) => log::warn!("{id}: HLS failed ({e:#})"),
@@ -288,7 +298,7 @@ impl Streams {
         let ok = got.status() != reqwest::StatusCode::FORBIDDEN;
         log::info!("file streams play whole here: {ok}");
         *slot = Some((ok, Instant::now()));
-        self.prefer_hls.store(!ok, Relaxed);
+        self.parts_first((!ok).then_some(PASS_OVER));
         ok
     }
 
@@ -301,7 +311,7 @@ impl Streams {
         };
         let mut found = picture(&v);
         found["user_agent"] = json!(innertube::ua());
-        if (segments || self.prefer_hls.load(Relaxed) || v.size.is_none())
+        if (segments || self.in_parts() || v.size.is_none())
             && let Some(master) = &v.hls
         {
             let parts = innertube::hls_video(&crate::proxy::http(), master, innertube::ua(), v.height).await?;
@@ -431,6 +441,18 @@ mod tests {
         assert_eq!(hold(Some(90.0), 100.0).unwrap(), 0);
         assert_eq!(hold(Some(105.5), 100.0).unwrap(), 5500);
         assert!(hold(Some(146.0), 100.0).is_err());
+    }
+
+    #[test]
+    fn parts_come_first_only_for_a_while_after_a_refusal() {
+        let s = Streams::new(&std::env::temp_dir().join("tunr-parts-first"));
+        assert!(!s.in_parts());
+        s.note_refusal("a", Source::Hls.key());
+        assert!(!s.in_parts());
+        s.note_refusal("a", Source::File.key());
+        assert!(s.in_parts() && s.passed_over("a", Source::File));
+        s.parts_first(Some(Duration::ZERO));
+        assert!(!s.in_parts() && s.passed_over("a", Source::File));
     }
 
     #[test]

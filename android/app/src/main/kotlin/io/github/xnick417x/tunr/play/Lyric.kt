@@ -132,7 +132,7 @@ object Lyric {
         val key = words(l)
         if (!Prefs.translate || !Prefs.translateAll || translated?.first == key || l.lines.any { line -> line.translations.any { it.size == 2 && it[0].startsWith(to.take(2)) } }) return
         val found = try {
-            Engine.ask<List<String?>?>("translate_lyrics", "key" to "$id-${l.key.filter(Char::isLetterOrDigit)}", "lines" to l.lines.map { it.text }, "lang" to l.language, "to" to to)
+            Engine.ask<List<String?>?>("translate_lyrics", "key" to "$id-${l.key.filter(Char::isLetterOrDigit)}", "lines" to l.lines.map { it.text }, "lang" to l.language, "to" to to, "back" to Prefs.translateBack)
         } catch (e: EngineError) {
             null
         }
