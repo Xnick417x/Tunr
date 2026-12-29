@@ -859,14 +859,14 @@ object Playback {
         if (saved.tracks.isEmpty()) return
         from = saved.from
         origin = saved.origin
-        val all = saved.tracks.mapIndexed { i, t -> Entry(t, ++keys, saved.order.getOrElse(i) { i }, queued = i in saved.queued, mixed = i in saved.mixed) }
+        val all = saved.tracks.mapIndexed { i, t -> Entry(t, ++keys, saved.order.getOrElse(i) { i }, auto = i in saved.auto, queued = i in saved.queued, mixed = i in saved.mixed) }
         exo.setMediaItems(all.map(::item), saved.index.coerceIn(all.indices), saved.position)
         position = saved.position
     }
 
     fun save() {
         if (!::exo.isInitialized) return
-        Local.saveQueue(SavedQueue(queue.map { it.track }, queue.map { it.order }, index, place, from, queue.indices.filter { queue[it].mixed }, queue.indices.filter { queue[it].queued }, origin))
+        Local.saveQueue(SavedQueue(queue.map { it.track }, queue.map { it.order }, index, place, from, queue.indices.filter { queue[it].mixed }, queue.indices.filter { queue[it].queued }, origin, queue.indices.filter { queue[it].auto }))
     }
 
     fun like(on: Boolean? = null) {

@@ -29,6 +29,8 @@ data class SavedQueue(
     // Which ones were queued by hand, and the page they all play from.
     val queued: List<Int> = emptyList(),
     val origin: String = "",
+    // Which ones autoplay added.
+    val auto: List<Int> = emptyList(),
 )
 
 // What this phone remembers by itself: played songs, searches, likes, the queue.

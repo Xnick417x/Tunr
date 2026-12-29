@@ -126,6 +126,10 @@ data class Charts(val top: List<Track> = emptyList(), val playlists: List<Card> 
 @Serializable
 data class Term(val text: String, val forget: String? = null)
 
+// Lyrics in another language, line by line, and the language they turned out to be in.
+@Serializable
+data class Translated(val lines: List<String?> = emptyList(), val language: String? = null)
+
 @Serializable
 data class Suggestions(val terms: List<Term> = emptyList(), val cards: List<Card> = emptyList())
 
