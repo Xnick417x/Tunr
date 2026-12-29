@@ -98,6 +98,10 @@ fun LyricsView(modifier: Modifier = Modifier) {
 }
 
 private val FADES = listOf(1_300, 850, 500)
+
+// Lyrics are shown this much sooner than they're sung (ms), as a word that takes a moment to fill looks late otherwise.
+private const val LEAD = 320
+
 private val GLIDE = CubicBezierEasing(0.86f, 0f, 0.2f, 1f)
 
 // Which way lines go: the other singer's stand across, unless the listener wants them all alike.
@@ -203,13 +207,11 @@ private fun Modifier.aboveThePlayer() = graphicsLayer { translationY = -Hidden.b
 private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxSize()) {
     val state = rememberLazyListState()
     var time by remember { mutableLongStateOf(Playback.exo.currentPosition) }
-    // Words light up as they're sung: measured, they're a touch late without this. A line alone comes a bit earlier.
-    val lead = if (l.lines.any { it.parts.isNotEmpty() }) 120 else 115
     LaunchedEffect(l) {
         if (!l.synced) return@LaunchedEffect
         val clock = Clock()
         try {
-            while (true) withFrameNanos { time = clock.at(it, Playback.exo.currentPosition, Playback.exo.isPlaying, Playback.exo.playbackParameters.speed) + lead - Lyric.late(l) }
+            while (true) withFrameNanos { time = clock.at(it, Playback.exo.currentPosition, Playback.exo.isPlaying, Playback.exo.playbackParameters.speed) + LEAD - Lyric.late(l) }
         } finally {
             if (clock.frames > 300) Log.i("Tunr", "lyrics moved for ${clock.frames} frames; the player's clock went back ${clock.backward} times and was off by up to ${clock.worst.toInt()} ms")
         }

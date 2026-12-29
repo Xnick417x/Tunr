@@ -75,6 +75,9 @@ object Streams {
     // Or as if it refused files past their first part, as it does on others.
     @Volatile var cutFiles = false
 
+    // Or as if it refused every stream that isn't the account's.
+    @Volatile var accountOnly = false
+
     // And as if each part of a picture took this long to come (ms).
     @Volatile var slowPicture = 0L
 
@@ -306,6 +309,7 @@ class Fetch(private val stream: Stream) : BaseDataSource(true) {
         this.spec = spec
         transferInitializing(spec)
         at = spec.position
+        if (Streams.accountOnly && stream.source in setOf("file", "hls", "kids", "added")) throw Refused(403)
         if (stream.segments.isEmpty() && stream.size > 0) {
             if (at > stream.size) throw DataSourceException(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)
             end = if (spec.length == C.LENGTH_UNSET.toLong()) stream.size else minOf(stream.size, at + spec.length)

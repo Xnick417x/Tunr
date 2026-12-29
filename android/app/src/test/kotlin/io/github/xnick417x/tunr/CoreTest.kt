@@ -13,6 +13,7 @@ import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.data.Loudness
+import io.github.xnick417x.tunr.data.keptTiming
 import io.github.xnick417x.tunr.data.leveled
 import io.github.xnick417x.tunr.play.BANDS
 import io.github.xnick417x.tunr.play.Bass
@@ -241,6 +242,13 @@ class CoreTest {
         assertTrue("$room", room in 0.15..0.8)
         assertTrue("$hall", hall in 1.4..2.8 && hall > 2.5 * room)
         assertTrue("$big", big in 3.2..6.5 && big > 1.7 * hall)
+    }
+
+    @Test
+    fun `timing set by hand looks the same now that lyrics come sooner`() {
+        assertEquals(listOf(0, 0, 0) to mapOf("shift a" to 0, "shift b" to 300), keptTiming(listOf(0, 0, 0), mapOf("shift a" to -200, "shift b" to 100)))
+        assertEquals(listOf(-100, 0, 0) to mapOf("shift a" to -200), keptTiming(listOf(-300, 0, 0), mapOf("shift a" to -200)))
+        assertEquals(listOf(0, 0, 250) to emptyMap<String, Int>(), keptTiming(listOf(0, 0, 50), emptyMap()))
     }
 
     @Test

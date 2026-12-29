@@ -17,6 +17,16 @@ internal fun leveled(was: Int, now: Int, mode: Loudness, byFade: Boolean): Pair<
     else -> mode to byFade
 }
 
+// Lyrics are shown 200 ms sooner than they were. Timing set by hand before that stays as it looked.
+internal const val SOONER = 200
+
+// The timing for all songs, for lyrics by word and by line, and each song's own.
+internal fun keptTiming(all: List<Int>, songs: Map<String, Int>): Pair<List<Int>, Map<String, Int>> = when {
+    all[0] != 0 -> listOf(all[0] + SOONER, all[1], all[2]) to songs
+    all.any { it != 0 } -> all.map { if (it == 0) 0 else it + SOONER } to songs
+    else -> all to songs.mapValues { it.value + SOONER }
+}
+
 // Settings as Compose state, written through to the phone at once.
 object Prefs {
     private lateinit var sp: SharedPreferences
@@ -81,6 +91,7 @@ object Prefs {
     var lyricShift by pref(0)
     var wordShift by pref(0)
     var lineShift by pref(0)
+    var lyricsSooner by pref(false)
     var lyricOrder by pref("")
     var lyricOff by pref("")
     var lyricWeight by pref(0)

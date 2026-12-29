@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.graphics.Color
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -62,6 +64,22 @@ class Checks : Activity() {
             "page" -> page()
             "cut" -> {
                 Streams.cutFiles = intent.getStringExtra("version") == "1"
+                finish()
+            }
+            "account" -> {
+                Streams.accountOnly = intent.getStringExtra("version") == "1"
+                finish()
+            }
+            // Takes the sound for this many seconds, as a call or another player does.
+            "focus" -> {
+                val manager = getSystemService(AudioManager::class.java)
+                val ask = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setOnAudioFocusChangeListener { }.build()
+                Log.i("TunrCheck", "sound taken: ${manager.requestAudioFocus(ask) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED}")
+                ui.launch {
+                    delay((intent.getStringExtra("version")?.toLongOrNull() ?: 5) * 1_000)
+                    manager.abandonAudioFocusRequest(ask)
+                    Log.i("TunrCheck", "sound given back")
+                }
                 finish()
             }
             "slow" -> {

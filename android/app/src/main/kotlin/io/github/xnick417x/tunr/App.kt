@@ -14,6 +14,7 @@ import io.github.xnick417x.tunr.data.Safe
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.Host
 import io.github.xnick417x.tunr.play.Downloads
+import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Sources
 import io.github.xnick417x.tunr.play.Streams
@@ -36,6 +37,7 @@ class App : Application(), SingletonImageLoader.Factory {
         val back = Backups(this).apply()
         Prefs.init(this)
         if (back) Toasts.show(getString(R.string.backup_back))
+        Lyric.keepTiming()
         Local.init(this)
         Downloads.init(this)
         Streams.init(this)
