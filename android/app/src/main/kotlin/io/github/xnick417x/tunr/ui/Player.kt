@@ -369,12 +369,20 @@ private val TOOLS = 52.dp
 
 // Up opens it and down closes it. Down while it's closed is left to the player, which closes.
 @Composable
-private fun Modifier.pulls(d: Drawer): Modifier {
+private fun Modifier.pulls(d: Drawer, a: Alone): Modifier {
     val scope = rememberCoroutineScope()
     return pointerInput(d) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             d.touched++
+            // The touch that brings the controls back does nothing else.
+            if (a.gone.value > 0.5f) {
+                do {
+                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                    e.changes.forEach { it.consume() }
+                } while (e.changes.any { it.pressed })
+                return@awaitEachGesture
+            }
             val first = awaitVerticalTouchSlopOrCancellation(down.id) { change, over -> if (over < 0 != d.open) change.consume() } ?: return@awaitEachGesture
             val speed = VelocityTracker()
             var gone = 0f
@@ -495,7 +503,7 @@ private fun Player(open: Boolean, grown: () -> Float) {
                     }
                     // The lower ones have further to come up.
                     fun Modifier.rises(by: Int) = graphicsLayer { translationY = (1f - grown()).coerceAtLeast(0f) * by.dp.toPx() }
-                    Column(Modifier.pulls(drawer)) {
+                    Column(Modifier.pulls(drawer, alone)) {
                         Box(Modifier.leaves(alone)) { Controls(t, compact = panel != null, Modifier.rises(110).padding(horizontal = 24.dp)) }
                         Tools(drawer, panel, Modifier.rises(230)) { panel = if (panel == it) null else it }
                     }
