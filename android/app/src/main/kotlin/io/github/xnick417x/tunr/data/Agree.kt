@@ -123,10 +123,13 @@ fun List<Lyrics>.preferred(order: List<String>, songMs: Long = 0): Int {
 
 private fun base(code: String) = code.substringBefore('-').lowercase()
 
+// Whether the listener wants no translation from this language.
+fun leftAlone(from: String?, skip: Set<String>) = from != null && base(from) in skip.map(::base)
+
 // What lyrics are translated into, if at all: another language when they're already in the first.
 fun translateInto(from: String?, to: String, back: String, skip: Set<String>): String? {
     val of = from?.let(::base)
-    if (of != null && of in skip.map(::base)) return null
+    if (leftAlone(from, skip)) return null
     return if (of != base(to)) to else back.takeIf { it.isNotEmpty() && base(it) != of }
 }
 

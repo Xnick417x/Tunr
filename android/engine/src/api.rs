@@ -294,14 +294,15 @@ impl Engine {
             "related" => json!(ytm::related(api, need(a, "id")?, auth).await?),
             "credits" => json!(ytm::credits(api, need(a, "id")?).await?.iter().map(|c| json!({ "role": c.role, "names": c.names })).collect::<Vec<_>>()),
             "likes" => json!(heatmap::fetch(&proxy::http(), need(a, "id")?).await?.likes),
+            "plays" => json!(ytm::song_plays(api, &serde_json::from_value(a["track"].clone())?).await?),
             // In days since 1970.
             "upload_date" => json!(innertube::upload_date(&proxy::http(), need(a, "id")?).await?),
             "lyrics" => self.lyrics(a).await?,
             "find_lyrics" => self.find_lyrics(a).await?,
             "read_lyrics" => read_lyrics(need(a, "text")?, a["ms"].as_i64().unwrap_or(0) as i32).map_or(Value::Null, |l| told_lyrics(&l, false)),
             "translate_lyrics" => {
-                let had = self.translate.extras(need(a, "key")?, &list(a, "lines"), opt(a, "lang"), need(a, "to")?, opt(a, "back"), false, true).await;
-                json!(had.map(|(_, e)| e.trans))
+                let had = self.translate.extras(need(a, "key")?, &list(a, "lines"), opt(a, "lang"), need(a, "to")?, opt(a, "back"), false, true, on(a, "detect")).await;
+                json!(had.map(|(_, e)| json!({ "lines": e.trans, "language": e.detected_lang })))
             }
             "intro" => {
                 let t: Track = serde_json::from_value(a["track"].clone())?;
@@ -696,6 +697,7 @@ mod tests {
             ("credits", json!({ "id": id })),
             ("likes", json!({ "id": id })),
             ("upload_date", json!({ "id": id })),
+            ("plays", json!({ "track": track })),
             ("sponsor", json!({ "id": id })),
             ("link", json!({ "url": format!("https://music.youtube.com/watch?v={id}") })),
             ("lyrics", json!({ "track": track })),

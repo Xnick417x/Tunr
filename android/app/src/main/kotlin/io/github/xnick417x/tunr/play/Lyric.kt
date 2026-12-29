@@ -38,6 +38,8 @@ import io.github.xnick417x.tunr.data.moved
 import io.github.xnick417x.tunr.data.shiftFrom
 import io.github.xnick417x.tunr.data.preferred
 import io.github.xnick417x.tunr.data.source
+import io.github.xnick417x.tunr.data.Translated
+import io.github.xnick417x.tunr.data.leftAlone
 import io.github.xnick417x.tunr.data.translateInto
 import io.github.xnick417x.tunr.data.without
 import io.github.xnick417x.tunr.data.trusted
@@ -245,12 +247,15 @@ object Lyric {
         val key = words(l)
         if (!Prefs.translate || !Prefs.translateAll || translated?.first == key || l.lines.any { line -> line.translations.any { it.size == 2 && it[0].startsWith(to.take(2)) } }) return
         val found = try {
-            Engine.ask<List<String?>?>("translate_lyrics", "key" to "$id-${l.key.filter(Char::isLetterOrDigit)}", "lines" to l.lines.map { it.text }, "lang" to l.language, "to" to to, "back" to Prefs.translateBack)
+            Engine.ask<Translated?>("translate_lyrics", "key" to "$id-${l.key.filter(Char::isLetterOrDigit)}", "lines" to l.lines.map { it.text }, "lang" to l.language, "to" to to, "back" to Prefs.translateBack, "detect" to (l.language == null && Prefs.untranslated.isNotEmpty()))
         } catch (e: EngineError) {
             null
         }
-        if (found?.size == l.lines.size) translated = key to found
-        Log.i("Tunr", "translated ${found?.count { it != null } ?: 0} of ${l.lines.size} lines to $to")
+        // Most sources don't say the language, so what was found while translating counts too.
+        val stays = l.language == null && leftAlone(found?.language, Prefs.untranslated)
+        val lines = if (stays) l.lines.map { null } else found?.lines
+        if (lines?.size == l.lines.size) translated = key to lines
+        Log.i("Tunr", "translated ${lines?.count { it != null } ?: 0} of ${l.lines.size} lines to $to")
     }
 
     private fun phone() = java.util.Locale.getDefault().let { if (it.language == "zh") if (it.script == "Hant" || it.country in setOf("TW", "HK", "MO")) "zh-TW" else "zh-CN" else it.language }

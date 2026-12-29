@@ -65,6 +65,7 @@ import io.github.xnick417x.tunr.data.Tempo
 import io.github.xnick417x.tunr.data.LYRIC_SOURCES
 import io.github.xnick417x.tunr.data.preferred
 import io.github.xnick417x.tunr.data.romanized
+import io.github.xnick417x.tunr.data.leftAlone
 import io.github.xnick417x.tunr.data.translateInto
 import io.github.xnick417x.tunr.data.without
 import io.github.xnick417x.tunr.ui.decoded
@@ -676,6 +677,7 @@ class CoreTest {
         assertEquals("de", translateInto("en", "en", "de", emptySet()))
         assertEquals(null, translateInto("en", "en", "en", emptySet()))
         assertEquals(null, translateInto("es-MX", "en", "de", setOf("es")))
+        assertEquals(listOf(true, false, false), listOf("es-MX", "en", null).map { leftAlone(it, setOf("es")) })
     }
 
     @Test

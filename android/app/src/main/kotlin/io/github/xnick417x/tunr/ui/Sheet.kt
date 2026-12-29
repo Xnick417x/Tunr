@@ -272,11 +272,13 @@ private fun SongInfo(t: Track) = Sheet(stringResource(R.string.ui_song_info)) {
     val credits = rememberLoad("credits/${t.id}") { Engine.ask<List<Credit>>("credits", "id" to t.id) }
     val likes = rememberLikes(t)
     val day = rememberLoad("uploaded/${t.id}") { Engine.ask<Long?>("upload_date", "id" to t.id) }
+    val plays = rememberLoad("plays/${t.id}") { t.plays ?: Engine.ask<Long?>("plays", "track" to io.github.xnick417x.tunr.engine.json.encodeToJsonElement(Track.serializer(), t)) }
     Fact(stringResource(R.string.ui_title), t.title)
     Fact(stringResource(R.string.ui_artist), t.artist)
     t.album?.let { Fact(stringResource(R.string.ui_album), it.name) }
     t.duration?.let { Fact(stringResource(R.string.ui_duration), clock(it.toLong())) }
     day.value?.let { Fact(stringResource(R.string.upload_date), LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))) }
+    plays.value?.takeIf { it > 0 }?.let { Fact(stringResource(R.string.stats_plays), count(it)) }
     likes?.let { n -> stringResource(R.string.player_likes, count(n)).split(" · ").let { Fact(it.first(), it.last()) } }
     Streams.known[t.id]?.let { s ->
         val from = if (s.source == "saved") stringResource(R.string.ui_downloaded) else Sources.name(s)?.let { stringResource(R.string.ui_audio_origin_source, it) }
