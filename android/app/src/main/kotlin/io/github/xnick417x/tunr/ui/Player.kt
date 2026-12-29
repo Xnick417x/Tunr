@@ -561,15 +561,16 @@ private class Alone {
                 gone.animateTo(0f, Motion.settle())
                 return@LaunchedEffect
             }
-            // The moment the tools are down, by themselves or by hand, the controls follow. Only without tools is there a wait.
-            if (d.left) snapshotFlow { d.at.value }.first { it <= 0f }
-            else {
+            // Half a second after the tools are all the way down, by themselves or by hand, the controls follow.
+            if (d.left) {
+                snapshotFlow { d.at.value }.first { it <= 0f }
+                delay(500)
+            } else {
                 gone.animateTo(0f, Motion.settle())
                 delay(IDLE)
             }
             d.left = false
             android.util.Log.i("Tunr", "controls: they go, tools at ${d.at.value}")
-            // It takes over the tools' speed, so the two are one movement.
             gone.animateTo(1f, tween(280, easing = LinearOutSlowInEasing))
         }
     }
