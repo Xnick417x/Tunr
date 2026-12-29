@@ -37,6 +37,8 @@
     <string name="show_translation">翻訳を表示</string>
     <string name="show_romanization">ローマ字を表示</string>
     <string name="keep_screen_on">歌詞の表示中は画面をオンのままにする</string>
+    <string name="lyrics_alone">歌詞の表示中は操作ボタンを隠す</string>
+    <string name="lyrics_alone_desc">歌詞の表示中は隠れます。画面の下部に触れると再び表示されます。</string>
     <string name="appearance">外観</string>
     <string name="themes">テーマ</string>
     <string name="theme_default">デフォルト</string>

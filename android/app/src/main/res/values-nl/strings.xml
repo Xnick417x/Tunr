@@ -37,6 +37,8 @@
     <string name="show_translation">Vertalingen tonen</string>
     <string name="show_romanization">Romanisatie tonen</string>
     <string name="keep_screen_on">Scherm aan houden bij songteksten</string>
+    <string name="lyrics_alone">Bediening verbergen bij songteksten</string>
+    <string name="lyrics_alone_desc">Deze verdwijnt terwijl de songtekst te zien is. Raak de onderkant van het scherm aan om hem terug te halen.</string>
     <string name="appearance">Uiterlijk</string>
     <string name="themes">Thema\'s</string>
     <string name="theme_default">Standaard</string>

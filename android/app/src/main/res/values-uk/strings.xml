@@ -37,6 +37,8 @@
     <string name="show_translation">Показувати переклад</string>
     <string name="show_romanization">Показувати латиницею</string>
     <string name="keep_screen_on">Не вимикати екран із текстом пісні</string>
+    <string name="lyrics_alone">Ховати керування під час показу тексту</string>
+    <string name="lyrics_alone_desc">Кнопки зникають, поки показано текст пісні. Торкніться низу екрана, щоб повернути їх.</string>
     <string name="appearance">Вигляд</string>
     <string name="themes">Теми</string>
     <string name="theme_default">Типова</string>

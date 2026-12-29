@@ -37,6 +37,8 @@
     <string name="show_translation">Çevirileri göster</string>
     <string name="show_romanization">Latin harfleriyle göster</string>
     <string name="keep_screen_on">Sözler açıkken ekranı açık tut</string>
+    <string name="lyrics_alone">Şarkı sözlerinde kontrolleri gizle</string>
+    <string name="lyrics_alone_desc">Şarkı sözleri görünürken kaybolurlar. Geri getirmek için ekranın altına dokun.</string>
     <string name="appearance">Görünüm</string>
     <string name="themes">Temalar</string>
     <string name="theme_default">Varsayılan</string>

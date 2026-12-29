@@ -37,6 +37,8 @@
     <string name="show_translation">Afișează traducerile</string>
     <string name="show_romanization">Afișează romanizarea</string>
     <string name="keep_screen_on">Ține ecranul aprins la versuri</string>
+    <string name="lyrics_alone">Ascunde comenzile la versuri</string>
+    <string name="lyrics_alone_desc">Dispar cât timp se văd versurile. Atinge partea de jos a ecranului ca să revină.</string>
     <string name="appearance">Aspect</string>
     <string name="themes">Teme</string>
     <string name="theme_default">Implicită</string>

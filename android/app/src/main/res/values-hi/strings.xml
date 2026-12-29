@@ -37,6 +37,8 @@
     <string name="show_translation">अनुवाद दिखाएं</string>
     <string name="show_romanization">रोमन लिपि दिखाएं</string>
     <string name="keep_screen_on">बोल दिखने पर स्क्रीन चालू रखें</string>
+    <string name="lyrics_alone">लिरिक्स के साथ कंट्रोल छिपाएँ</string>
+    <string name="lyrics_alone_desc">लिरिक्स दिखने पर ये हट जाते हैं। वापस लाने के लिए स्क्रीन के निचले हिस्से को छुएँ।</string>
     <string name="appearance">रूप-रंग</string>
     <string name="themes">थीम</string>
     <string name="theme_default">डिफ़ॉल्ट</string>

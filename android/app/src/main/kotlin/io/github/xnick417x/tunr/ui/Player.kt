@@ -453,6 +453,8 @@ private fun Player(open: Boolean, grown: () -> Float) {
         Box(Modifier.fillMaxSize().graphicsLayer { if (grown() < 1f) alpha = 0f }.grain())
         val flies = fills && !Picture.wanted(t)
         val drawer = remember { Drawer() }
+        val alone = remember { Alone() }
+        alone.Leaves(open && !wide && panel == Panel.Lyrics && Lyric.now != null && Sheets.now == null && !Picking.on, drawer)
         val tall = LocalWindowInfo.current.containerSize.let { remember(it) { IntArray(1) } }
         // Where SmallHead has its cover at rest. Asking it would follow the lyrics as they slide away.
         val density = LocalDensity.current
@@ -483,7 +485,7 @@ private fun Player(open: Boolean, grown: () -> Float) {
                         (fadeIn(tween(260)) + slideInVertically(Motion.settle()) { if (comes && !goes) it / 3 else 0 }) togetherWith (fadeOut(tween(if (goes && !comes) 260 else 180)) + slideOutVertically(if (goes && !comes) Motion.back() else tween(240)) { if (goes && !comes) it / 3 else 0 })
                     }, label = "panel") { p ->
                         if (p == null) Box(Modifier.fillMaxSize().padding(horizontal = if (fills || Picture.wanted(t)) 0.dp else 24.dp), Alignment.Center) { BigCover(t, deck = deck.takeIf { fills }, small = small) { panel = Panel.Lyrics } }
-                        else Column(Modifier.keepsHeight(tall, { drawer.at.value }) { Hidden.below = it }.pullsAway(small, panel == p, rows = p != Panel.Lyrics) { panel = null }) {
+                        else Column(Modifier.keepsHeight(tall, { drawer.at.value }, alone, Prefs.lyricsAlone && p == Panel.Lyrics) { Hidden.below = it }.pullsAway(small, panel == p, rows = p != Panel.Lyrics) { panel = null }) {
                             // The title is gone before the cover gets to it.
                             Box(Modifier.graphicsLayer { if (flies) alpha = ((small.value - 0.8f) / 0.2f).coerceIn(0f, 1f) }) {
                                 SmallHead(t, { if (flies && (small.value < 1f || grown() < 1f)) 0f else 1f }) { panel = null }
@@ -494,7 +496,7 @@ private fun Player(open: Boolean, grown: () -> Float) {
                     // The lower ones have further to come up.
                     fun Modifier.rises(by: Int) = graphicsLayer { translationY = (1f - grown()).coerceAtLeast(0f) * by.dp.toPx() }
                     Column(Modifier.pulls(drawer)) {
-                        Controls(t, compact = panel != null, Modifier.rises(110).padding(horizontal = 24.dp))
+                        Box(Modifier.leaves(alone)) { Controls(t, compact = panel != null, Modifier.rises(110).padding(horizontal = 24.dp)) }
                         Tools(drawer, panel, Modifier.rises(230)) { panel = if (panel == it) null else it }
                     }
                 }
@@ -512,18 +514,51 @@ fun KeepOn(on: Boolean) {
     }
 }
 
+// The controls leave the lyrics the whole screen after a while, if the listener wants that. A touch at the bottom brings them back.
+private class Alone {
+    val gone = Animatable(0f)
+
+    // How tall the controls are, and how much of that is seen.
+    var full = 0
+    var seen = 0
+
+    @Composable
+    fun Leaves(may: Boolean, d: Drawer) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val on = may && Prefs.lyricsAlone
+        LaunchedEffect(on, d.touched) {
+            gone.animateTo(0f, Motion.settle())
+            // Someone who has the screen read out couldn't find them again.
+            if (!on || context.getSystemService(android.view.accessibility.AccessibilityManager::class.java).isTouchExplorationEnabled) return@LaunchedEffect
+            delay(4_000)
+            if (d.open) launch { d.go(false) }
+            gone.animateTo(1f, Motion.page())
+        }
+    }
+}
+
+private fun Modifier.leaves(a: Alone) = layout { inner, room ->
+    val it = inner.measure(room)
+    val gone = a.gone.value.coerceIn(0f, 1f)
+    a.full = it.height
+    a.seen = (it.height * (1f - gone)).roundToInt()
+    layout(it.width, a.seen) { if (gone < 1f) it.placeWithLayer(0, 0) { alpha = (1f - gone * 1.4f).coerceIn(0f, 1f) } }
+}
+
 // How much of the lyrics' lower end is under the player.
 object Hidden {
     var below by mutableIntStateOf(0)
 }
 
 // The lyrics keep the most room they had. Laying them out again for every step of the title would stutter.
-private fun Modifier.keepsHeight(most: IntArray, tools: () -> Float, onCut: (Int) -> Unit) = layout { inner, room ->
+private fun Modifier.keepsHeight(most: IntArray, tools: () -> Float, bar: Alone, whole: Boolean, onCut: (Int) -> Unit) = layout { inner, room ->
     if (!room.hasBoundedHeight) return@layout inner.measure(room).run { layout(width, height) { place(0, 0) } }
     val part = tools().coerceIn(0f, 1f)
-    most[0] = maxOf(most[0], room.maxHeight + (TOOLS.toPx() * part).roundToInt())
+    most[0] = maxOf(most[0], room.maxHeight + (TOOLS.toPx() * part).roundToInt() - (bar.full - bar.seen))
     // Only once the tools are all the way up does it make room for them.
-    val high = maxOf(room.maxHeight, most[0] - if (part >= 1f) TOOLS.roundToPx() else 0)
+    val up = if (part >= 1f) TOOLS.roundToPx() else 0
+    // Lyrics that get the controls' room have it from the start, so they don't move when those go.
+    val high = maxOf(room.maxHeight, if (whole) room.maxHeight + (TOOLS.toPx() * part).roundToInt() + bar.seen - up else most[0] - up)
     val it = inner.measure(room.copy(minHeight = high, maxHeight = high))
     onCut(high - room.maxHeight)
     layout(it.width, room.maxHeight) { it.place(0, 0) }

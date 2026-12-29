@@ -86,6 +86,7 @@ object Prefs {
     var keepScript by pref("")
     var lyricSize by pref(1f)
     var keepScreenOn by pref(true)
+    var lyricsAlone by pref(false)
 
     // The lyrics page. These defaults leave the lyrics as the theme and their sources have them.
     var lyricShift by pref(0)
@@ -134,6 +135,7 @@ object Prefs {
         lyricMove = "glide"
         lyricPace = 1
         keepScreenOn = true
+        lyricsAlone = false
         translate = true
         translateAll = false
         translateTo = ""

@@ -49,6 +49,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -180,8 +181,30 @@ object Streams {
 
     fun clear(except: String?) {
         cache.keys.filter { except == null || !it.startsWith("$except/") }.forEach { cache.removeResource(it) }
-        kept.listFiles()?.filter { it.name != "$except.json" && it.name != "$except.mine.json" }?.forEach { it.delete() }
+        kept.listFiles()?.filter { except == null || it.name.substringBefore('.') != except }?.forEach { it.delete() }
     }
+
+    // The files don't say what a song is called, so its name is kept beside them once it was heard.
+    fun heard(t: Track) {
+        asking.launch { runCatching { kept.resolve("${t.id}.song.json").writeText(json.encodeToString(Track.serializer(), t.copy(number = null, plays = null))) } }
+    }
+
+    // The songs heard that are here whole, the last one first, and how much room they take. Older ones have their names from the history.
+    fun played(history: List<Track>): Pair<List<Track>, Long> {
+        val names = history.associateBy { it.id }
+        val here = cache.keys.mapTo(HashSet()) { it.substringBefore('/') }
+        val found = kept.listFiles().orEmpty().map { it.name.substringBefore('.') }.distinct().mapNotNull { id ->
+            val name = kept.resolve("$id.song.json")
+            if (id !in here) return@mapNotNull null.also { name.delete() }
+            if (listOf("$id.mine.json", "$id.json").none { f -> stream(f)?.let { whole(id, it) } == true }) return@mapNotNull null
+            val t = runCatching { json.decodeFromString(Track.serializer(), name.readText()) }.getOrNull() ?: names[id] ?: return@mapNotNull null
+            (if (name.exists()) name else kept.resolve("$id.json")).lastModified() to t
+        }.sortedByDescending { it.first }.map { it.second }
+        val ids = found.mapTo(HashSet()) { it.id }
+        return found to cache.keys.filter { it.substringBefore('/') in ids }.sumOf { k -> cache.getCachedSpans(k).sumOf { it.length } }
+    }
+
+    private fun stream(file: String) = runCatching { json.decodeFromString(Stream.serializer(), kept.resolve(file).readText()) }.getOrNull()
 
     private fun whole(id: String, s: Stream): Boolean =
         if (s.segments.isEmpty()) s.size > 0 && cache.isCached(key(id, s, "/"), 0, s.size) else s.segments.indices.all { kept(id, s, it) }

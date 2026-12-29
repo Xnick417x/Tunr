@@ -430,6 +430,7 @@ private fun Show(p: Page) = when (p) {
     Page.Liked -> LikedScreen()
     Page.History -> HistoryScreen()
     Page.Downloaded -> DownloadsScreen()
+    Page.Cached -> CachedScreen()
     Page.Settings -> SettingsScreen()
     Page.Equalizer -> EqualizerScreen()
     Page.Lyrics -> LyricsScreen()

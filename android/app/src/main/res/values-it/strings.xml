@@ -37,6 +37,8 @@
     <string name="show_translation">Mostra traduzioni</string>
     <string name="show_romanization">Mostra romanizzazione</string>
     <string name="keep_screen_on">Tieni acceso lo schermo con il testo</string>
+    <string name="lyrics_alone">Nascondi i controlli con il testo</string>
+    <string name="lyrics_alone_desc">Scompaiono mentre è visibile il testo. Tocca la parte bassa dello schermo per farli tornare.</string>
     <string name="appearance">Aspetto</string>
     <string name="themes">Temi</string>
     <string name="theme_default">Predefinito</string>

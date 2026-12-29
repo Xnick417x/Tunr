@@ -216,6 +216,7 @@ private fun Look() {
         Pick(R.string.movement, MOVES, Prefs.lyricMove, Modifier.weight(1f)) { Prefs.lyricMove = it }
         Pick(R.string.movement_speed, listOf(0 to R.string.speed_slow, 1 to R.string.level_normal, 2 to R.string.speed_fast), Prefs.lyricPace, Modifier.weight(1f)) { Prefs.lyricPace = it }
     }
+    Flip(R.string.lyrics_alone, Prefs.lyricsAlone, R.string.lyrics_alone_desc) { Prefs.lyricsAlone = it }
     Flip(R.string.keep_screen_on, Prefs.keepScreenOn) { Prefs.keepScreenOn = it }
 }
 

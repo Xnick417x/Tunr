@@ -301,7 +301,8 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
         alpha = veil.value
     }.drawWithContent {
         drawContent()
-        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black, 0.86f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+        // Down to the player, wherever that begins just now.
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black, 0.86f to Color.Black, 1f to Color.Transparent, endY = size.height - Hidden.below), blendMode = BlendMode.DstIn)
     }
     // The list's top edge is where the sung line rests; earlier lines stay in the padding.
     val rest = with(LocalDensity.current) { anchor.toDp() }

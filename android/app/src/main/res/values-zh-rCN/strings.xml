@@ -37,6 +37,8 @@
     <string name="show_translation">显示翻译</string>
     <string name="show_romanization">显示罗马音</string>
     <string name="keep_screen_on">显示歌词时保持屏幕常亮</string>
+    <string name="lyrics_alone">显示歌词时隐藏控制按钮</string>
+    <string name="lyrics_alone_desc">显示歌词时按钮会隐藏。触摸屏幕底部即可重新显示。</string>
     <string name="appearance">外观</string>
     <string name="themes">主题</string>
     <string name="theme_default">默认</string>

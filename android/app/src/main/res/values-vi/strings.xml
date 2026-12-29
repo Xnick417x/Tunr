@@ -37,6 +37,8 @@
     <string name="show_translation">Hiện bản dịch</string>
     <string name="show_romanization">Hiện phiên âm La-tinh</string>
     <string name="keep_screen_on">Giữ màn hình sáng khi xem lời</string>
+    <string name="lyrics_alone">Ẩn nút điều khiển khi hiện lời bài hát</string>
+    <string name="lyrics_alone_desc">Các nút biến mất khi lời bài hát hiện ra. Chạm vào cuối màn hình để hiện lại.</string>
     <string name="appearance">Giao diện</string>
     <string name="themes">Chủ đề</string>
     <string name="theme_default">Mặc định</string>

@@ -37,6 +37,8 @@
     <string name="show_translation">Übersetzungen anzeigen</string>
     <string name="show_romanization">Umschrift anzeigen</string>
     <string name="keep_screen_on">Bildschirm bei Songtexten anlassen</string>
+    <string name="lyrics_alone">Steuerung bei Songtexten ausblenden</string>
+    <string name="lyrics_alone_desc">Sie verschwindet, während der Songtext zu sehen ist. Berühre den unteren Bildschirmrand, um sie zurückzuholen.</string>
     <string name="appearance">Aussehen</string>
     <string name="themes">Designs</string>
     <string name="theme_default">Standard</string>

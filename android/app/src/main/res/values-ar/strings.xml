@@ -37,6 +37,8 @@
     <string name="show_translation">إظهار الترجمة</string>
     <string name="show_romanization">إظهار الكتابة اللاتينية</string>
     <string name="keep_screen_on">إبقاء الشاشة مضاءة مع الكلمات</string>
+    <string name="lyrics_alone">إخفاء عناصر التحكم مع الكلمات</string>
+    <string name="lyrics_alone_desc">تختفي أثناء عرض الكلمات. المس أسفل الشاشة لإعادتها.</string>
     <string name="appearance">المظهر</string>
     <string name="themes">السمات</string>
     <string name="theme_default">الافتراضية</string>

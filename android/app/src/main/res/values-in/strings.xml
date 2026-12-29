@@ -37,6 +37,8 @@
     <string name="show_translation">Tampilkan terjemahan</string>
     <string name="show_romanization">Tampilkan romanisasi</string>
     <string name="keep_screen_on">Biarkan layar menyala saat ada lirik</string>
+    <string name="lyrics_alone">Sembunyikan kontrol saat lirik tampil</string>
+    <string name="lyrics_alone_desc">Kontrol menghilang selama lirik tampil. Sentuh bagian bawah layar untuk memunculkannya lagi.</string>
     <string name="appearance">Tampilan</string>
     <string name="themes">Tema</string>
     <string name="theme_default">Default</string>
