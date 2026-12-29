@@ -7,8 +7,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
@@ -363,7 +362,7 @@ private class Drawer {
     // Goes up with every touch, so the tools don't leave while they're used.
     var touched by mutableIntStateOf(0)
 
-    // The controls go right after them, so they leave at full speed.
+    // The controls go right after them, so both leave at one speed.
     var hurried = false
 
     // They were just closed.
@@ -372,11 +371,14 @@ private class Drawer {
     suspend fun go(to: Boolean) {
         left = !to && (open || left)
         open = to
-        at.animateTo(if (to) 1f else 0f, if (!to && hurried) tween(200, easing = FastOutLinearInEasing) else Motion.settle())
+        at.animateTo(if (to) 1f else 0f, if (!to && hurried) sinks(TOOLS.value * at.value) else Motion.settle())
     }
 }
 
 private val TOOLS = 52.dp
+
+// The tools and the far taller controls go down at the same speed, whatever their height (dp).
+private fun sinks(height: Float) = tween<Float>((height / 0.35f).roundToInt().coerceAtLeast(1), easing = LinearEasing)
 
 // How long the tools stay without a touch, and beside the lyrics the controls (ms).
 private const val IDLE = 6_000L
@@ -561,17 +563,15 @@ private class Alone {
                 gone.animateTo(0f, Motion.settle())
                 return@LaunchedEffect
             }
-            // Half a second after the tools are all the way down, by themselves or by hand, the controls follow.
-            if (d.left) {
-                snapshotFlow { d.at.value }.first { it <= 0f }
-                delay(500)
-            } else {
+            // The moment the tools are all the way down, by themselves or by hand, the controls follow.
+            if (d.left) snapshotFlow { d.at.value }.first { it <= 0f }
+            else {
                 gone.animateTo(0f, Motion.settle())
                 delay(IDLE)
             }
             d.left = false
             android.util.Log.i("Tunr", "controls: they go, tools at ${d.at.value}")
-            gone.animateTo(1f, tween(280, easing = LinearOutSlowInEasing))
+            gone.animateTo(1f, sinks(full / context.resources.displayMetrics.density * (1f - gone.value)))
         }
     }
 }
@@ -581,7 +581,7 @@ private fun Modifier.leaves(a: Alone) = layout { inner, room ->
     val gone = a.gone.value.coerceIn(0f, 1f)
     a.full = it.height
     a.seen = (it.height * (1f - gone)).roundToInt()
-    layout(it.width, a.seen) { if (gone < 1f) it.placeWithLayer(0, 0) { alpha = (1f - gone * 1.4f).coerceIn(0f, 1f) } }
+    layout(it.width, a.seen) { if (gone < 1f) it.placeWithLayer(0, 0) { alpha = 1f - gone } }
 }
 
 // How much of the lyrics' lower end is under the player.
