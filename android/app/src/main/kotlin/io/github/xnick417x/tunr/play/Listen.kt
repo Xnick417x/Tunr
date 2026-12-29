@@ -113,7 +113,7 @@ object Listen {
     private suspend fun <T> edge(id: String, look: suspend (suspend (Int) -> ByteArray?, Stream) -> T?): T? {
         var tries = 0
         while (Streams.known[id] == null) if (tries++ < 100) delay(100) else return null
-        val s = Streams.known[id]?.takeIf { !it.live && it.segments.isEmpty() && it.durationMs in 1..900_000 } ?: return null
+        val s = Streams.known[id]?.takeIf { !it.live && it.durationMs in 1..900_000 } ?: return null
         return try {
             look({ Streams.file(id, s, it) }, s)
         } catch (e: java.io.IOException) {
@@ -139,7 +139,7 @@ object Listen {
 
     // Where sounds start in this many seconds, or in all of it, after what is known already.
     private suspend fun sound(id: String, s: Stream, had: FloatArray?, seconds: Int?): FloatArray? {
-        if (s.live || s.segments.isNotEmpty() || s.durationMs !in 1..900_000) return null
+        if (s.live || s.durationMs !in 1..900_000) return null
         val long = (s.durationMs / 1000).toInt() + 1
         val until = minOf(seconds ?: long, long)
         val from = (had?.size ?: 0) / 100
