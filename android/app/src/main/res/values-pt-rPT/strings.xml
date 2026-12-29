@@ -37,6 +37,10 @@
     <string name="show_translation">Mostrar traduções</string>
     <string name="show_romanization">Mostrar romanização</string>
     <string name="keep_screen_on">Manter o ecrã ligado com a letra</string>
+    <string name="lyrics_alone">Ocultar os controlos com a letra</string>
+    <string name="lyrics_alone_desc">Desaparecem enquanto a letra é mostrada. Toque na parte inferior do ecrã para os trazer de volta.</string>
+    <string name="cached_songs">Em cache</string>
+    <string name="no_cached_songs">Ainda não há músicas aqui. As que ouvir a partir de agora aparecem aqui e tocam sem Internet.</string>
     <string name="appearance">Aspeto</string>
     <string name="themes">Temas</string>
     <string name="theme_default">Predefinição</string>

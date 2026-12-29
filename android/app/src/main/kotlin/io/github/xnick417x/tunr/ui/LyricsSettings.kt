@@ -88,7 +88,7 @@ fun LyricsScreen() {
         item {
             Parts(Part.entries - Part.Song, part) { part = it }
             if (part == Part.Look) Preview()
-            Column(Modifier.padding(horizontal = 12.dp).padding(top = 8.dp).fillMaxWidth().clip(PanelShape).background(Ink.fill).padding(vertical = 4.dp)) { Shown(part) { Sheets.close() } }
+            Column(Modifier.padding(horizontal = 12.dp).padding(top = 8.dp).fillMaxWidth().clip(PanelShape).background(Ink.fill).padding(vertical = 4.dp)) { Shown(part, page = true) { Sheets.close() } }
         }
     }
 }
@@ -124,10 +124,10 @@ private fun Parts(parts: List<Part>, now: Part, onPick: (Part) -> Unit) = Segmen
 
 // "back" is where picking a language leads to.
 @Composable
-private fun Shown(part: Part, back: () -> Unit) = when (part) {
+private fun Shown(part: Part, page: Boolean = false, back: () -> Unit) = when (part) {
     Part.Song -> ThisSong()
     Part.Timing -> Times()
-    Part.Look -> Look()
+    Part.Look -> Look(page)
     Part.Sources -> Sources()
     Part.Translation -> Languages(back)
 }
@@ -204,7 +204,7 @@ private fun Times() {
 }
 
 @Composable
-private fun Look() {
+private fun Look(page: Boolean) {
     Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         T(stringResource(R.string.lyrics_size), size = 13.sp, color = Ink.dim)
         Slider(Prefs.lyricSize, 0.7f..1.5f, stringResource(R.string.lyrics_size), Modifier.weight(1f), step = 0.05f) { Prefs.lyricSize = it }
@@ -216,6 +216,8 @@ private fun Look() {
         Pick(R.string.movement, MOVES, Prefs.lyricMove, Modifier.weight(1f)) { Prefs.lyricMove = it }
         Pick(R.string.movement_speed, listOf(0 to R.string.speed_slow, 1 to R.string.level_normal, 2 to R.string.speed_fast), Prefs.lyricPace, Modifier.weight(1f)) { Prefs.lyricPace = it }
     }
+    // The page has less room, and the settings have this one in their own list.
+    if (!page) Flip(R.string.lyrics_alone, Prefs.lyricsAlone, R.string.lyrics_alone_desc) { Prefs.lyricsAlone = it }
     Flip(R.string.keep_screen_on, Prefs.keepScreenOn) { Prefs.keepScreenOn = it }
 }
 

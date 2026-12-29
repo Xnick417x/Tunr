@@ -37,6 +37,10 @@
     <string name="show_translation">번역 표시</string>
     <string name="show_romanization">로마자 표기 표시</string>
     <string name="keep_screen_on">가사를 볼 때 화면 켜 두기</string>
+    <string name="lyrics_alone">가사 표시 중 컨트롤 숨기기</string>
+    <string name="lyrics_alone_desc">가사가 표시되는 동안 사라집니다. 화면 아래쪽을 터치하면 다시 나타납니다.</string>
+    <string name="cached_songs">캐시된 노래</string>
+    <string name="no_cached_songs">아직 노래가 없습니다. 이제부터 재생하는 노래가 여기에 표시되고 인터넷 없이 재생됩니다.</string>
     <string name="appearance">모양</string>
     <string name="themes">테마</string>
     <string name="theme_default">기본</string>

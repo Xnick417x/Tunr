@@ -1,5 +1,8 @@
 package io.github.xnick417x.tunr.ui
 
+import io.github.xnick417x.tunr.play.Streams
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -415,6 +418,21 @@ private suspend fun recent(): TrackPage {
     val ids = had.tracks.mapTo(HashSet()) { it.id }
     // A list read to its end before doesn't say how to go on.
     return if (new.tracks.none { it.id in ids }) new else TrackPage((new.tracks + had.tracks).distinctBy { it.id }, continuation = had.continuation ?: new.continuation)
+}
+
+// Songs heard before that still play without a connection, until newer ones need their room.
+@Composable
+fun CachedScreen() {
+    var found by remember { mutableStateOf<Pair<List<Track>, Long>?>(null) }
+    LaunchedEffect(Playback.track?.id) {
+        val history = Local.history.toList()
+        found = withContext(Dispatchers.IO) { Streams.played(history) }
+    }
+    val (songs, bytes) = found ?: return Waiting()
+    val size = android.text.format.Formatter.formatShortFileSize(androidx.compose.ui.platform.LocalContext.current, bytes)
+    SongList(stringResource(R.string.cached_songs), "cached", songs, stringResource(R.string.no_cached_songs), {
+        if (songs.isNotEmpty()) T(size, Modifier.padding(end = 8.dp), color = Ink.dim, size = 13.sp)
+    })
 }
 
 @Composable

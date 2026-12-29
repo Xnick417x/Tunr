@@ -921,6 +921,7 @@ object Playback {
         if (before < 10 && heard >= 10 && noted != t.id) {
             noted = t.id
             Local.played(t)
+            if (!live) Streams.heard(t)
         }
         report(t, s)
     }

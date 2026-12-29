@@ -37,6 +37,10 @@
     <string name="show_translation">Показывать перевод</string>
     <string name="show_romanization">Показывать латиницей</string>
     <string name="keep_screen_on">Не гасить экран с текстом песни</string>
+    <string name="lyrics_alone">Скрывать управление при показе текста</string>
+    <string name="lyrics_alone_desc">Кнопки исчезают, пока показан текст песни. Коснитесь низа экрана, чтобы вернуть их.</string>
+    <string name="cached_songs">В кэше</string>
+    <string name="no_cached_songs">Здесь пока нет песен. Те, что вы включите с этого момента, появятся здесь и будут играть без интернета.</string>
     <string name="appearance">Внешний вид</string>
     <string name="themes">Темы</string>
     <string name="theme_default">По умолчанию</string>

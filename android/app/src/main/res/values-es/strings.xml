@@ -37,6 +37,10 @@
     <string name="show_translation">Mostrar traducciones</string>
     <string name="show_romanization">Mostrar romanización</string>
     <string name="keep_screen_on">Mantener la pantalla encendida con la letra</string>
+    <string name="lyrics_alone">Ocultar los controles con la letra</string>
+    <string name="lyrics_alone_desc">Desaparecen mientras se ve la letra. Toca la parte inferior de la pantalla para que vuelvan.</string>
+    <string name="cached_songs">En caché</string>
+    <string name="no_cached_songs">Aún no hay canciones. Las que escuches a partir de ahora aparecerán aquí y sonarán sin internet.</string>
     <string name="appearance">Apariencia</string>
     <string name="themes">Temas</string>
     <string name="theme_default">Predeterminado</string>

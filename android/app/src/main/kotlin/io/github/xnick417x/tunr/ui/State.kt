@@ -42,6 +42,7 @@ sealed interface Page {
     data object Liked : Page
     data object History : Page
     data object Downloaded : Page
+    data object Cached : Page
     data object Settings : Page
     data object Equalizer : Page
     data object Lyrics : Page
@@ -144,6 +145,7 @@ object Nav {
             "liked" -> Page.Liked
             "history" -> Page.History
             "downloads" -> Page.Downloaded
+            "cached" -> Page.Cached
             "search" -> return pick(Tab.Search)
             else -> return
         }

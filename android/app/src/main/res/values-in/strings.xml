@@ -37,6 +37,10 @@
     <string name="show_translation">Tampilkan terjemahan</string>
     <string name="show_romanization">Tampilkan romanisasi</string>
     <string name="keep_screen_on">Biarkan layar menyala saat ada lirik</string>
+    <string name="lyrics_alone">Sembunyikan kontrol saat lirik tampil</string>
+    <string name="lyrics_alone_desc">Kontrol menghilang selama lirik tampil. Sentuh bagian bawah layar untuk memunculkannya lagi.</string>
+    <string name="cached_songs">Tersimpan di cache</string>
+    <string name="no_cached_songs">Belum ada lagu di sini. Lagu yang kamu putar mulai sekarang akan muncul di sini dan bisa diputar tanpa internet.</string>
     <string name="appearance">Tampilan</string>
     <string name="themes">Tema</string>
     <string name="theme_default">Default</string>

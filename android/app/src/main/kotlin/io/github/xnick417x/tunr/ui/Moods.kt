@@ -50,6 +50,11 @@ import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.play.Streams
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
@@ -70,14 +75,20 @@ object MoodCovers {
         return art[m.params]?.covers.orEmpty()
     }
 
-    suspend fun find(m: Mood) {
-        if (fresh(m) || Streams.saving) return
-        few.withPermit {
-            if (fresh(m)) return
-            try {
-                learn(m.params, Engine.ask<MoodPage>("mood", "params" to m.params))
-            } catch (_: EngineError) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val asked = HashSet<String>()
+
+    // These pages are large. One goes on loading when its card is scrolled away, and is asked for again if it fails.
+    fun find(m: Mood) {
+        if (fresh(m) || Streams.saving || !asked.add(m.params)) return
+        scope.launch {
+            for (wait in listOf(0L, 5_000L, 20_000L)) {
+                delay(wait)
+                val got = few.withPermit { runCatching { learn(m.params, Engine.ask<MoodPage>("mood", "params" to m.params)) } }
+                got.exceptionOrNull()?.let { if (it !is EngineError) throw it }
+                if (got.isSuccess) break
             }
+            asked.remove(m.params)
         }
     }
 

@@ -37,6 +37,10 @@
     <string name="show_translation">Pokazuj tłumaczenia</string>
     <string name="show_romanization">Pokazuj zapis łaciński</string>
     <string name="keep_screen_on">Nie wygaszaj ekranu przy tekście</string>
+    <string name="lyrics_alone">Ukryj sterowanie przy tekście utworu</string>
+    <string name="lyrics_alone_desc">Znika, gdy widać tekst utworu. Dotknij dołu ekranu, aby wróciło.</string>
+    <string name="cached_songs">W pamięci podręcznej</string>
+    <string name="no_cached_songs">Nie ma tu jeszcze utworów. Te, które od teraz odtworzysz, pojawią się tutaj i zagrają bez internetu.</string>
     <string name="appearance">Wygląd</string>
     <string name="themes">Motywy</string>
     <string name="theme_default">Domyślny</string>

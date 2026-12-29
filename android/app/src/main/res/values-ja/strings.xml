@@ -37,6 +37,10 @@
     <string name="show_translation">翻訳を表示</string>
     <string name="show_romanization">ローマ字を表示</string>
     <string name="keep_screen_on">歌詞の表示中は画面をオンのままにする</string>
+    <string name="lyrics_alone">歌詞の表示中は操作ボタンを隠す</string>
+    <string name="lyrics_alone_desc">歌詞の表示中は隠れます。画面の下部に触れると再び表示されます。</string>
+    <string name="cached_songs">キャッシュ済み</string>
+    <string name="no_cached_songs">まだ曲がありません。これから再生した曲がここに表示され、インターネットなしで再生できます。</string>
     <string name="appearance">外観</string>
     <string name="themes">テーマ</string>
     <string name="theme_default">デフォルト</string>
