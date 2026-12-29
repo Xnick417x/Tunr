@@ -531,7 +531,11 @@ private class Alone {
             // Someone who has the screen read out couldn't find them again.
             if (!on || context.getSystemService(android.view.accessibility.AccessibilityManager::class.java).isTouchExplorationEnabled) return@LaunchedEffect
             delay(4_000)
-            if (d.open) launch { d.go(false) }
+            // The tools stay as long as ever, and the controls go with them.
+            if (d.open) {
+                delay(6_000)
+                launch { d.go(false) }
+            }
             gone.animateTo(1f, Motion.page())
         }
     }
