@@ -7,6 +7,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
@@ -150,7 +152,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 // Tapping the cover or swiping it up brings up the lyrics. Down is left to the player, which closes.
 @Composable
@@ -362,13 +363,23 @@ private class Drawer {
     // Goes up with every touch, so the tools don't leave while they're used.
     var touched by mutableIntStateOf(0)
 
+    // The controls go right after them, so they leave at full speed.
+    var hurried = false
+
+    // They were just closed.
+    var left = false
+
     suspend fun go(to: Boolean) {
+        left = !to && (open || left)
         open = to
-        at.animateTo(if (to) 1f else 0f, Motion.settle())
+        at.animateTo(if (to) 1f else 0f, if (!to && hurried) tween(200, easing = FastOutLinearInEasing) else Motion.settle())
     }
 }
 
 private val TOOLS = 52.dp
+
+// How long the tools stay without a touch, and beside the lyrics the controls (ms).
+private const val IDLE = 6_000L
 
 // Up opens it and down closes it. Down while it's closed is left to the player, which closes.
 @Composable
@@ -378,6 +389,7 @@ private fun Modifier.pulls(d: Drawer, a: Alone): Modifier {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             d.touched++
+            d.left = false
             // The touch that brings the controls back does nothing else.
             if (a.gone.value > 0.5f) {
                 do {
@@ -407,7 +419,7 @@ private fun Modifier.pulls(d: Drawer, a: Alone): Modifier {
 }
 
 @Composable
-private fun Tools(d: Drawer, now: Panel?, modifier: Modifier, onPick: (Panel) -> Unit) = Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Tools(d: Drawer, a: Alone, now: Panel?, modifier: Modifier, onPick: (Panel) -> Unit) = Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
     val scope = rememberCoroutineScope()
     val label = stringResource(R.string.player_tools)
     // Colored while one of the tools it hides is on.
@@ -416,7 +428,7 @@ private fun Tools(d: Drawer, now: Panel?, modifier: Modifier, onPick: (Panel) ->
     // Nor do they leave while lines are picked, as that would move the lines under the finger.
     LaunchedEffect(d.open, d.touched, Sheets.now == null, Picking.on) {
         if (!d.open || Sheets.now != null || Picking.on) return@LaunchedEffect
-        delay(10_000)
+        delay(IDLE)
         scope.launch { d.go(false) }
     }
     Box(Modifier.size(220.dp, 28.dp).semantics { contentDescription = label }.clickable(null, null, role = Role.Button) { scope.launch { d.go(!d.open) } }, Alignment.BottomCenter) {
@@ -426,8 +438,9 @@ private fun Tools(d: Drawer, now: Panel?, modifier: Modifier, onPick: (Panel) ->
     if (shown) Tabs(now, Modifier.clipToBounds().layout { it, room ->
         val all = it.measure(room)
         val part = d.at.value.coerceIn(0f, 1f)
-        layout(all.width, (all.height * part).roundToInt()) { all.placeWithLayer(0, 0) { alpha = part } }
-    }.height(TOOLS), onPick)
+        a.tools = (all.height * part).roundToInt()
+        layout(all.width, a.tools) { all.placeWithLayer(0, 0) { alpha = part } }
+    }.height(TOOLS), onPick) else a.tools = 0
 }
 
 @Composable
@@ -508,7 +521,7 @@ private fun Player(open: Boolean, grown: () -> Float) {
                     fun Modifier.rises(by: Int) = graphicsLayer { translationY = (1f - grown()).coerceAtLeast(0f) * by.dp.toPx() }
                     Column(Modifier.pulls(drawer, alone)) {
                         Box(Modifier.leaves(alone)) { Controls(t, compact = panel != null, Modifier.rises(110).padding(horizontal = 24.dp)) }
-                        Tools(drawer, panel, Modifier.rises(230)) { panel = if (panel == it) null else it }
+                        Tools(drawer, alone, panel, Modifier.rises(230)) { panel = if (panel == it) null else it }
                     }
                 }
             }
@@ -533,18 +546,31 @@ private class Alone {
     var full = 0
     var seen = 0
 
+    // How much of the tools is seen, to the pixel.
+    var tools = 0
+
     @Composable
     fun Leaves(may: Boolean, d: Drawer) {
         val context = androidx.compose.ui.platform.LocalContext.current
         val on = may && Prefs.lyricsAlone
-        LaunchedEffect(on, d.touched) {
-            gone.animateTo(0f, Motion.settle())
+        d.hurried = on
+        LaunchedEffect(on, d.touched, d.open) {
+            if (on) android.util.Log.i("Tunr", "controls: touch ${d.touched}, tools ${if (d.open) "open" else if (d.left) "closing" else "closed"}")
             // Someone who has the screen read out couldn't find them again.
-            if (!on || context.getSystemService(android.view.accessibility.AccessibilityManager::class.java).isTouchExplorationEnabled) return@LaunchedEffect
-            // Once the tools are down, by themselves or by hand, the controls follow at once.
-            val opened = d.open || withTimeoutOrNull(4_000) { snapshotFlow { d.open }.first { it } } == true
-            if (opened) snapshotFlow { !d.open && d.at.value <= 0.04f }.first { it }
-            gone.animateTo(1f, Motion.settle())
+            if (!on || d.open || context.getSystemService(android.view.accessibility.AccessibilityManager::class.java).isTouchExplorationEnabled) {
+                gone.animateTo(0f, Motion.settle())
+                return@LaunchedEffect
+            }
+            // The moment the tools are down, by themselves or by hand, the controls follow. Only without tools is there a wait.
+            if (d.left) snapshotFlow { d.at.value }.first { it <= 0f }
+            else {
+                gone.animateTo(0f, Motion.settle())
+                delay(IDLE)
+            }
+            d.left = false
+            android.util.Log.i("Tunr", "controls: they go, tools at ${d.at.value}")
+            // It takes over the tools' speed, so the two are one movement.
+            gone.animateTo(1f, tween(280, easing = LinearOutSlowInEasing))
         }
     }
 }
@@ -570,7 +596,7 @@ private fun Modifier.keepsHeight(most: IntArray, tools: () -> Float, bar: Alone,
     // Only once the tools are all the way up does it make room for them.
     val up = if (part >= 1f) TOOLS.roundToPx() else 0
     // Lyrics that get the controls' room have it from the start, so they don't move when those go.
-    val high = maxOf(room.maxHeight, if (whole) room.maxHeight + (TOOLS.toPx() * part).roundToInt() + bar.seen - up else most[0] - up)
+    val high = maxOf(room.maxHeight, if (whole) room.maxHeight + bar.tools + bar.seen else most[0] - up)
     val it = inner.measure(room.copy(minHeight = high, maxHeight = high))
     onCut(high - room.maxHeight)
     layout(it.width, room.maxHeight) { it.place(0, 0) }
