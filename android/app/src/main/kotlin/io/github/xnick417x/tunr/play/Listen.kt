@@ -32,7 +32,11 @@ object Listen {
     private const val START = 88
     private var last: Pair<String, FloatArray>? = null
 
+    // Debug builds can have it take this much longer (ms).
+    @Volatile var slower = 0L
+
     suspend fun starts(id: String): FloatArray? {
+        if (slower > 0) delay(slower)
         last?.let { (of, had) -> if (of == id) return had }
         var tries = 0
         while (tries++ < 120) {

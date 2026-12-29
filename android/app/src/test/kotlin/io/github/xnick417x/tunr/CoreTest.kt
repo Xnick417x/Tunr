@@ -13,6 +13,7 @@ import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.data.Loudness
+import io.github.xnick417x.tunr.data.holding
 import io.github.xnick417x.tunr.data.keptTiming
 import io.github.xnick417x.tunr.data.leveled
 import io.github.xnick417x.tunr.play.BANDS
@@ -243,6 +244,15 @@ class CoreTest {
         assertTrue("$room", room in 0.15..0.8)
         assertTrue("$hall", hall in 1.4..2.8 && hall > 2.5 * room)
         assertTrue("$big", big in 3.2..6.5 && big > 1.7 * hall)
+    }
+
+    @Test
+    fun `lyrics whose timing was set by hand stay when Tunr's change`() {
+        fun of(p: String, start: Int) = Lyrics(p, "Word", lines = listOf(LyricLine(start = start, text = "a")))
+        val (a, b, mine) = listOf(of("A", 0), of("B", 100), of("B", 3_700))
+        assertEquals(listOf(a, b) to 0, listOf(a, b).holding(null, 0) { it.provider })
+        assertEquals(listOf(a, mine) to 1, listOf(a, b).holding(mine, 0) { it.provider })
+        assertEquals(listOf(mine, a) to 0, listOf(a).holding(mine, 0) { it.provider })
     }
 
     @Test

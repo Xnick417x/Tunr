@@ -137,3 +137,10 @@ fun LyricLine.romanized(roman: String): LyricLine {
     val from = sung.first().start
     return copy(text = roman, parts = LyricLine(from, sung.maxOf { it.start + it.dur } - from, roman).paced())
 }
+
+// The list with the listener's own lyrics in their place, or first when no source has them, and which one is shown.
+internal fun List<Lyrics>.holding(held: Lyrics?, at: Int, key: (Lyrics) -> String): Pair<List<Lyrics>, Int> {
+    if (held == null) return this to at
+    val i = indexOfFirst { key(it) == key(held) }
+    return if (i < 0) listOf(held) + this to 0 else mapIndexed { n, l -> if (n == i) held else l } to i
+}
