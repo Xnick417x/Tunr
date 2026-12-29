@@ -84,7 +84,7 @@ fun LyricsScreen() {
     var part by rememberSaveable { mutableStateOf(Part.Look) }
     SettlesSources()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalRoom.current) {
-        item { TopLine(stringResource(R.string.settings_lyrics)) { BackToNormal() } }
+        item { TopLine(stringResource(R.string.settings_lyrics)) { BackToNormal(part) } }
         item {
             Parts(Part.entries - Part.Song, part) { part = it }
             if (part == Part.Look) Preview()
@@ -106,14 +106,18 @@ private fun LyricsTools(): Unit = Sheet {
     SettlesSources()
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         T(stringResource(R.string.settings_lyrics), Modifier.weight(1f), size = 18.sp, weight = FontWeight.ExtraBold)
-        BackToNormal()
+        BackToNormal(shown)
     }
     Parts(Part.entries, shown) { shown = it }
     Column(Modifier.animateContentSize(Motion.settle())) { Shown(shown) { Sheets.show { LyricsTools() } } }
 }
 
+// Beside the timing it's only about the playing song, and the other settings stay.
 @Composable
-private fun BackToNormal() = Pill(stringResource(R.string.ui_back_normal), small = true) { Lyric.normal() }
+private fun BackToNormal(part: Part) {
+    if (part != Part.Timing) Pill(stringResource(R.string.ui_back_normal), small = true) { Lyric.normal() }
+    else if (Lyric.now?.synced == true) Pill(stringResource(R.string.ui_back_normal), small = true) { Lyric.normalTiming() }
+}
 
 @Composable
 private fun Parts(parts: List<Part>, now: Part, onPick: (Part) -> Unit) = Segments(parts.map { stringResource(it.label) }, parts.indexOf(now), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { onPick(parts[it]) }

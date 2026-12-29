@@ -126,9 +126,14 @@ object Lyric {
 
     // Every lyrics setting as it was at first, and Tunr's own timing for this song. Lyrics picked by hand stay.
     fun normal() {
+        normalTiming()
+        Prefs.lyricsBack()
+    }
+
+    // Only this song's timing, as Tunr has it.
+    fun normalTiming() {
         release()
         put(ready, best)
-        Prefs.lyricsBack()
     }
 
     // Once, after the update that shows lyrics sooner.
