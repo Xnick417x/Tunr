@@ -224,7 +224,7 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     LaunchedEffect(springs) { springs.run() }
     var scrolled by remember { mutableStateOf(false) }
     val reading = scrolled || Picking.on
-    LaunchedEffect(l, Prefs.translate, Prefs.translateAll, Lyric.into(l)) { Lyric.translate(l) }
+    LaunchedEffect(l, Prefs.translate, Prefs.translateAll, Lyric.words(l)) { Lyric.translate(l) }
     val extra = Lyric.translated?.takeIf { it.first == Lyric.words(l) }?.second
     DisposableEffect(Unit) { onDispose { Picking.stop() } }
     BackHandler(Picking.on) { Picking.stop() }
