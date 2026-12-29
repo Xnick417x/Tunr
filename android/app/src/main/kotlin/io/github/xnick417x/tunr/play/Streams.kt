@@ -12,6 +12,7 @@ import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceException
+import androidx.media3.datasource.DataSourceUtil
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.FileDataSource
 import androidx.media3.datasource.TransferListener
@@ -182,17 +183,19 @@ object Streams {
         kept.listFiles()?.filter { it.name != "$except.json" && it.name != "$except.mine.json" }?.forEach { it.delete() }
     }
 
-    private fun whole(id: String, s: Stream): Boolean {
-        fun kept(key: String): Boolean {
-            val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
-            return length > 0 && cache.isCached(key, 0, length)
-        }
-        return if (s.segments.isEmpty()) s.size > 0 && cache.isCached(key(id, s, "/"), 0, s.size) else s.segments.indices.all { kept(key(id, s, "/$it.aac")) }
+    private fun whole(id: String, s: Stream): Boolean =
+        if (s.segments.isEmpty()) s.size > 0 && cache.isCached(key(id, s, "/"), 0, s.size) else s.segments.indices.all { kept(id, s, it) }
+
+    private fun kept(id: String, s: Stream, piece: Int): Boolean {
+        val key = key(id, s, "/$piece.aac")
+        val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
+        return length > 0 && cache.isCached(key, 0, length)
     }
 
     // The first part of the song's file, or null until that is on the phone.
     fun opening(id: String, seconds: Int): ByteArray? {
-        val s = known[id]?.takeIf { it.segments.isEmpty() && !it.live } ?: return null
+        val s = known[id]?.takeIf { !it.live } ?: return null
+        if (s.segments.isNotEmpty()) return pieces(s, seconds).takeIf { l -> s.source == "saved" || l.all { kept(id, s, it) } }?.map { piece(id, s, it) }?.let(::joined)
         val file = Downloads.folder(id).resolve("audio").takeIf { s.source == "saved" }
         val size = file?.length() ?: s.size
         if (size <= 0 || s.durationMs <= 0) return null
@@ -213,12 +216,38 @@ object Streams {
 
     // A file's first seconds, or all of it, in parts at the same time. What isn't on the phone yet is loaded, and kept for playing it.
     suspend fun file(id: String, s: Stream, seconds: Int): ByteArray? = withContext(Dispatchers.IO) {
+        if (s.segments.isNotEmpty()) return@withContext pieces(s, seconds).chunked(4).flatMap { l -> l.map { async { piece(id, s, it) } }.awaitAll() }.let(::joined)
         val size = Downloads.folder(id).resolve("audio").takeIf { s.source == "saved" }?.length() ?: s.size
         if (size !in 1..40_000_000) return@withContext null
         val all = ByteArray(minOf(size, size * seconds * 1_200L / s.durationMs).toInt())
         val part = all.size / 4 + 1
         (0 until 4).map { n -> async { fill(id, s, all, n * part, minOf(all.size, (n + 1) * part)) } }.awaitAll()
         all
+    }
+
+    // Which pieces of a song hold its first seconds.
+    internal fun pieces(s: Stream, seconds: Int) = s.segments.indices.filter { s.segments[it][0].float < seconds }
+
+    private fun piece(id: String, s: Stream, n: Int): ByteArray {
+        val from = source(id, s).createDataSource()
+        try {
+            from.open(DataSpec(Uri.parse("tunr://$id/$n.aac")))
+            return DataSourceUtil.readToEnd(from)
+        } finally {
+            from.close()
+        }
+    }
+
+    // One file again. Each piece starts with a tag that says when it plays, which a file can't have in its middle.
+    internal fun joined(pieces: List<ByteArray>): ByteArray? {
+        val tags = pieces.map(CoverTag::id3Length)
+        val all = ByteArray(pieces.indices.sumOf { pieces[it].size - tags[it] })
+        var at = 0
+        for ((n, b) in pieces.withIndex()) {
+            b.copyInto(all, at, tags[n])
+            at += b.size - tags[n]
+        }
+        return all.takeIf { it.isNotEmpty() }
     }
 
     private fun fill(id: String, s: Stream, all: ByteArray, start: Int, end: Int) {

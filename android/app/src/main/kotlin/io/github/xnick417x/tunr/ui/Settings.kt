@@ -89,6 +89,7 @@ import io.github.xnick417x.tunr.play.Curves
 import io.github.xnick417x.tunr.play.EqMath
 import io.github.xnick417x.tunr.play.Headphones
 import io.github.xnick417x.tunr.play.Listen
+import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Preset
 import io.github.xnick417x.tunr.play.Streams
@@ -258,6 +259,7 @@ fun SettingsScreen() {
                         // The playing song keeps what it has loaded.
                         Streams.clear(Playback.track?.id)
                         Listen.clear()
+                        Lyric.clear()
                         SingletonImageLoader.get(context).diskCache?.clear()
                     }
                     tell("clear_cache")

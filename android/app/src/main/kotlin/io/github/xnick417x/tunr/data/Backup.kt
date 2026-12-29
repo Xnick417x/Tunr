@@ -46,7 +46,7 @@ class Backups(private val files: File, private val kept: File, private val prefs
         else -> null
     }
 
-    private fun mine(): List<Pair<String, File>> = listOf("local" to files, "themes" to files, "own-lyrics" to kept).flatMap { (dir, root) -> File(root, dir).listFiles().orEmpty().map { "$dir/${it.name}" to it } }
+    private fun mine(): List<Pair<String, File>> = listOf("local" to files, "themes" to files, "own-lyrics" to kept, "held-lyrics" to kept).flatMap { (dir, root) -> File(root, dir).listFiles().orEmpty().map { "$dir/${it.name}" to it } }
         .plus("sounds.json" to File(kept, "sounds.json")).filter { (name, f) -> f.isFile && place(name) != null }
 
     fun save(to: OutputStream) = ZipOutputStream(to).use { zip ->
@@ -143,7 +143,7 @@ class Backups(private val files: File, private val kept: File, private val prefs
         private val PREFS = listOf("settings", "lyrics")
         private val LOCAL = Regex("local/(history|searches|likes|places|queue|hidden|recognized)\\.json|local/plays\\.jsonl")
         private val THEME = Regex("themes/[a-z0-9][a-z0-9-]{0,79}\\.json")
-        private val LYRIC = Regex("own-lyrics/[A-Za-z0-9_-]{1,64}\\.json")
+        private val LYRIC = Regex("(own|held)-lyrics/[A-Za-z0-9_-]{1,64}\\.json")
 
         // About this phone and who is signed in on it, which a backup neither takes along nor changes.
         val PRIVATE = setOf("signedIn", "accountName", "accountPhoto", "premium", "fixes", "fixesAt", "updatesAt", "newest", "toldUpdate")

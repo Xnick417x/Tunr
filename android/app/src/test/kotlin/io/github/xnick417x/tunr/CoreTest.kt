@@ -13,6 +13,7 @@ import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.data.Loudness
+import io.github.xnick417x.tunr.data.holding
 import io.github.xnick417x.tunr.data.keptTiming
 import io.github.xnick417x.tunr.data.leveled
 import io.github.xnick417x.tunr.play.BANDS
@@ -73,6 +74,7 @@ import io.github.xnick417x.tunr.data.Twin
 import io.github.xnick417x.tunr.data.follow
 import io.github.xnick417x.tunr.ui.spans
 import io.github.xnick417x.tunr.ui.sprung
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import io.github.xnick417x.tunr.data.sung
 import org.junit.Assert.assertNotSame
@@ -242,6 +244,25 @@ class CoreTest {
         assertTrue("$room", room in 0.15..0.8)
         assertTrue("$hall", hall in 1.4..2.8 && hall > 2.5 * room)
         assertTrue("$big", big in 3.2..6.5 && big > 1.7 * hall)
+    }
+
+    @Test
+    fun `lyrics whose timing was set by hand stay when Tunr's change`() {
+        fun of(p: String, start: Int) = Lyrics(p, "Word", lines = listOf(LyricLine(start = start, text = "a")))
+        val (a, b, mine) = listOf(of("A", 0), of("B", 100), of("B", 3_700))
+        assertEquals(listOf(a, b) to 0, listOf(a, b).holding(null, 0) { it.provider })
+        assertEquals(listOf(a, mine) to 1, listOf(a, b).holding(mine, 0) { it.provider })
+        assertEquals(listOf(mine, a) to 0, listOf(a).holding(mine, 0) { it.provider })
+    }
+
+    @Test
+    fun `a stream's pieces become one file without their tags`() {
+        val tag = "ID3".encodeToByteArray() + byteArrayOf(4, 0, 0, 0, 0, 0, 3, 9, 9, 9)
+        assertEquals(listOf<Byte>(1, 2, 3, 4, 5), Streams.joined(listOf(tag + byteArrayOf(1, 2), byteArrayOf(3), tag + byteArrayOf(4, 5)))?.toList())
+        assertNull(Streams.joined(emptyList()))
+        val s = Stream("hls", segments = listOf(0, 5, 10, 15).map { listOf(JsonPrimitive(it), JsonPrimitive("u")) })
+        assertEquals(listOf(0, 1, 2), Streams.pieces(s, 11))
+        assertEquals(listOf(0, 1), Streams.pieces(s, 10))
     }
 
     @Test

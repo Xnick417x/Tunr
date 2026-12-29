@@ -33,9 +33,13 @@ object CoverTag {
     // How long the ID3 tag in front of a file is, 0 without one.
     fun id3Length(file: File): Long {
         val b = ByteArray(10)
-        if (file.inputStream().use { it.read(b) } < 10 || b.decodeToString(0, 3) != "ID3") return 0
-        return (10L + (6..9).fold(0) { n, i -> (n shl 7) or (b[i].toInt() and 0x7F) }).coerceAtMost(file.length())
+        val n = file.inputStream().use { it.read(b) }
+        return if (n < 10) 0 else tag(b).toLong().coerceAtMost(file.length())
     }
+
+    fun id3Length(b: ByteArray): Int = if (b.size < 10) 0 else tag(b).coerceAtMost(b.size)
+
+    private fun tag(b: ByteArray) = if (b.decodeToString(0, 3) != "ID3") 0 else 10 + (6..9).fold(0) { n, i -> (n shl 7) or (b[i].toInt() and 0x7F) }
 
     // Null when the file is built in a way this can't safely add to.
     fun m4a(file: File, p: Picture): List<Piece>? = RandomAccessFile(file, "r").use { f ->

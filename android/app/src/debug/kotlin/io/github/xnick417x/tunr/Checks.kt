@@ -24,6 +24,7 @@ import io.github.xnick417x.tunr.data.Backups
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.play.Imports
+import io.github.xnick417x.tunr.play.Listen
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.ui.Nav
@@ -80,6 +81,10 @@ class Checks : Activity() {
                     manager.abandonAudioFocusRequest(ask)
                     Log.i("TunrCheck", "sound given back")
                 }
+                finish()
+            }
+            "listen" -> {
+                Listen.slower = (intent.getStringExtra("version")?.toLongOrNull() ?: 0) * 1_000
                 finish()
             }
             "slow" -> {
