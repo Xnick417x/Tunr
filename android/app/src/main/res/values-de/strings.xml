@@ -238,4 +238,9 @@
     <string name="comment_unsure">Vielleicht wurde es nicht gepostet. Sieh nach, bevor du es noch einmal sendest.</string>
     <string name="comment_held">YouTube hat deinen Kommentar, zeigt ihn aber noch nicht an.</string>
     <string name="stats_all_time">Gesamt</string>
+    <string name="playlist_numbers">Titel in Playlists nummerieren</string>
+    <string name="playlist_numbers_desc">Zeigt neben dem Cover, an welcher Stelle ein Titel steht.</string>
+    <string name="added_by_you">Von dir hinzugefügt</string>
+    <string name="phone_account">Ein Konto auf diesem Handy verwenden</string>
+    <string name="phone_account_desc">Wähle es aus der Liste, dann ist seine Adresse auf Googles Seite schon eingetragen.</string>
 </resources>

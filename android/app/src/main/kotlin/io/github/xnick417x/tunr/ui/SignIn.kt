@@ -1,10 +1,15 @@
 package io.github.xnick417x.tunr.ui
 
+import android.accounts.AccountManager
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,13 +25,41 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.engine.EngineError
+import java.net.URLEncoder
 import kotlinx.coroutines.launch
 
 private const val START = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
+
+// The account picked from those on the phone, for the next sign-in page.
+object SignInAs {
+    var email: String? = null
+}
+
+// The sign-in page, with the picked address filled in.
+internal fun signInPage(email: String?) = if (email.isNullOrBlank()) START else "$START&Email=${URLEncoder.encode(email, "UTF-8")}"
+
+// Opens Android's own list of the phone's Google accounts. Null on a phone without Google. Only the picked address is told.
+@Composable
+fun phoneAccount(onPick: (String?) -> Unit): (() -> Unit)? {
+    val context = LocalContext.current
+    val list = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val email = r.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+        if (r.resultCode == Activity.RESULT_OK && email != null) onPick(email)
+    }
+    if (!remember { AccountManager.get(context).authenticatorTypes.any { it.type == "com.google" } }) return null
+    return {
+        try {
+            list.launch(AccountManager.newChooseAccountIntent(null, null, arrayOf("com.google"), null, null, null, null))
+        } catch (e: ActivityNotFoundException) {
+            onPick(null)
+        }
+    }
+}
 
 // Google's own page; only the session it ends with is kept, on this phone.
 @SuppressLint("SetJavaScriptEnabled")
@@ -58,7 +91,8 @@ fun SignInScreen() {
     val room = LocalRoom.current
     val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     Column(Modifier.fillMaxSize().padding(top = room.calculateTopPadding(), bottom = maxOf(room.calculateBottomPadding(), keyboard))) {
-        TopLine(stringResource(R.string.login_youtube))
+        val pick = phoneAccount { web?.loadUrl(signInPage(it)) }
+        TopLine(stringResource(R.string.login_youtube)) { if (pick != null && !working && !broken) IconButton(Glyph.CircleUser, stringResource(R.string.phone_account)) { pick() } }
         Box(Modifier.weight(1f)) {
             if (broken) Note(stringResource(R.string.nav_load_failed), action = stringResource(R.string.ui_try_again)) { broken = false }
             else AndroidView({ context ->
@@ -80,7 +114,7 @@ fun SignInScreen() {
                             return true
                         }
                     }
-                    loadUrl(START)
+                    loadUrl(signInPage(SignInAs.email.also { SignInAs.email = null }))
                 }
             }, Modifier.fillMaxSize())
             if (working) Box(Modifier.fillMaxSize(), Alignment.Center) { Spinner() }

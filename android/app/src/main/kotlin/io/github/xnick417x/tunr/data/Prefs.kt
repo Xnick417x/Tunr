@@ -70,6 +70,7 @@ object Prefs {
 
     var theme by pref("tunr")
     var movingBackground by pref(true)
+    var playlistNumbers by pref(false)
     var translate by pref(true)
     var romanize by pref(true)
     var keepScript by pref("")

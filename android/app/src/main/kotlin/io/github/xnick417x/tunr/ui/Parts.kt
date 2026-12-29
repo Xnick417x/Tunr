@@ -242,6 +242,7 @@ fun TrackRow(
     t: Track,
     modifier: Modifier = Modifier,
     number: Int? = null,
+    place: Pair<Int, Int>? = null,
     current: Boolean = Playback.track?.id == t.id,
     time: Boolean = false,
     menu: () -> Unit = { Sheets.show { TrackMenu(t) } },
@@ -252,7 +253,7 @@ fun TrackRow(
     onTap: () -> Unit,
 ) = Box(modifier) {
     val touch = rememberTouch()
-    val place = remember { Place() }
+    val spot = remember { Place() }
     val pull = if (swipe && picked == null) remember { mutableFloatStateOf(0f) } else null
     if (pull != null) NextMark(pull)
     Row(
@@ -260,17 +261,19 @@ fun TrackRow(
             // In the queue the song itself can be there twice.
             if (picked == null) {
                 if (trailing == null && Playback.reopen(t)) return@tap
-                Fly.ready(t, place.rect)
+                Fly.ready(t, spot.rect)
             }
             onTap()
         }.padding(start = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Which song of how many it is, beside its cover.
+        place?.let { (n, all) -> T("$n", Modifier.padding(end = 10.dp).width((all.toString().length * 9 + 3).coerceAtLeast(21).dp), color = if (current) LocalAccent.current else Ink.dim, size = 13.sp, align = TextAlign.End) }
         if (number != null) {
-            Box(Modifier.width(30.dp).at(place), Alignment.Center) { if (current) Playing(color = LocalAccent.current) else T("$number", color = Ink.dim, size = 14.sp) }
+            Box(Modifier.width(30.dp).at(spot), Alignment.Center) { if (current) Playing(color = LocalAccent.current) else T("$number", color = Ink.dim, size = 14.sp) }
         } else {
             Box(contentAlignment = Alignment.Center) {
-                Cover(t.thumbs, 44.dp, Modifier.size(44.dp).at(place), ThumbShape, t.id)
+                Cover(t.thumbs, 44.dp, Modifier.size(44.dp).at(spot), ThumbShape, t.id)
                 Shows(current) { Box(Modifier.size(44.dp).clip(ThumbShape).background(Color.Black.copy(alpha = 0.55f)), Alignment.Center) { Playing() } }
             }
         }

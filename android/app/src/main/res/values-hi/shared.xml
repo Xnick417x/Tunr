@@ -103,6 +103,7 @@
     <string name="player_start_radio">रेडियो प्रारंभ करें</string>
     <string name="player_sync_line">लाइन सिंक हो गई</string>
     <string name="player_sync_none">समन्वयित नहीं</string>
+    <string name="player_sync_syllable">शब्दांश समन्वयित</string>
     <string name="player_sync_word">शब्द समन्वयित</string>
     <string name="player_timing">समय</string>
     <string name="settings_about">ऐप के बारे में</string>

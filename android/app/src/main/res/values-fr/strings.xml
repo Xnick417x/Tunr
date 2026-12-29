@@ -238,4 +238,9 @@
     <string name="comment_unsure">Il n\'a peut-être pas été publié. Vérifiez avant de le renvoyer.</string>
     <string name="comment_held">YouTube a votre commentaire, mais ne l\'affiche pas encore.</string>
     <string name="stats_all_time">Depuis toujours</string>
+    <string name="playlist_numbers">Numéroter les titres des playlists</string>
+    <string name="playlist_numbers_desc">Affiche la position de chaque titre à côté de sa pochette.</string>
+    <string name="added_by_you">Ajouté par vous</string>
+    <string name="phone_account">Utiliser un compte de ce téléphone</string>
+    <string name="phone_account_desc">Choisissez-le dans la liste, et son adresse est déjà remplie sur la page de Google.</string>
 </resources>

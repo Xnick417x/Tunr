@@ -103,6 +103,7 @@
     <string name="player_start_radio">開始電台</string>
     <string name="player_sync_line">已按行對時</string>
     <string name="player_sync_none">未對時</string>
+    <string name="player_sync_syllable">已按音節對時</string>
     <string name="player_sync_word">已按字詞對時</string>
     <string name="player_timing">時間校準</string>
     <string name="settings_about">關於</string>

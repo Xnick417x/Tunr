@@ -238,4 +238,9 @@
     <string name="comment_unsure">投稿されていない可能性があります。もう一度送る前に確認してください。</string>
     <string name="comment_held">YouTube はコメントを受け取りましたが、まだ表示していません。</string>
     <string name="stats_all_time">全期間</string>
+    <string name="playlist_numbers">プレイリストの曲に番号を付ける</string>
+    <string name="playlist_numbers_desc">各曲の順番をカバーの横に表示します。</string>
+    <string name="added_by_you">自分で追加した曲</string>
+    <string name="phone_account">このスマートフォンのアカウントを使う</string>
+    <string name="phone_account_desc">一覧から選ぶと、Google のページにアドレスが入力されます。</string>
 </resources>

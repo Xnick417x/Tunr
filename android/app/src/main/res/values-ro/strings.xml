@@ -238,4 +238,9 @@
     <string name="comment_unsure">Este posibil să nu fi fost publicat. Verifică înainte să îl trimiți din nou.</string>
     <string name="comment_held">YouTube are comentariul tău, dar încă nu îl afișează.</string>
     <string name="stats_all_time">Dintotdeauna</string>
+    <string name="playlist_numbers">Numerotează piesele din playlisturi</string>
+    <string name="playlist_numbers_desc">Arată poziția fiecărei piese lângă copertă.</string>
+    <string name="added_by_you">Adăugată de tine</string>
+    <string name="phone_account">Folosește un cont de pe acest telefon</string>
+    <string name="phone_account_desc">Alege-l din listă, iar adresa lui apare deja completată pe pagina Google.</string>
 </resources>

@@ -238,4 +238,9 @@
     <string name="comment_unsure">Возможно, комментарий не опубликован. Проверьте, прежде чем отправлять снова.</string>
     <string name="comment_held">YouTube получил ваш комментарий, но пока его не показывает.</string>
     <string name="stats_all_time">За всё время</string>
+    <string name="playlist_numbers">Нумеровать песни в плейлистах</string>
+    <string name="playlist_numbers_desc">Показывает номер каждой песни рядом с обложкой.</string>
+    <string name="added_by_you">Добавлено вами</string>
+    <string name="phone_account">Использовать аккаунт с этого телефона</string>
+    <string name="phone_account_desc">Выберите его из списка, и его адрес уже будет введён на странице Google.</string>
 </resources>

@@ -143,6 +143,7 @@ object Playback {
     private var sleeper: Job? = null
     private var skips: List<List<Double>> = emptyList()
     private var tries = 0
+    private val turnedDown = HashSet<Pair<String, String>>()
     private var triedAt = 0.0
     private var failures = 0
     private var offline = false
@@ -1004,8 +1005,10 @@ object Playback {
         // One that has played on since the last trouble gets all its chances again.
         if (heard - triedAt > 60) tries = 0
         triedAt = heard
+        // Refused for the first time, the next try is of another stream, and there are only so many.
+        val another = refused != null && Streams.known[t.id]?.let { turnedDown.add(t.id to it.source) } == true
         // A new address, or another kind of stream, usually plays.
-        if (why == null && tries++ < 3) {
+        if (why == null && (another || tries++ < 3)) {
             scope.launch {
                 if (lost) runCatching { Engine.call("ipv6_lost") }
                 Streams.known[t.id]?.takeIf { it.source == Sources.MINE }?.let { Sources.failed(t.id, it, e) }

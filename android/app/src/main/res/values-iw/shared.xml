@@ -103,6 +103,7 @@
     <string name="player_start_radio">התחלת רדיו</string>
     <string name="player_sync_line">מסונכרן לפי שורה</string>
     <string name="player_sync_none">לא מסונכרן</string>
+    <string name="player_sync_syllable">מסונכרן לפי הברה</string>
     <string name="player_sync_word">מסונכרן לפי מילה</string>
     <string name="player_timing">סנכרון</string>
     <string name="settings_about">אודות</string>

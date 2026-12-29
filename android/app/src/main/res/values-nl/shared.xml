@@ -103,6 +103,7 @@
     <string name="player_start_radio">Radio starten</string>
     <string name="player_sync_line">Per regel gesynchroniseerd</string>
     <string name="player_sync_none">Niet gesynchroniseerd</string>
+    <string name="player_sync_syllable">Per lettergreep gesynchroniseerd</string>
     <string name="player_sync_word">Per woord gesynchroniseerd</string>
     <string name="player_timing">Timing</string>
     <string name="settings_about">Over de app</string>

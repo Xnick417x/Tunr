@@ -113,9 +113,8 @@ fun FindLyrics() = Sheet(stringResource(R.string.dialog_lyrics_title)) {
             Pill(stringResource(if (busy) R.string.dialog_lyrics_searching else R.string.dialog_lyrics_search), Modifier.weight(1f), bright = true) { search() }
         }
     }
-    val sync = mapOf("Word" to R.string.player_sync_word, "Line" to R.string.player_sync_line)
     found?.forEach { l ->
-        MenuRow(Glyph.MicVocal, l.lines.firstOrNull { it.text.isNotBlank() }?.text ?: l.provider, detail = "${l.provider} • ${stringResource(sync[l.sync] ?: R.string.player_sync_none)}") { take(l) }
+        MenuRow(Glyph.MicVocal, l.lines.firstOrNull { it.text.isNotBlank() }?.text ?: l.provider, detail = "${l.provider} • ${stringResource(l.timed())}") { take(l) }
     }
     if (found?.isEmpty() == true) T(stringResource(R.string.dialog_lyrics_no_results), Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = Ink.dim, lines = 4, height = 19.sp)
 }

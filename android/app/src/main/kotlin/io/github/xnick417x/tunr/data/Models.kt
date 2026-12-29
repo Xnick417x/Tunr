@@ -237,6 +237,8 @@ data class Lyrics(
     val songwriters: List<String> = emptyList(),
     val lines: List<LyricLine> = emptyList(),
     val credit: String? = null,
+    // Its words are timed by the syllable.
+    val syllables: Boolean = false,
     // Of another release: only the times of its words are of use.
     val rhythm: Boolean = false,
     // Found by hand, or from a file on the phone.

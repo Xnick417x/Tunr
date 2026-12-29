@@ -103,6 +103,7 @@
     <string name="player_start_radio">เริ่มวิทยุ</string>
     <string name="player_sync_line">ซิงค์สายแล้ว</string>
     <string name="player_sync_none">ไม่ได้ซิงค์</string>
+    <string name="player_sync_syllable">พยางค์ซิงค์แล้ว</string>
     <string name="player_sync_word">ซิงค์คำแล้ว</string>
     <string name="player_timing">จังหวะเวลา</string>
     <string name="settings_about">เกี่ยวกับ</string>

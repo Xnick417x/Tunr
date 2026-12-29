@@ -103,6 +103,7 @@
     <string name="player_start_radio">Включить радио</string>
     <string name="player_sync_line">Синхронизация по строкам</string>
     <string name="player_sync_none">Без синхронизации</string>
+    <string name="player_sync_syllable">Синхронизация по слогам</string>
     <string name="player_sync_word">Синхронизация по словам</string>
     <string name="player_timing">Синхронизация</string>
     <string name="settings_about">О приложении</string>

@@ -109,7 +109,7 @@ fun CollectionScreen(id: String, album: Boolean) {
             if (c.tracks.size > 15) item(key = "find") { FindRow(find, picks) { find = it } }
             val rows = c.tracks.withIndex().filter { (_, t) -> shows(t) && (!Prefs.hideExplicit || !t.explicit) && t.found(find) }
             itemsIndexed(rows) { _, (i, t) ->
-                TrackRow(t, Modifier.padding(horizontal = 8.dp), number = if (album) t.number ?: (i + 1) else null, time = true, picked = if (picks.on) i in picks.keys else null, swipe = true, menu = {
+                TrackRow(t, Modifier.padding(horizontal = 8.dp), number = if (album) t.number ?: (i + 1) else null, place = if (Prefs.playlistNumbers && !album && !id.startsWith("MPSP")) i + 1 to c.tracks.size else null, time = true, picked = if (picks.on) i in picks.keys else null, swipe = true, menu = {
                     Sheets.show { TrackMenu(t, playlist = c.takeIf { it.owned }, setId = c.setIds.getOrNull(i), load = load, select = { picks.start(i) }) }
                 }) { if (picks.on) picks.tap(i) else Playback.playAll(c, i) }
             }
@@ -363,7 +363,7 @@ private fun SongList(title: String, origin: String, tracks: List<Track>, empty: 
         if (tracks.size > 15) item(key = "find") { FindRow(find, picks) { find = it } }
         val rows = tracks.withIndex().filter { (_, t) -> shows(t) && t.found(find) }
         items(rows, key = { "${it.index}/${it.value.id}" }) { (i, t) ->
-            TrackRow(t, Modifier.animateItem().padding(horizontal = 8.dp), time = true, picked = if (picks.on) t.id in picks.keys else null, swipe = true, menu = {
+            TrackRow(t, Modifier.animateItem().padding(horizontal = 8.dp), place = if (Prefs.playlistNumbers && origin == "liked") i + 1 to tracks.size else null, time = true, picked = if (picks.on) t.id in picks.keys else null, swipe = true, menu = {
                 Sheets.show { TrackMenu(t, forget = forget?.let { f -> { f(t) } }, select = { picks.start(t.id) }) }
             }) { if (picks.on) picks.tap(t.id) else Playback.play(tracks, i, title, origin = origin) }
         }

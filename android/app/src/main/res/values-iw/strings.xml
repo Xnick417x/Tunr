@@ -238,4 +238,9 @@
     <string name="comment_unsure">ייתכן שזה לא פורסם. כדאי לבדוק לפני ששולחים שוב.</string>
     <string name="comment_held">התגובה שלך הגיעה ל-YouTube, אבל עוד לא מוצגת.</string>
     <string name="stats_all_time">מאז ומתמיד</string>
+    <string name="playlist_numbers">מספור השירים בפלייליסטים</string>
+    <string name="playlist_numbers_desc">מציג את המיקום של כל שיר ליד העטיפה שלו.</string>
+    <string name="added_by_you">נוסף על ידך</string>
+    <string name="phone_account">שימוש בחשבון שבטלפון הזה</string>
+    <string name="phone_account_desc">בוחרים מהרשימה, והכתובת כבר ממולאת בדף של Google.</string>
 </resources>

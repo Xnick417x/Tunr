@@ -103,6 +103,7 @@
     <string name="player_start_radio">Bắt đầu đài</string>
     <string name="player_sync_line">Đã đồng bộ hóa dòng</string>
     <string name="player_sync_none">Không được đồng bộ hóa</string>
+    <string name="player_sync_syllable">Âm tiết được đồng bộ hóa</string>
     <string name="player_sync_word">Đã đồng bộ hóa từ</string>
     <string name="player_timing">Thời gian</string>
     <string name="settings_about">Giới thiệu</string>

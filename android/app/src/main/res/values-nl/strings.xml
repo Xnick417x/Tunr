@@ -238,4 +238,9 @@
     <string name="comment_unsure">Het is misschien niet geplaatst. Kijk eerst voordat je het opnieuw verstuurt.</string>
     <string name="comment_held">YouTube heeft je reactie, maar toont hem nog niet.</string>
     <string name="stats_all_time">Altijd</string>
+    <string name="playlist_numbers">Nummers in playlists nummeren</string>
+    <string name="playlist_numbers_desc">Toont naast de hoes op welke plek elk nummer staat.</string>
+    <string name="added_by_you">Door jou toegevoegd</string>
+    <string name="phone_account">Een account op deze telefoon gebruiken</string>
+    <string name="phone_account_desc">Kies het uit de lijst en het adres is al ingevuld op de pagina van Google.</string>
 </resources>

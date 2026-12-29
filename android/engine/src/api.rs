@@ -143,6 +143,7 @@ fn target(t: Option<crate::model::Target>) -> Value {
 fn told_lyrics(l: &lyrics::Lyrics, rhythm: bool) -> Value {
     json!({
         "rhythm": rhythm, "provider": l.provider.name(), "sync": l.sync, "language": l.language, "songwriters": l.songwriters, "lines": l.lines,
+        "syllables": l.sync == lyrics::Sync::Word && l.provider.sync() == lyrics::SyncKind::Syllable,
         "credit": l.unison.as_ref().map(|u| u.song_url()),
     })
 }
