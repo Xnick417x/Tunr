@@ -81,6 +81,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -147,6 +148,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 // Tapping the cover or swiping it up brings up the lyrics. Down is left to the player, which closes.
@@ -540,11 +542,11 @@ private class Alone {
             // Someone who has the screen read out couldn't find them again.
             if (!on || context.getSystemService(android.view.accessibility.AccessibilityManager::class.java).isTouchExplorationEnabled) return@LaunchedEffect
             delay(4_000)
-            // The tools stay as long as ever, and the controls go right after them.
+            // The tools stay as long as ever, and the controls only go once those are all the way down.
             if (d.open) {
                 delay(6_000)
                 scope.launch { d.go(false) }
-                delay(200)
+                snapshotFlow { d.at.value }.first { it <= 0.01f }
             }
             gone.animateTo(1f, Motion.page())
         }
