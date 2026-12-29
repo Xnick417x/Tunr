@@ -184,7 +184,9 @@ impl Streams {
         if !self.passed_over(id, Source::File) {
             match ask(api, |http, vd| async move { innertube::audio_stream(&http, id, &vd, want).await }).await {
                 Ok(s) if self.whole(&s, innertube::ua()).await => return Ok(file(s, innertube::ua(), Source::File)),
-                Ok(_) => return self.hls(api, id).await,
+                Ok(_) if !self.passed_over(id, Source::Hls) => return self.hls(api, id).await,
+                // Cut off as a file and refused in parts: what's left is asked below.
+                Ok(_) => {}
                 Err(e) if only_live(&e) => return self.hls(api, id).await,
                 Err(e) if needs_account(&e) => {
                     let Some(s) = &session else {
