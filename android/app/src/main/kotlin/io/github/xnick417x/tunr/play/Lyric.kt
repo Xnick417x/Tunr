@@ -29,6 +29,7 @@ import io.github.xnick417x.tunr.data.fitted
 import io.github.xnick417x.tunr.data.madeForIt
 import io.github.xnick417x.tunr.data.LYRIC_SOURCES
 import io.github.xnick417x.tunr.data.follow
+import io.github.xnick417x.tunr.data.keptTiming
 import io.github.xnick417x.tunr.data.moved
 import io.github.xnick417x.tunr.data.shiftFrom
 import io.github.xnick417x.tunr.data.preferred
@@ -90,6 +91,18 @@ object Lyric {
     fun normal() {
         nudge(-shift)
         Prefs.lyricsBack()
+    }
+
+    // Once, after the update that shows lyrics sooner.
+    fun keepTiming() {
+        if (Prefs.lyricsSooner) return
+        val had = store.all.filter { it.key.startsWith("shift ") && it.value is Int }.mapValues { it.value as Int }
+        val (all, songs) = keptTiming(listOf(Prefs.lyricShift, Prefs.wordShift, Prefs.lineShift), had)
+        store.edit().apply { songs.forEach { (k, ms) -> if (ms == 0) remove(k) else putInt(k, ms) } }.commit()
+        Prefs.lyricShift = all[0]
+        Prefs.wordShift = all[1]
+        Prefs.lineShift = all[2]
+        Prefs.lyricsSooner = true
     }
 
     // How much later lyrics are shown than their source says.
