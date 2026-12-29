@@ -150,6 +150,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Tapping the cover or swiping it up brings up the lyrics. Down is left to the player, which closes.
 @Composable
@@ -535,20 +536,15 @@ private class Alone {
     @Composable
     fun Leaves(may: Boolean, d: Drawer) {
         val context = androidx.compose.ui.platform.LocalContext.current
-        val scope = rememberCoroutineScope()
         val on = may && Prefs.lyricsAlone
         LaunchedEffect(on, d.touched) {
             gone.animateTo(0f, Motion.settle())
             // Someone who has the screen read out couldn't find them again.
             if (!on || context.getSystemService(android.view.accessibility.AccessibilityManager::class.java).isTouchExplorationEnabled) return@LaunchedEffect
-            delay(4_000)
-            // The tools stay as long as ever, and the controls only go once those are all the way down.
-            if (d.open) {
-                delay(6_000)
-                scope.launch { d.go(false) }
-                snapshotFlow { d.at.value }.first { it <= 0.01f }
-            }
-            gone.animateTo(1f, Motion.page())
+            // Once the tools are down, by themselves or by hand, the controls follow at once.
+            val opened = d.open || withTimeoutOrNull(4_000) { snapshotFlow { d.open }.first { it } } == true
+            if (opened) snapshotFlow { !d.open && d.at.value <= 0.04f }.first { it }
+            gone.animateTo(1f, Motion.settle())
         }
     }
 }
