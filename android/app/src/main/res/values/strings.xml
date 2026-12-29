@@ -40,6 +40,8 @@
     <string name="keep_screen_on">Keep the screen on with lyrics</string>
     <string name="lyrics_alone">Hide the controls in lyrics</string>
     <string name="lyrics_alone_desc">They slide away while lyrics show. Touch the bottom of the screen to bring them back.</string>
+    <string name="cached_songs">Cached</string>
+    <string name="no_cached_songs">No songs here yet. The ones you play from now on show up here, and play without internet.</string>
     <string name="appearance">Appearance</string>
     <string name="themes">Themes</string>
     <string name="theme_default">Default</string>

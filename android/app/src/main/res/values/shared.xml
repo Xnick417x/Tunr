@@ -41,7 +41,6 @@
     <string name="nav_albums">Albums</string>
     <string name="nav_artists">Artists</string>
     <string name="nav_back">Back</string>
-    <string name="nav_cached">Cached</string>
     <string name="nav_charts">Charts</string>
     <string name="nav_clear_search">Clear search</string>
     <string name="nav_community_playlists">Community playlists</string>
@@ -57,7 +56,6 @@
     <string name="nav_listen_again">Listen again</string>
     <string name="nav_load_failed">Couldn\'t load this page</string>
     <string name="nav_new_albums_singles">New albums &amp; singles</string>
-    <string name="nav_no_cached">No songs kept yet. The ones you play from now on show up here.</string>
     <string name="nav_no_results">No results</string>
     <string name="nav_offline">You\'re offline</string>
     <string name="nav_playlists">Playlists</string>

@@ -525,6 +525,7 @@ private class Alone {
     @Composable
     fun Leaves(may: Boolean, d: Drawer) {
         val context = androidx.compose.ui.platform.LocalContext.current
+        val scope = rememberCoroutineScope()
         val on = may && Prefs.lyricsAlone
         LaunchedEffect(on, d.touched) {
             gone.animateTo(0f, Motion.settle())
@@ -534,7 +535,7 @@ private class Alone {
             // The tools stay as long as ever, and the controls go with them.
             if (d.open) {
                 delay(6_000)
-                launch { d.go(false) }
+                scope.launch { d.go(false) }
             }
             gone.animateTo(1f, Motion.page())
         }

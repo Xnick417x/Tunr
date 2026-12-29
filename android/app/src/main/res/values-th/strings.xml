@@ -39,6 +39,8 @@
     <string name="keep_screen_on">เปิดหน้าจอค้างไว้เมื่อดูเนื้อเพลง</string>
     <string name="lyrics_alone">ซ่อนปุ่มควบคุมเมื่อแสดงเนื้อเพลง</string>
     <string name="lyrics_alone_desc">ปุ่มจะหายไปขณะแสดงเนื้อเพลง แตะด้านล่างของหน้าจอเพื่อเรียกกลับมา</string>
+    <string name="cached_songs">แคชไว้</string>
+    <string name="no_cached_songs">ยังไม่มีเพลงที่นี่ เพลงที่คุณเล่นนับจากนี้จะแสดงที่นี่และเล่นได้โดยไม่ต้องใช้อินเทอร์เน็ต</string>
     <string name="appearance">ลักษณะที่ปรากฏ</string>
     <string name="themes">ธีม</string>
     <string name="theme_default">ค่าเริ่มต้น</string>

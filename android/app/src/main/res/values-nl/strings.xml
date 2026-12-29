@@ -39,6 +39,8 @@
     <string name="keep_screen_on">Scherm aan houden bij songteksten</string>
     <string name="lyrics_alone">Bediening verbergen bij songteksten</string>
     <string name="lyrics_alone_desc">Deze verdwijnt terwijl de songtekst te zien is. Raak de onderkant van het scherm aan om hem terug te halen.</string>
+    <string name="cached_songs">In cache</string>
+    <string name="no_cached_songs">Nog geen nummers. Wat je vanaf nu afspeelt, verschijnt hier en speelt zonder internet.</string>
     <string name="appearance">Uiterlijk</string>
     <string name="themes">Thema\'s</string>
     <string name="theme_default">Standaard</string>

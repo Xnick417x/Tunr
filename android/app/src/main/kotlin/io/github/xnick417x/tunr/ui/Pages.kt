@@ -430,7 +430,7 @@ fun CachedScreen() {
     }
     val (songs, bytes) = found ?: return Waiting()
     val size = android.text.format.Formatter.formatShortFileSize(androidx.compose.ui.platform.LocalContext.current, bytes)
-    SongList(stringResource(R.string.nav_cached), "cached", songs, stringResource(R.string.nav_no_cached), {
+    SongList(stringResource(R.string.cached_songs), "cached", songs, stringResource(R.string.no_cached_songs), {
         if (songs.isNotEmpty()) T(size, Modifier.padding(end = 8.dp), color = Ink.dim, size = 13.sp)
     })
 }

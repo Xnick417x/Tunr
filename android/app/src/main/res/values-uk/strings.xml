@@ -39,6 +39,8 @@
     <string name="keep_screen_on">Не вимикати екран із текстом пісні</string>
     <string name="lyrics_alone">Ховати керування під час показу тексту</string>
     <string name="lyrics_alone_desc">Кнопки зникають, поки показано текст пісні. Торкніться низу екрана, щоб повернути їх.</string>
+    <string name="cached_songs">У кеші</string>
+    <string name="no_cached_songs">Тут ще немає пісень. Ті, що ви ввімкнете відтепер, з’являться тут і гратимуть без інтернету.</string>
     <string name="appearance">Вигляд</string>
     <string name="themes">Теми</string>
     <string name="theme_default">Типова</string>

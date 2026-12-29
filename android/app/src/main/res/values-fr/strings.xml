@@ -39,6 +39,8 @@
     <string name="keep_screen_on">Garder l\'écran allumé avec les paroles</string>
     <string name="lyrics_alone">Masquer les commandes avec les paroles</string>
     <string name="lyrics_alone_desc">Elles disparaissent quand les paroles sont affichées. Touchez le bas de l’écran pour les faire revenir.</string>
+    <string name="cached_songs">En cache</string>
+    <string name="no_cached_songs">Aucun titre pour l’instant. Ceux que vous écoutez à partir de maintenant apparaîtront ici et se liront sans Internet.</string>
     <string name="appearance">Apparence</string>
     <string name="themes">Thèmes</string>
     <string name="theme_default">Par défaut</string>

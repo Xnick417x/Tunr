@@ -122,7 +122,7 @@ fun HomeScreen() {
                 Problem(problem) { load.refresh() }
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                     if (Downloads.songs.isNotEmpty()) Pill(stringResource(R.string.settings_downloads), glyph = Glyph.Download) { Nav.open(Page.Downloaded) }
-                    Pill(stringResource(R.string.nav_cached), glyph = Glyph.WifiOff) { Nav.open(Page.Cached) }
+                    Pill(stringResource(R.string.cached_songs), glyph = Glyph.WifiOff) { Nav.open(Page.Cached) }
                 }
             }
         } else {
@@ -276,7 +276,7 @@ fun LibraryScreen() {
             Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
                 LibraryRow(Glyph.Heart, stringResource(R.string.nav_liked_songs), if (signedIn) null else Local.likes.size) { Nav.open(if (signedIn) Page.Playlist("LM") else Page.Liked) }
                 LibraryRow(Glyph.Download, stringResource(R.string.settings_downloads), Downloads.all.size) { Nav.open(Page.Downloaded) }
-                LibraryRow(Glyph.WifiOff, stringResource(R.string.nav_cached), null) { Nav.open(Page.Cached) }
+                LibraryRow(Glyph.WifiOff, stringResource(R.string.cached_songs), null) { Nav.open(Page.Cached) }
                 LibraryRow(Glyph.History, stringResource(R.string.nav_history), null) { Nav.open(Page.History) }
             }
         }

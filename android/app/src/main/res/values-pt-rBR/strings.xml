@@ -39,6 +39,8 @@
     <string name="keep_screen_on">Manter a tela ligada com a letra</string>
     <string name="lyrics_alone">Ocultar os controles com a letra</string>
     <string name="lyrics_alone_desc">Eles somem enquanto a letra aparece. Toque na parte de baixo da tela para trazê-los de volta.</string>
+    <string name="cached_songs">Em cache</string>
+    <string name="no_cached_songs">Nenhuma música aqui ainda. As que você tocar a partir de agora aparecem aqui e tocam sem internet.</string>
     <string name="appearance">Aparência</string>
     <string name="themes">Temas</string>
     <string name="theme_default">Padrão</string>

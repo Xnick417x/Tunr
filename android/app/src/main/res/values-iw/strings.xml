@@ -39,6 +39,8 @@
     <string name="keep_screen_on">השארת המסך דלוק עם מילות השיר</string>
     <string name="lyrics_alone">הסתרת הפקדים כשמוצגות מילים</string>
     <string name="lyrics_alone_desc">הם נעלמים בזמן שהמילים מוצגות. נגיעה בתחתית המסך מחזירה אותם.</string>
+    <string name="cached_songs">שמורים במטמון</string>
+    <string name="no_cached_songs">אין כאן שירים עדיין. שירים שיושמעו מעכשיו יופיעו כאן ויתנגנו בלי אינטרנט.</string>
     <string name="appearance">מראה</string>
     <string name="themes">ערכות נושא</string>
     <string name="theme_default">ברירת מחדל</string>
