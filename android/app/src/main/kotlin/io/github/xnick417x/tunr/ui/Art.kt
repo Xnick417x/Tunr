@@ -1,5 +1,8 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.BlendMode
 import android.graphics.RenderEffect
@@ -336,6 +339,25 @@ fun PlayerBackground(track: Track, moving: Boolean) {
             drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.22f), Color.Transparent), at, size.width * 0.85f))
         }
     }
+    if (t.floating.isNotEmpty()) {
+        val accent = LocalAccent.current
+        var time by remember { mutableDoubleStateOf(0.0) }
+        val floats = moving && Prefs.movingBackground && t.floating.any { it.floats }
+        LaunchedEffect(floats) {
+            while (floats) {
+                delay(40)
+                time += 0.04
+            }
+        }
+        Canvas(Modifier.fillMaxSize()) { lights(t, accent, time) }
+    }
+}
+
+fun DrawScope.lights(t: Theme, accent: Color, time: Double) = t.floating.forEachIndexed { i, l ->
+    val c = (if (l.color == "accent") accent else t.color(l.color)).let { c -> listOf(0f to 1f, 0.4f to 0.55f, 0.72f to 0.18f, 1f to 0f).map { (at, a) -> at to c.copy(alpha = l.alpha * a) } }
+    val at = l.away(i, time).let { Offset(size.width * (l.x + it.x), size.height * (l.y + it.y)) }
+    val r = size.width * l.rx
+    scale(1f, size.height * l.ry / r, at) { drawCircle(Brush.radialGradient(*c.toTypedArray(), center = at, radius = r), r, at) }
 }
 
 @Composable
