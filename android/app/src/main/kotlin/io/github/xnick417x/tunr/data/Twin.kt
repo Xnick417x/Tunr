@@ -5,6 +5,9 @@ import kotlin.math.sqrt
 
 // A video's sound beside the album version's, both as Onsets gives them: where each part of the album's is in the video's.
 class Twin private constructor(private val album: FloatArray, private val video: FloatArray, private val by: IntArray) {
+    // The album's version itself.
+    var song: Track? = null
+
     // How much later the video has what the album has at this time, in milliseconds.
     fun later(ms: Int): Int {
         val at = ms / 10
@@ -63,6 +66,14 @@ class Twin private constructor(private val album: FloatArray, private val video:
                 else -> if (albums(i)) moved(l) else l
             }
         }
+    }
+
+    // The lyrics of the album's version are sure to have its times, while a video's can be of any recording. Of those, only what goes with them stays.
+    fun fit(found: List<Lyrics>, albums: List<Lyrics>): List<Lyrics> {
+        val sure = albums.filter { it.synced }.map(::moved)
+        if (sure.none { !it.rhythm }) return fit(found)
+        fun goes(l: Lyrics) = sure.none { it.provider == l.provider } && sure.all { l.apart(it) == null || abs(l.shiftFrom(it) ?: 9_999) <= 1_500 }
+        return (sure + fit(found).filter { !it.synced || goes(it) }).sortedByDescending { it.timing }
     }
 
     private fun moved(l: Lyrics) = l.copy(lines = l.lines.map { x -> later(x.start).let { d -> x.copy(start = x.start + d, parts = x.parts.map { it.copy(start = it.start + d) }) } })

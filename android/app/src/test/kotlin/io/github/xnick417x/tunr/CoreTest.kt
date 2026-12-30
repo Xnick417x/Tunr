@@ -608,6 +608,12 @@ class CoreTest {
         fun stays(l: Lyrics, vararg others: Lyrics) = twin.fit(listOf(l) + others).first() == l
         assertTrue(stays(uneven(lyrics("QQ Music", 12_100)), lyrics("LRCLib", 0)))
         assertTrue(!stays(uneven(lyrics("QQ Music", 600)), lyrics("LRCLib", 11_000)))
+        // What the video was given is of another recording, with shorter breaks. The album's own lyrics take its place, and what goes with them stays.
+        fun other(by: String) = lyrics(by, 12_000).let { l -> l.copy(lines = l.lines.mapIndexed { i, x -> x.copy(start = x.start - i / 3 * 2_300) }) }
+        val fit = twin.fit(listOf(other("QQ Music"), other("Better Lyrics"), lyrics("LRCLib", 11_200)), listOf(lyrics("Better Lyrics", 0)))
+        assertEquals(listOf("Better Lyrics", "LRCLib"), fit.map { it.provider })
+        assertEquals(listOf(11_000, 11_200), fit.map { it.lines[6].start - lyrics("", 0).lines[6].start })
+        assertEquals(twin.fit(listOf(other("QQ Music"))), twin.fit(listOf(other("QQ Music")), listOf(Lyrics("LRCLib", "None"))))
         // Lines after the album's version is over can only be the video's.
         assertTrue(stays(lyrics("QQ Music", 11_000).let { l -> l.copy(lines = l.lines + LyricLine(125_000, 2_000, "the last of them")) }))
     }
