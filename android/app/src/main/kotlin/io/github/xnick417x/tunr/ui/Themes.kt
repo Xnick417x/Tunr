@@ -50,7 +50,39 @@ import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.engine.json
+import androidx.compose.ui.geometry.Offset
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlinx.serialization.Serializable
+
+// A soft light behind the player, placed and sized in parts of the screen. It floats around its place when drift and secs say so.
+@Serializable
+data class Light(val color: String, val alpha: Float, val x: Float, val y: Float, val rx: Float, val ry: Float, val driftX: Float = 0f, val driftY: Float = 0f, val secs: Float = 0f) {
+    val floats get() = secs > 0f && (driftX != 0f || driftY != 0f)
+
+    // "accent" is the song's color, "accent+45" one that far around the color wheel from it.
+    fun tint(accent: Color): Color {
+        if (!color.startsWith("accent")) return Color(0xFF000000 or color.removePrefix("#").toLong(16))
+        val turn = color.removePrefix("accent").toFloatOrNull() ?: return accent
+        val (max, min) = maxOf(accent.red, accent.green, accent.blue) to minOf(accent.red, accent.green, accent.blue)
+        val d = max - min
+        if (d < 0.01f) return accent
+        val hue = when (max) {
+            accent.red -> (accent.green - accent.blue) / d
+            accent.green -> (accent.blue - accent.red) / d + 2
+            else -> (accent.red - accent.green) / d + 4
+        }
+        return Color.hsv((hue * 60 + turn).mod(360f), d / max, max)
+    }
+
+    // How far it is from its place. Each starts elsewhere on its way, and goes sideways at half the pace, so it wanders.
+    fun away(i: Int, time: Double): Offset {
+        if (!floats) return Offset.Zero
+        val turn = time / secs + i * 0.61803398875
+        fun wave(turns: Double) = sin(turns % 1.0 * 2 * PI).toFloat()
+        return Offset(driftX * wave(turn / 2), driftY * wave(turn))
+    }
+}
 
 // How the whole app looks. What a theme leaves out is Tunr's own look.
 @Serializable
@@ -74,6 +106,7 @@ data class Theme(
     val edge: Float = 0.2f,
     val wash: String? = null,
     val lights: List<String> = emptyList(),
+    val floating: List<Light> = emptyList(),
     val font: String = "inter",
     // Behind pages and the player: moving, still, accent, solid, or the cover itself.
     val page: String = "moving",

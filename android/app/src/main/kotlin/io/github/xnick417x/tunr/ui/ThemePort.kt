@@ -117,6 +117,7 @@ object ThemePort {
         r["vivid"] = f.num("background.saturation", 1.5).fit(0.0, 2.5)
         r["speed"] = f.num("background.speed", 1.0).fit(0.2, 3.0)
         f.words("chrome.bar_tint")?.let { r["lights"] = colors(it.take(3)) }
+        f.list("background.overlays")?.let { l -> r["floating"] = l.mapNotNull { (it as? JsonObject)?.let { o -> floating(File(o), pale) } }.take(8) }
         if ((f.first("app.page_wash") ?: 0.0) > 0) hex(f.text("app.page_wash_color"))?.let { r["wash"] = it }
 
         val panel = f.num("app.panel_radius", 12.0).fit(0.0, 24.0)
@@ -176,6 +177,19 @@ object ThemePort {
         f.num("lyrics.word_rise_px")?.takeIf { it != 0.0 }?.let { r["rise"] = it.fit(0.0, 6.0) }
         (f.num("lyrics.glow_alpha") ?: 0.6.takeIf { f.has("lyrics.active_glow") })?.takeIf { it > 0.05 }?.let { r["glow"] = it.fit(0.0, 1.0) }
         f.text("lyrics.fill")?.takeIf { it == "line" || it == "word" }?.let { r["fill"] = it }
+    }
+
+    // Small ones are drawings made for a wide window, such as petals in a corner, and would be out of shape here.
+    private fun floating(f: File, pale: Boolean): Map<String, Any>? {
+        val (rx, ry) = f.num("rx", 0.5) to f.num("ry", 0.5)
+        if (rx < 0.15 || ry < 0.15) return null
+        fun drift(i: Int) = ((f.list("drift")?.getOrNull(i) as? JsonPrimitive)?.doubleOrNull ?: 0.0).fit(-0.3, 0.3)
+        return mapOf(
+            "color" to if (f.text("color") == "accent") "accent" else hex(f.text("color")) ?: "#ffffff",
+            "alpha" to f.num("alpha", 0.1).fit(0.0, if (pale) 0.25 else 0.5),
+            "x" to f.num("x", 0.5).fit(-0.5, 1.5), "y" to f.num("y", 0.5).fit(-0.5, 1.5), "rx" to rx.fit(0.0, 2.0), "ry" to ry.fit(0.0, 2.0),
+            "driftX" to drift(0), "driftY" to drift(1), "secs" to f.num("drift_secs", 0.0).let { if (it > 0) it.fit(2.0, 600.0) else 0.0 },
+        )
     }
 
     private fun colors(l: List<String>) = l.map { hex(it) ?: "#ffffff" }

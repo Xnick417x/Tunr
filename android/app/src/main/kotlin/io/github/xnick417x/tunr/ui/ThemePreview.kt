@@ -98,6 +98,7 @@ private fun RowScope.Phone(t: Theme, accent: Color, content: @Composable ColumnS
                 drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.22f), Color.Transparent), at, size.width * 0.85f))
             }
         }
+        if (t.floating.isNotEmpty()) Canvas(Modifier.matchParentSize()) { lights(t, accent, 0.0) }
         Column(Modifier.fillMaxSize(), content = content)
     }
 }
