@@ -603,6 +603,19 @@ class CoreTest {
         assertEquals(listOf(11_000, 0), moved("Better Lyrics" to 0, "LRCLib" to 10_800))
         // One is made for the video, one goes with it, and one is far too late.
         assertEquals(listOf(11_000, 0, 0, 0), moved("KuGou" to 9_000, "LRCLib" to 19_800, "Better Lyrics" to 18_600, "YouTube Music" to 29_800))
+        // Timed unevenly, they still go with the one they're near.
+        fun uneven(l: Lyrics) = l.copy(lines = l.lines.mapIndexed { i, x -> x.copy(start = x.start + listOf(-900, 0, 900)[i / 2 % 3]) })
+        fun stays(l: Lyrics, vararg others: Lyrics) = twin.fit(listOf(l) + others).first() == l
+        assertTrue(stays(uneven(lyrics("QQ Music", 12_100)), lyrics("LRCLib", 0)))
+        assertTrue(!stays(uneven(lyrics("QQ Music", 600)), lyrics("LRCLib", 11_000)))
+        // What the video was given is of another recording, with shorter breaks. The album's own lyrics take its place, and what goes with them stays.
+        fun other(by: String) = lyrics(by, 12_000).let { l -> l.copy(lines = l.lines.mapIndexed { i, x -> x.copy(start = x.start - i / 3 * 2_300) }) }
+        val fit = twin.fit(listOf(other("QQ Music"), other("Better Lyrics"), lyrics("LRCLib", 11_200)), listOf(lyrics("Better Lyrics", 0)))
+        assertEquals(listOf("Better Lyrics", "LRCLib"), fit.map { it.provider })
+        assertEquals(listOf(11_000, 11_200), fit.map { it.lines[6].start - lyrics("", 0).lines[6].start })
+        assertEquals(twin.fit(listOf(other("QQ Music"))), twin.fit(listOf(other("QQ Music")), listOf(Lyrics("LRCLib", "None"))))
+        // Lines after the album's version is over can only be the video's.
+        assertTrue(stays(lyrics("QQ Music", 11_000).let { l -> l.copy(lines = l.lines + LyricLine(125_000, 2_000, "the last of them")) }))
     }
 
     @Test
