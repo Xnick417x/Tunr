@@ -119,6 +119,9 @@ object Prefs {
     var lastFmTrouble by pref("")
     var listenBrainzTrouble by pref("")
     var toldTrouble by pref("")
+
+    // When the newest themes were looked at last.
+    var themesSeen by pref(0L)
     var fixes by pref("")
     var fixesAt by pref(0L)
 

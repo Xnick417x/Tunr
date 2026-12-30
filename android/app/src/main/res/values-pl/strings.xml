@@ -249,4 +249,5 @@
     <string name="phone_account_desc">Wybierz je z listy, a jego adres będzie już wpisany na stronie Google.</string>
     <string name="scrobble_lost">Usługa %1$s zakończyła Twoją sesję. Połącz się ponownie, a oczekujące odtworzenia zostaną wysłane.</string>
     <string name="scrobble_held">Usługa %1$s nie przyjmuje Twoich odtworzeń. Sprawdź, czy Twój adres e-mail jest tam potwierdzony.</string>
+    <string name="themes_new">Nowe</string>
 </resources>

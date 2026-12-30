@@ -249,4 +249,5 @@
     <string name="phone_account_desc">一覧から選ぶと、Google のページにアドレスが入力されます。</string>
     <string name="scrobble_lost">%1$sのログインが終了しました。もう一度接続すると、待機中の再生履歴が送信されます。</string>
     <string name="scrobble_held">%1$sが再生履歴を受け付けていません。メールアドレスが確認済みかご確認ください。</string>
+    <string name="themes_new">新着</string>
 </resources>

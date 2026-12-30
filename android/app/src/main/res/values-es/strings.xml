@@ -249,4 +249,5 @@
     <string name="phone_account_desc">Elígela de la lista y su dirección ya aparecerá en la página de Google.</string>
     <string name="scrobble_lost">%1$s cerró tu sesión. Conéctate de nuevo y se enviará lo que quedó en espera.</string>
     <string name="scrobble_held">%1$s no acepta tus reproducciones. Comprueba que tu correo esté confirmado allí.</string>
+    <string name="themes_new">Nuevos</string>
 </resources>

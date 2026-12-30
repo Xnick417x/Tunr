@@ -20,6 +20,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import okhttp3.Request
 
 @Serializable
@@ -33,6 +34,7 @@ private class Offer(
     val version: Int = 1,
     val official: Boolean = false,
     val downloads: Long = 0,
+    val publishedAt: JsonPrimitive? = null,
     val owner: Maker = Maker(),
     val body: JsonObject? = null,
 )
@@ -43,6 +45,12 @@ private class Offers(val items: List<Offer> = emptyList(), val more: Boolean = f
 // A theme on this phone. Without a body it was in use before themes were downloaded.
 @Serializable
 private class Kept(val id: String, val name: String, val by: String, val about: String, val version: Int, val body: JsonObject? = null)
+
+// The newest first, only those with a date.
+internal fun <T> newestFirst(all: List<T>, out: (T) -> Long?) = all.filter { (out(it) ?: 0) > 0 }.sortedByDescending { out(it) }
+
+// How many came out since they were looked at last. Nothing counts as new before the first look.
+internal fun unseen(out: Collection<Long>, seen: Long) = if (seen == 0L) 0 else out.count { it > seen }
 
 // Aeri's theme site. It's asked on the Themes page only, and for a download only when someone taps for one.
 object ThemeSite {
@@ -62,7 +70,20 @@ object ThemeSite {
         private set
     val here = mutableStateListOf<Theme>()
     private var counts by mutableStateOf<Map<String, Long>>(emptyMap())
+    private var out by mutableStateOf<Map<String, Long>>(emptyMap())
     val busy = mutableStateListOf<String>()
+
+    // Whether the site didn't answer the last time.
+    var silent by mutableStateOf(false)
+        private set
+
+    // The site's themes, the newest first.
+    val newest by derivedStateOf { newestFirst(offered) { out[it.id] }.map { t -> here.find { it.id == t.id } ?: t } }
+
+    // When a theme came out, in milliseconds since 1970.
+    fun published(t: Theme) = out[t.id]
+
+    fun fresh() = unseen(newest.mapNotNull(::published), Prefs.themesSeen)
 
     fun has(t: Theme) = here.any { it.id == t.id }
 
@@ -121,6 +142,7 @@ object ThemeSite {
     suspend fun look() {
         val now = System.currentTimeMillis()
         if (offered.isNotEmpty() && now - askedAt in 0..FRESH) return
+        silent = false
         val found = withContext(Dispatchers.IO) {
             runCatching {
                 val all = mutableListOf<Offer>()
@@ -132,13 +154,16 @@ object ThemeSite {
                 val own = Themes.made.filter { it.version == 0 }.mapTo(HashSet()) { it.id }
                 // Someone else's theme can have the name of one that comes with Tunr.
                 val many = all.filter { it.downloads >= 0 && (it.slug !in own || it.owner.login == OWNER) }.associate { it.slug to it.downloads }
-                all.filter { ID.matches(it.slug) && it.slug !in own && it.body != null }.distinctBy { it.slug }.mapNotNull { o -> runCatching { look(kept(o)) }.getOrNull() } to many
+                all.filter { ID.matches(it.slug) && it.slug !in own && it.body != null }.distinctBy { it.slug }.mapNotNull { o -> runCatching { look(kept(o)) }.getOrNull() }.let { Triple(it, many, all.mapNotNull { o -> o.publishedAt?.longOrNull?.let { at -> o.slug to at } }.toMap()) }
             }.onFailure { Log.w("Tunr", "no answer from the theme site: ${it.javaClass.simpleName}") }.getOrNull()
         }
+        silent = found == null || found.first.isEmpty()
         if (found == null || found.first.isEmpty()) return
         askedAt = now
         offered = found.first
         counts = found.second
+        out = found.third
+        if (Prefs.themesSeen == 0L) Prefs.themesSeen = now
     }
 
     // The one tapped last, which goes on when it's here.

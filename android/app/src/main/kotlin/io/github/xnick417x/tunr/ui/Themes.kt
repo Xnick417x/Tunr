@@ -1,6 +1,7 @@
 package io.github.xnick417x.tunr.ui
 
 import android.content.Context
+import android.text.format.DateUtils
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -235,7 +236,9 @@ object Themes {
 fun ThemesScreen() {
     val room = LocalRoom.current
     val at = remember { Themes.listed.indexOfFirst { it.id == Themes.now.id } }
+    var latest by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { ThemeSite.look() }
+    LaunchedEffect(latest, ThemeSite.newest) { if (latest && ThemeSite.newest.isNotEmpty()) Prefs.themesSeen = System.currentTimeMillis() }
     LazyVerticalGrid(
         GridCells.Adaptive(140.dp),
         Modifier.fillMaxSize().padding(horizontal = 12.dp),
@@ -245,14 +248,24 @@ fun ThemesScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val wide: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-        item(span = wide) { TopLine(stringResource(R.string.themes)) }
-        items(Themes.listed, key = { it.id }) { ThemeCard(it, it.version == 0 || ThemeSite.has(it)) }
+        item(span = wide) {
+            Column {
+                TopLine(stringResource(R.string.themes))
+                val many = ThemeSite.fresh()
+                val new = stringResource(R.string.themes_new)
+                Segments(listOf(stringResource(R.string.all), if (many > 0) "$new · ${count(many.toLong())}" else new), if (latest) 1 else 0, Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { latest = it == 1 }
+            }
+        }
+        if (latest && ThemeSite.newest.isEmpty()) item(span = wide) {
+            Box(Modifier.fillMaxWidth().height(180.dp), Alignment.Center) { if (ThemeSite.silent) T(stringResource(R.string.nav_offline), color = Ink.dim, lines = 3) else Spinner() }
+        }
+        items(if (latest) ThemeSite.newest else Themes.listed, key = { it.id }) { ThemeCard(it, it.version == 0 || ThemeSite.has(it), latest) }
         item(span = wide) { T(stringResource(R.string.themes_credit), Modifier.padding(6.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 17.sp) }
     }
 }
 
 @Composable
-private fun ThemeCard(t: Theme, here: Boolean) {
+private fun ThemeCard(t: Theme, here: Boolean, latest: Boolean) {
     val on = here && Themes.now.id == t.id
     val shape = RoundedCornerShape(14.dp)
     val by = if (t.by.isEmpty()) stringResource(R.string.theme_default) else stringResource(R.string.theme_by, t.by)
@@ -285,6 +298,9 @@ private fun ThemeCard(t: Theme, here: Boolean) {
             if (get && many != null) T(count(many), Modifier.padding(start = 3.dp).semantics { contentDescription = "$downloads · ${count(many)}" }, size = 12.sp, color = Ink.dim)
         }
         T(by, Modifier.padding(start = 4.dp, top = 2.dp), size = 12.sp, color = Ink.dim)
+        if (latest) ThemeSite.published(t)?.let { at ->
+            T(DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString(), Modifier.padding(start = 4.dp, top = 2.dp), size = 12.sp, color = Ink.dim)
+        }
         if (!get && many != null) T("$downloads · ${count(many)}", Modifier.padding(start = 4.dp, top = 2.dp), size = 12.sp, color = Ink.dim)
         if (t.about.isNotEmpty()) T(t.about, Modifier.padding(start = 4.dp, top = 3.dp, bottom = 6.dp), size = 12.sp, color = Ink.faint, lines = 3, height = 15.5.sp)
     }

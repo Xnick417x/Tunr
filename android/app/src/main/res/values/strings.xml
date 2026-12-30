@@ -250,4 +250,5 @@
     <string name="phone_account_desc">Pick it from the list, and its address is filled in on Google\'s page.</string>
     <string name="scrobble_lost">%1$s ended your sign-in. Connect again, and the plays that waited are sent.</string>
     <string name="scrobble_held">%1$s isn\'t taking your plays. Check that your email address is confirmed there.</string>
+    <string name="themes_new">New</string>
 </resources>

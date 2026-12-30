@@ -249,4 +249,5 @@
     <string name="phone_account_desc">Виберіть його зі списку, і його адресу вже буде введено на сторінці Google.</string>
     <string name="scrobble_lost">%1$s завершив ваш сеанс. Підключіться знову, і прослуховування, що чекають, буде надіслано.</string>
     <string name="scrobble_held">%1$s не приймає ваші прослуховування. Перевірте, чи підтверджено там вашу адресу пошти.</string>
+    <string name="themes_new">Нові</string>
 </resources>

@@ -249,4 +249,5 @@
     <string name="phone_account_desc">Alege-l din listă, iar adresa lui apare deja completată pe pagina Google.</string>
     <string name="scrobble_lost">%1$s ți-a încheiat conectarea. Conectează-te din nou, iar redările în așteptare vor fi trimise.</string>
     <string name="scrobble_held">%1$s nu acceptă redările tale. Verifică dacă adresa ta de e-mail este confirmată acolo.</string>
+    <string name="themes_new">Noi</string>
 </resources>

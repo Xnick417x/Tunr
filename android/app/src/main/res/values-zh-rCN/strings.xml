@@ -249,4 +249,5 @@
     <string name="phone_account_desc">从列表中选择，Google 页面上会自动填好它的地址。</string>
     <string name="scrobble_lost">%1$s 已结束你的登录。重新连接后，等待中的播放记录会发送。</string>
     <string name="scrobble_held">%1$s 未接受你的播放记录。请检查你的邮箱地址是否已在那里确认。</string>
+    <string name="themes_new">最新</string>
 </resources>

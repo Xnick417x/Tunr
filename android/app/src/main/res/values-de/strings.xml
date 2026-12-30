@@ -249,4 +249,5 @@
     <string name="phone_account_desc">Wähle es aus der Liste, dann ist seine Adresse auf Googles Seite schon eingetragen.</string>
     <string name="scrobble_lost">%1$s hat deine Anmeldung beendet. Verbinde dich neu, dann wird alles Wartende gesendet.</string>
     <string name="scrobble_held">%1$s nimmt deine Wiedergaben nicht an. Prüfe, ob deine E-Mail-Adresse dort bestätigt ist.</string>
+    <string name="themes_new">Neu</string>
 </resources>

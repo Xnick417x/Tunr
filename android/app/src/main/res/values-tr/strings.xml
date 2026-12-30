@@ -249,4 +249,5 @@
     <string name="phone_account_desc">Listeden seç, adresi Google\'ın sayfasında doldurulmuş olsun.</string>
     <string name="scrobble_lost">%1$s oturumunuzu sonlandırdı. Yeniden bağlanın, bekleyen dinlemeler gönderilsin.</string>
     <string name="scrobble_held">%1$s dinlemelerinizi kabul etmiyor. E-posta adresinizin orada doğrulandığını kontrol edin.</string>
+    <string name="themes_new">Yeni</string>
 </resources>

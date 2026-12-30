@@ -1086,4 +1086,13 @@ class CoreTest {
         assertTrue(colorShare(androidx.compose.ui.graphics.Color.Yellow, black, white) < 0.6f)
         assertTrue(colorShare(androidx.compose.ui.graphics.Color(0xFF1030A0), white, black) < 0.8f)
     }
+
+    @Test
+    fun theNewestThemesComeFirstAndOnlyUnseenOnesCount() {
+        val out = mapOf("a" to 100L, "b" to 300L, "c" to 0L, "d" to 200L)
+        assertEquals(listOf("b", "d", "a"), io.github.xnick417x.tunr.ui.newestFirst(listOf("a", "b", "c", "d", "e")) { out[it] })
+        assertEquals(0, io.github.xnick417x.tunr.ui.unseen(out.values, 0))
+        assertEquals(1, io.github.xnick417x.tunr.ui.unseen(out.values, 200))
+        assertEquals(0, io.github.xnick417x.tunr.ui.unseen(out.values, 300))
+    }
 }

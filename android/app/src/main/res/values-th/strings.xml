@@ -249,4 +249,5 @@
     <string name="phone_account_desc">เลือกจากรายการ แล้วที่อยู่จะถูกกรอกไว้ในหน้าของ Google</string>
     <string name="scrobble_lost">%1$s สิ้นสุดการลงชื่อเข้าใช้ของคุณแล้ว เชื่อมต่ออีกครั้งเพื่อส่งรายการฟังที่รออยู่</string>
     <string name="scrobble_held">%1$s ไม่รับรายการฟังของคุณ ตรวจสอบว่าอีเมลของคุณได้รับการยืนยันที่นั่นแล้ว</string>
+    <string name="themes_new">ใหม่</string>
 </resources>

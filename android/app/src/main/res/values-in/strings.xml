@@ -249,4 +249,5 @@
     <string name="phone_account_desc">Pilih dari daftar, dan alamatnya langsung terisi di halaman Google.</string>
     <string name="scrobble_lost">%1$s mengakhiri sesi masuk Anda. Hubungkan lagi, dan pemutaran yang menunggu akan dikirim.</string>
     <string name="scrobble_held">%1$s tidak menerima pemutaran Anda. Pastikan alamat email Anda sudah dikonfirmasi di sana.</string>
+    <string name="themes_new">Baru</string>
 </resources>
