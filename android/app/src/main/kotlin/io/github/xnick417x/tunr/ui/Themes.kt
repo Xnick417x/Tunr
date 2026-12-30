@@ -60,6 +60,21 @@ import kotlinx.serialization.Serializable
 data class Light(val color: String, val alpha: Float, val x: Float, val y: Float, val rx: Float, val ry: Float, val driftX: Float = 0f, val driftY: Float = 0f, val secs: Float = 0f) {
     val floats get() = secs > 0f && (driftX != 0f || driftY != 0f)
 
+    // "accent" is the song's color, "accent+45" one that far around the color wheel from it.
+    fun tint(accent: Color): Color {
+        if (!color.startsWith("accent")) return Color(0xFF000000 or color.removePrefix("#").toLong(16))
+        val turn = color.removePrefix("accent").toFloatOrNull() ?: return accent
+        val (max, min) = maxOf(accent.red, accent.green, accent.blue) to minOf(accent.red, accent.green, accent.blue)
+        val d = max - min
+        if (d < 0.01f) return accent
+        val hue = when (max) {
+            accent.red -> (accent.green - accent.blue) / d
+            accent.green -> (accent.blue - accent.red) / d + 2
+            else -> (accent.red - accent.green) / d + 4
+        }
+        return Color.hsv((hue * 60 + turn).mod(360f), d / max, max)
+    }
+
     // How far it is from its place. Each starts elsewhere on its way, and goes sideways at half the pace, so it wanders.
     fun away(i: Int, time: Double): Offset {
         if (!floats) return Offset.Zero
@@ -178,7 +193,7 @@ data class Theme(
     val pill by lazy { RoundedCornerShape(pillRadius.dp) }
     val big by lazy { if (cover == "record") CircleShape else RoundedCornerShape(coverRadius.dp) }
 
-    fun color(hex: String) = Color(0xFF000000 or hex.removePrefix("#").toLong(16))
+    private fun color(hex: String) = Color(0xFF000000 or hex.removePrefix("#").toLong(16))
 }
 
 object Themes {

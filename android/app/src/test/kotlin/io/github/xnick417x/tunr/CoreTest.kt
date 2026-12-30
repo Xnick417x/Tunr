@@ -475,7 +475,7 @@ class CoreTest {
     @Test
     fun everyThemeIsReadable() {
         val themes = listOf(io.github.xnick417x.tunr.ui.Themes.own) + json.decodeFromString<List<Theme>>(java.io.File("src/main/assets/themes.json").readText())
-        assertEquals(70, themes.map { it.id }.toSet().size)
+        assertEquals(71, themes.map { it.id }.toSet().size)
         assertEquals(themes.size, themes.map { it.name }.toSet().size)
         for (t in themes) {
             fun light(c: androidx.compose.ui.graphics.Color) = c.luminance() + 0.05f
@@ -752,6 +752,11 @@ class CoreTest {
         assertTrue("no jumps", way.zipWithNext().all { (a, b) -> (a - b).getDistance() < 0.002f })
         assertTrue("not as one", abs(l.away(0, 1.0).y - l.away(1, 1.0).y) > 0.01f)
         assertEquals("accent", l.color)
+        val (red, grey) = androidx.compose.ui.graphics.Color(0xFFFF4040) to androidx.compose.ui.graphics.Color(0xFF909090)
+        assertEquals(red, l.tint(red))
+        l.copy(color = "accent+120").tint(red).let { assertTrue("$it", it.green > 0.99f && abs(it.red - red.blue) < 0.01f && abs(it.blue - red.blue) < 0.01f) }
+        l.copy(color = "accent-120").tint(red).let { assertTrue("$it", it.blue > 0.99f && abs(it.red - red.blue) < 0.01f) }
+        assertEquals("a grey cover stays grey", grey, l.copy(color = "accent+45").tint(grey))
         // Petals and dots for a wide window are left out, and dark words stay readable.
         assertEquals(1, lights("""[{"rx":0.03,"ry":0.02},{"rx":0.4,"ry":0.4},7,"x"]""").size)
         assertEquals(0.25f, lights("""[{"alpha":9}]""", "#ffffff").single().alpha)
