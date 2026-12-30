@@ -146,7 +146,7 @@ class Backups(private val files: File, private val kept: File, private val prefs
         private val LYRIC = Regex("(own|held)-lyrics/[A-Za-z0-9_-]{1,64}\\.json")
 
         // About this phone and who is signed in on it, which a backup neither takes along nor changes.
-        val PRIVATE = setOf("signedIn", "accountName", "accountPhoto", "premium", "fixes", "fixesAt", "updatesAt", "newest", "toldUpdate")
+        val PRIVATE = setOf("signedIn", "accountName", "accountPhoto", "premium", "fixes", "fixesAt", "updatesAt", "newest", "toldUpdate", "lastFmTrouble", "listenBrainzTrouble", "toldTrouble")
 
         // Each value with its kind, as a setting of another kind closes the app when it's read.
         fun written(all: Map<String, *>) = JsonObject(all.mapNotNull { (k, v) ->

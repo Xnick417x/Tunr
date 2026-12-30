@@ -247,4 +247,6 @@
     <string name="added_by_you">Ajouté par vous</string>
     <string name="phone_account">Utiliser un compte de ce téléphone</string>
     <string name="phone_account_desc">Choisissez-le dans la liste, et son adresse est déjà remplie sur la page de Google.</string>
+    <string name="scrobble_lost">%1$s a mis fin à votre connexion. Reconnectez-vous et les écoutes en attente seront envoyées.</string>
+    <string name="scrobble_held">%1$s n\'accepte pas vos écoutes. Vérifiez que votre adresse e-mail y est confirmée.</string>
 </resources>

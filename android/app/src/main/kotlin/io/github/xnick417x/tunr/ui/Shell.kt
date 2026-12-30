@@ -173,6 +173,7 @@ fun Tunr() {
                 if (Nav.player) FlyHost()
             }
             PictureKeeper()
+            ScrobbleTold()
             if (Picture.full && Nav.player && Picture.wanted(track)) FullPicture()
             SheetHost()
             ToastHost(Modifier.align(Alignment.BottomCenter))
@@ -538,7 +539,7 @@ private fun ToastHost(modifier: Modifier) {
     val lift = if (Nav.player || sideways()) 90.dp else 146.dp
     AnimatedContent(now, modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = lift, start = 20.dp, end = 20.dp), transitionSpec = { (fadeIn() + slideInVertically(Motion.bounce()) { it / 2 } + scaleIn(Motion.bounce(), 0.9f)) togetherWith (fadeOut() + slideOutVertically { it / 2 } + scaleOut(targetScale = 0.94f)) }, label = "toast") { t ->
         if (t != null) Row(Modifier.veiled(PanelShape).heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            T(t.text, Modifier.weight(1f, fill = false), lines = 3, height = 18.sp, weight = FontWeight.Medium)
+            T(t.text, Modifier.weight(1f, fill = false), lines = 5, height = 18.sp, weight = FontWeight.Medium)
             t.action?.let { a ->
                 T(a, Modifier.padding(start = 8.dp).clip(PanelShape).tap {
                     Toasts.now = null

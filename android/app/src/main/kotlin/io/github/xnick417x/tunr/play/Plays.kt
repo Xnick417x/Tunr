@@ -2,6 +2,7 @@ package io.github.xnick417x.tunr.play
 
 import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.BuildConfig
+import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.listens.LastFm
 import io.github.xnick417x.tunr.listens.ListenLog
@@ -19,7 +20,9 @@ object Plays {
     val log = ListenLog({ App.files("local") })
     val scrobbler by lazy {
         val key = runCatching { LastFm.unmask(BuildConfig.LASTFM_MASKED.hexToByteArray(), BuildConfig.LASTFM_PAD.hexToByteArray()) }.getOrNull()
-        Scrobbler(Fetch.http, { App.folder("scrobbles").apply { mkdirs() } }, SignIns, BuildConfig.VERSION_NAME, key)
+        Scrobbler(Fetch.http, { App.folder("scrobbles").apply { mkdirs() } }, SignIns, BuildConfig.VERSION_NAME, key) { service, what ->
+            if (service == Scrobbler.LASTFM) Prefs.lastFmTrouble = what else Prefs.listenBrainzTrouble = what
+        }
     }
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private var open: Play? = null

@@ -247,4 +247,6 @@
     <string name="added_by_you">أضفتها أنت</string>
     <string name="phone_account">استخدام حساب على هذا الهاتف</string>
     <string name="phone_account_desc">اختره من القائمة، فيُملأ عنوانه في صفحة Google.</string>
+    <string name="scrobble_lost">أنهى %1$s تسجيل دخولك. اتصل مجددًا ليتم إرسال ما كان في الانتظار.</string>
+    <string name="scrobble_held">لا يقبل %1$s ما تستمع إليه. تحقق من تأكيد بريدك الإلكتروني هناك.</string>
 </resources>

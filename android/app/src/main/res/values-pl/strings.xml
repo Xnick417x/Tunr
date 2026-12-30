@@ -247,4 +247,6 @@
     <string name="added_by_you">Dodane przez ciebie</string>
     <string name="phone_account">Użyj konta z tego telefonu</string>
     <string name="phone_account_desc">Wybierz je z listy, a jego adres będzie już wpisany na stronie Google.</string>
+    <string name="scrobble_lost">Usługa %1$s zakończyła Twoją sesję. Połącz się ponownie, a oczekujące odtworzenia zostaną wysłane.</string>
+    <string name="scrobble_held">Usługa %1$s nie przyjmuje Twoich odtworzeń. Sprawdź, czy Twój adres e-mail jest tam potwierdzony.</string>
 </resources>

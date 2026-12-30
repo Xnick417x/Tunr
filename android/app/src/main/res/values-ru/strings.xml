@@ -247,4 +247,6 @@
     <string name="added_by_you">Добавлено вами</string>
     <string name="phone_account">Использовать аккаунт с этого телефона</string>
     <string name="phone_account_desc">Выберите его из списка, и его адрес уже будет введён на странице Google.</string>
+    <string name="scrobble_lost">%1$s завершил ваш сеанс. Подключитесь снова, и ожидающие прослушивания будут отправлены.</string>
+    <string name="scrobble_held">%1$s не принимает ваши прослушивания. Проверьте, подтверждён ли там ваш адрес почты.</string>
 </resources>

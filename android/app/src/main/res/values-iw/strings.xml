@@ -247,4 +247,6 @@
     <string name="added_by_you">נוסף על ידך</string>
     <string name="phone_account">שימוש בחשבון שבטלפון הזה</string>
     <string name="phone_account_desc">בוחרים מהרשימה, והכתובת כבר ממולאת בדף של Google.</string>
+    <string name="scrobble_lost">%1$s סיים את ההתחברות שלך. יש להתחבר שוב, וההשמעות שהמתינו יישלחו.</string>
+    <string name="scrobble_held">%1$s לא מקבל את ההשמעות שלך. יש לבדוק שכתובת האימייל שלך מאומתת שם.</string>
 </resources>

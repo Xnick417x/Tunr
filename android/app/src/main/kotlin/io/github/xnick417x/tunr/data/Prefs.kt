@@ -115,6 +115,10 @@ object Prefs {
     var updatesAt by pref(0L)
     var newest by pref("")
     var toldUpdate by pref("")
+    // What's wrong with sending plays there: nothing, "lost" or "held", and the last that was told.
+    var lastFmTrouble by pref("")
+    var listenBrainzTrouble by pref("")
+    var toldTrouble by pref("")
     var fixes by pref("")
     var fixesAt by pref(0L)
 
