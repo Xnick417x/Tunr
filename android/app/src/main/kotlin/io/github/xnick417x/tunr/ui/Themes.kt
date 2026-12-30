@@ -242,28 +242,29 @@ fun ThemesScreen() {
     var latest by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { ThemeSite.look() }
     LaunchedEffect(latest, ThemeSite.newest) { if (latest && ThemeSite.newest.isNotEmpty()) Prefs.themesSeen = System.currentTimeMillis() }
-    LazyVerticalGrid(
-        GridCells.Adaptive(140.dp),
-        Modifier.fillMaxSize().padding(horizontal = 12.dp),
-        rememberLazyGridState(if (at > 5) at else 0),
-        room,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        val wide: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-        item(span = wide) {
-            Column {
-                TopLine(stringResource(R.string.themes))
-                val many = ThemeSite.fresh()
-                val new = stringResource(R.string.themes_new)
-                Segments(listOf(stringResource(R.string.all), if (many > 0) "$new · ${count(many.toLong())}" else new), if (latest) 1 else 0, Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { latest = it == 1 }
+    val all = rememberLazyGridState(if (at > 5) at else 0)
+    val new = rememberLazyGridState()
+    // The tabs stay in view, however far down the theme in use is.
+    Column(Modifier.fillMaxSize().padding(top = room.calculateTopPadding()).padding(horizontal = 12.dp)) {
+        TopLine(stringResource(R.string.themes))
+        val many = ThemeSite.fresh()
+        val name = stringResource(R.string.themes_new)
+        Segments(listOf(stringResource(R.string.all), if (many > 0) "$name · ${count(many.toLong())}" else name), if (latest) 1 else 0, Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 10.dp)) { latest = it == 1 }
+        LazyVerticalGrid(
+            GridCells.Adaptive(140.dp),
+            Modifier.fillMaxSize(),
+            if (latest) new else all,
+            room.below(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            val wide: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+            if (latest && ThemeSite.newest.isEmpty()) item(span = wide) {
+                Box(Modifier.fillMaxWidth().height(180.dp), Alignment.Center) { if (ThemeSite.silent) T(stringResource(R.string.nav_offline), color = Ink.dim, lines = 3) else Spinner() }
             }
+            items(if (latest) ThemeSite.newest else Themes.listed, key = { it.id }) { ThemeCard(it, it.version == 0 || ThemeSite.has(it), latest) }
+            item(span = wide) { T(stringResource(R.string.themes_credit), Modifier.padding(6.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 17.sp) }
         }
-        if (latest && ThemeSite.newest.isEmpty()) item(span = wide) {
-            Box(Modifier.fillMaxWidth().height(180.dp), Alignment.Center) { if (ThemeSite.silent) T(stringResource(R.string.nav_offline), color = Ink.dim, lines = 3) else Spinner() }
-        }
-        items(if (latest) ThemeSite.newest else Themes.listed, key = { it.id }) { ThemeCard(it, it.version == 0 || ThemeSite.has(it), latest) }
-        item(span = wide) { T(stringResource(R.string.themes_credit), Modifier.padding(6.dp), size = 12.5.sp, color = Ink.dim, lines = 6, height = 17.sp) }
     }
 }
 
