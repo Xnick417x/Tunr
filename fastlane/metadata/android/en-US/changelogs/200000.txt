@@ -1,0 +1,9 @@
+- Lyrics tools: look, timing, sources, translation, sharing
+- Lyrics fit music videos better
+- Crossfade, reverb, headphone curves, your own presets
+- Smart shuffle, select and hide songs, repeat a part
+- Recognize a song, comments, history and stats, ListenBrainz
+- Import playlists, back up and restore
+- Arrange Home, search Settings, data saver
+- Drift, a theme with floating lights, and a New tab for themes
+- Fixed: after a restart, songs you queued came after autoplay's

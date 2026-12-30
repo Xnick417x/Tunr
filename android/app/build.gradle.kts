@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.xnick417x.tunr"
         minSdk = 31
         targetSdk = 36
-        versionCode = 100500
-        versionName = "0.1.5"
+        versionCode = 200000
+        versionName = "0.2.0"
         buildConfigField("String", "LASTFM_MASKED", "\"${lastFm.first}\"")
         buildConfigField("String", "LASTFM_PAD", "\"${lastFm.second}\"")
         ndk { abiFilters += "arm64-v8a" }
