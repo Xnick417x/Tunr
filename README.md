@@ -5,7 +5,7 @@
 <h1 align="center">Tunr</h1>
 
 <p align="center">
-  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/aeri">Aeri</a></strong> — blurred glass, lyrics that follow every word, 70 themes, music videos, podcasts, downloads and background playback, with no ads and no tracking.
+  <strong>A YouTube Music player for Android, based on <a href="https://github.com/grapedjuice/aeri">Aeri</a></strong> — blurred glass, lyrics that follow every word, 71 themes, music videos, podcasts, downloads and background playback, with no ads and no tracking.
 </p>
 
 <p align="center">
@@ -38,8 +38,8 @@ Get the APK from [Releases](https://github.com/Xnick417x/Tunr/releases/latest) a
 ## Features
 
 - **Plays in the background**: controls in the notification, on the lock screen and on headphones. The queue is still there after a restart.
-- **Lyrics that follow the song**: word by word, also where only whole lines are timed, with translations and romanization. Tap a line to jump to it. Tap the cover or swipe it up to open them, and swipe across or pull down to close them.
-- **70 themes**, light and dark. See [Themes](#themes).
+- **Lyrics that follow the song**: word by word, also where only whole lines are timed, with translations and romanization. Tap a line to jump to it. Hold the lyrics button for their size, look, timing, sources and translation, or share a few lines as a picture. Tap the cover or swipe it up to open them, and swipe across or pull down to close them.
+- **71 themes**, light and dark. See [Themes](#themes).
 - **Blurred glass**: the bars and menus blur what's behind them, over a background that drifts in the cover's colors.
 - **Your library**: sign in to see your playlists, albums, artists and liked songs, to like songs, and to make, edit and sort playlists. Browsing and playing work without an account too.
 - **Full-size covers**: the player shows the cover edge to edge, fading into the background.
@@ -48,20 +48,27 @@ Get the APK from [Releases](https://github.com/Xnick417x/Tunr/releases/latest) a
 - **Podcasts**: search shows and episodes, skip back 10 or ahead 30 seconds, and go on where you left off.
 - **Home, Explore and search**: recommendations, charts, moods, new releases, and search with filters. **Show more** at the end of a row on Home adds more like it.
 - **Not interested**: hold something YouTube Music recommends to see less like it, with undo. Needs an account.
-- **Queue**: drag to reorder, play next, radio with other mixes to pick from, shuffle, repeat, and autoplay of similar songs at the end.
+- **Queue**: drag to reorder, play next, radio with other mixes to pick from, repeat, and autoplay of similar songs at the end. Swipe a song to the right to play it next. **Smart shuffle** mixes in similar songs.
 - **Live streams**: play them like songs, with the sound going on in the background.
 - **Downloads**: keep songs, albums and playlists on the phone and play them without a connection. They're `.opus` or `.m4a` files with the cover inside, and show in Android's Files app, to copy, share or delete.
-- **Sound**: 10-band equalizer, bass boost, volume leveling, speed and pitch, and skipping silence.
+- **Sound**: 10-band equalizer with your own presets and ready-made curves for headphones, bass boost, crossfade, reverb, volume leveling, speed and pitch, balance, mono, and skipping silence. Tunr can remember them for a song or a headphone.
+- **Your own music sources**: add the address of one, and songs play from it when it has them. Tunr comes with none.
+- **Recognize a song** that plays nearby.
+- **Comments**: read, like, answer and write them, from a song's menu.
+- **History and stats**: what you played, for how long, and your year in review. **ListenBrainz** can get what you play.
+- **Import playlists** from Spotify or a file, and **back up** Tunr's settings, history and themes to a file.
+- **Hide songs and artists** you don't want to hear.
+- **Data saver** for mobile data.
 - **Skips what isn't music** in music videos, using [SponsorBlock](https://sponsor.ajay.app).
 - **Sleep timer**: after 5 to 90 minutes, or at the end of the song.
-- **Two home screen widgets**, 4x2 and 2x2, with the playing song and its buttons. Both can be resized.
+- **Two home screen widgets**, 4x2 and 2x2, with the playing song and its buttons. Both can be resized. Quick Settings tiles play or pause, and recognize a song.
 - **Android Auto**: your lists, search and playback in the car. See [Good to know](#good-to-know).
 - **YouTube Music links** open in Tunr, and can be shared to it.
 - **23 languages**: most text comes from Aeri's translations. The phone app's own text was translated by AI, so corrections are welcome.
 
 ## Themes
 
-**Settings › Themes** has 70 themes. The default is Tunr's own look. Of the others, 29 are Aeri's themes and 28 come from [Aeri's theme site](https://themes.aerimusic.app/), all rebuilt for the phone, one uses the open Catppuccin palette, and eleven are Tunr's own: Light, Lilac (light purple), Blossom (pink), Petal (light pink), Ocean (blue), Sky (light blue), Reef (teal blue), Lagoon (teal), Forest (green), Sunset (orange) and Ruby (red). Each one changes the colors, the font, the background, the shapes, the player and how the lyrics move.
+**Settings › Themes** has 71 themes. The default is Tunr's own look. Of the others, 29 are Aeri's themes and 28 come from [Aeri's theme site](https://themes.aerimusic.app/), all rebuilt for the phone, one uses the open Catppuccin palette, and twelve are Tunr's own: Light, Drift (soft lights that float behind the player), Lilac (light purple), Blossom (pink), Petal (light pink), Ocean (blue), Sky (light blue), Reef (teal blue), Lagoon (teal), Forest (green), Sunset (orange) and Ruby (red). Each one changes the colors, the font, the background, the shapes, the player and how the lyrics move.
 
 | Theme | By | Theme | By |
 |---|---|---|---|
@@ -100,7 +107,7 @@ Most of these were first made for [Better Lyrics](https://github.com/better-lyri
 | [Froatia](https://themes.aerimusic.app/theme/froatia) | Abdbyte | [Everforest](https://themes.aerimusic.app/theme/everforest) | nmatic00 |
 | [Duet](https://themes.aerimusic.app/theme/duet) | Eyver Gomez | [Ember](https://themes.aerimusic.app/theme/ember) | Eyver Gomez |
 
-Tap a theme from Aeri's site to download it, which counts for its maker there. New ones show up in the list by themselves. Hold a theme in the app to open the original. Some details differ on a phone, and fonts that can't be shared are replaced by similar open ones. Theme names belong to their owners and only say what a look is modeled on.
+Tap a theme from Aeri's site to download it, which counts for its maker there. New ones show up by themselves, the latest first under **New**. Hold a theme in the app to open the original. Some details differ on a phone, and fonts that can't be shared are replaced by similar open ones. Theme names belong to their owners and only say what a look is modeled on.
 
 ## Screenshots
 

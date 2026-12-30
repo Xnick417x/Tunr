@@ -1,12 +1,15 @@
 Tunr is a free and open-source YouTube Music player for Android 12 and newer, on 64-bit ARM phones. It is based on Aeri (https://github.com/grapedjuice/aeri), and its Rust code runs right on your phone.
 
 - Plays in the background, with controls in the notification, on the lock screen and on headphones
-- Lyrics that follow the song, word by word where available, with translations and romanization
+- Lyrics that follow the song, word by word where available, with translations and romanization; choose their look, timing and source
 - Music videos, in the player or full screen
 - Podcasts that go on where you left off
-- 70 themes, light and dark, with blurred glass bars and menus
+- 71 themes, light and dark, with blurred glass bars and menus
 - Downloads for playing without a connection
-- 10-band equalizer, speed and pitch, and a sleep timer
+- 10-band equalizer, headphone curves, crossfade, reverb, speed and pitch, and a sleep timer
+- Smart shuffle, comments, and recognizing a song that plays nearby
+- History and stats, and ListenBrainz
+- Playlists from Spotify or a file, and backups
 - Your library, likes and playlists when you sign in; browsing and playing without an account
 - Two home screen widgets, and Android Auto
 - 23 languages
