@@ -200,18 +200,21 @@ object Lyric {
 
     // Lyrics that were checked against the singing open right the next time, without all of that again.
     @Serializable
-    private class Checked(val at: Long, val order: List<String>, val off: List<String>, val shown: String, val lyrics: List<Lyrics>)
+    private class Checked(val at: Long, val order: List<String>, val off: List<String>, val shown: String, val lyrics: List<Lyrics>, val way: Int = 0)
+
+    // Goes up when lyrics are matched in a better way, so that those checked before are checked again.
+    private const val WAY = 1
 
     private val checked get() = App.folder("checked-lyrics")
 
     private fun remembered(id: String): Checked? = runCatching {
         val f = File(checked, "$id.gz").takeIf { it.exists() } ?: return null
         val c = json.decodeFromString(Checked.serializer(), GZIPInputStream(f.inputStream()).use { it.readBytes() }.decodeToString())
-        c.takeIf { System.currentTimeMillis() - it.at in 0..GOOD_FOR && it.order == Prefs.sources && it.off == Prefs.sourcesOff.sorted() && it.lyrics.isNotEmpty() }
+        c.takeIf { it.way == WAY && System.currentTimeMillis() - it.at in 0..GOOD_FOR && it.order == Prefs.sources && it.off == Prefs.sourcesOff.sorted() && it.lyrics.isNotEmpty() }
     }.getOrNull()
 
     private suspend fun remember(id: String) {
-        val c = Checked(System.currentTimeMillis(), Prefs.sources, Prefs.sourcesOff.sorted(), ready.getOrNull(best)?.key ?: return, ready)
+        val c = Checked(System.currentTimeMillis(), Prefs.sources, Prefs.sourcesOff.sorted(), ready.getOrNull(best)?.key ?: return, ready, WAY)
         withContext(disk) {
             runCatching {
                 val out = ByteArrayOutputStream()

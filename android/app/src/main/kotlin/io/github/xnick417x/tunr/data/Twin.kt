@@ -27,15 +27,18 @@ class Twin private constructor(private val album: FloatArray, private val video:
     override fun toString() = by.toList().fold(mutableListOf<Int>()) { l, b -> l.also { if (it.isEmpty() || abs(it.last() - b) > 3) it += b } }.joinToString { "%+.2f s".format(it / 100f) }
 
     // Where a video starts much later, the lyrics themselves tell which have the album's times: nobody sings before the music
-    // begins, and those made for the video are later by just that much. Only what's left goes by how it sounds.
+    // begins or after the album's version is over, and those made for the video are later by just that much. What's left goes by how it sounds.
     fun fit(all: List<Lyrics>): List<Lyrics> {
         fun off(l: Lyrics) = l.lines.getOrNull(l.lines.size / 2)?.let { later(it.start) } ?: 0
         val far = all.indices.filter { all[it].synced && abs(off(all[it])) >= 3_000 }
         val steady = by.max() - by.min() <= 150
-        val album = far.filterTo(mutableSetOf()) { i -> steady && (all[i].lines.firstOrNull { it.text.isNotBlank() && !it.instrumental }?.start ?: Int.MAX_VALUE) < later(0) - 1_000 }
+        fun sung(l: Lyrics) = l.lines.filter { it.text.isNotBlank() && !it.instrumental }.map { it.start }
+        val over = far.filterTo(mutableSetOf()) { i -> steady && later(0) > 0 && (sung(all[i]).lastOrNull() ?: 0) > this.album.size * 10 + 1_000 }
+        val album = far.filterTo(mutableSetOf()) { i -> i !in over && steady && (sung(all[i]).firstOrNull() ?: Int.MAX_VALUE) < later(0) - 1_000 }
         val video = mutableSetOf<Int>()
-        val pairs = far.flatMap { i -> far.filter { it != i && it !in album && abs((all[it].shiftFrom(all[i]) ?: return@filter false) - off(all[i])) <= 1_000 }.map { i to it } }
-        fun near(l: Lyrics, those: Set<Int>) = those.any { abs(l.shiftFrom(all[it]) ?: 9_999) <= 1_500 }
+        // Lines can be timed unevenly, so it's the middle of how far they are apart that counts.
+        val pairs = far.flatMap { i -> far.filter { it != i && it !in album && i !in over && abs((all[it].apart(all[i]) ?: return@filter false) - off(all[i])) <= 1_500 }.map { i to it } }
+        fun near(l: Lyrics, those: Set<Int>) = those.any { abs(l.apart(all[it]) ?: 9_999) <= 1_500 }
         // One that goes with what others say is the video's isn't the album's, even if yet another is later still.
         val good = pairs.filter { (i, j) -> pairs.none { (h, k) -> h != i && k != j && near(all[i], setOf(k)) } }
         for ((i, j) in good) {
@@ -44,7 +47,11 @@ class Twin private constructor(private val album: FloatArray, private val video:
         }
         val torn = album intersect video
         album -= torn
+        video += over
         val known = album + video
+        // Those that go together are heard together, as one alone is often misheard.
+        val heard = far.associateWith { ear(all[it]) }
+        fun albums(i: Int) = far.filter { it !in known && near(all[i], setOf(it)) || it == i }.sumOf { heard[it] ?: 0.0 } > 0
         return all.mapIndexed { i, l ->
             when {
                 i !in far -> fit(l)
@@ -53,7 +60,7 @@ class Twin private constructor(private val album: FloatArray, private val video:
                 near(l, album) -> moved(l)
                 // It has the same words at times of its own, so there is nothing to move it by.
                 known.any { l.shiftFrom(all[it]) != null } -> l
-                else -> fit(l)
+                else -> if (albums(i)) moved(l) else l
             }
         }
     }
@@ -61,11 +68,12 @@ class Twin private constructor(private val album: FloatArray, private val video:
     private fun moved(l: Lyrics) = l.copy(lines = l.lines.map { x -> later(x.start).let { d -> x.copy(start = x.start + d, parts = x.parts.map { it.copy(start = it.start + d) }) } })
 
     // Lyrics with the album's times are moved part by part, and those made for the video stay.
-    fun fit(l: Lyrics): Lyrics {
-        if (!l.synced) return l
+    fun fit(l: Lyrics): Lyrics = if (l.synced && (ear(l) ?: 0.0) > 0) moved(l) else l
+
+    // Above zero when its words start where the album's sounds do, rather than the video's.
+    private fun ear(l: Lyrics): Double? {
         val told = l.lines.filter { it.text.isNotBlank() && !it.instrumental }.flatMap { x -> listOf(x.start) + x.parts.filter { it.text.isNotBlank() }.map { it.start } }.distinct().filter { it < minOf(album.size, video.size) * 10 - 3_000 }
-        if (told.size < 8 || fits(told, album) <= fits(told, video)) return l
-        return moved(l)
+        return if (told.size < 8) null else fits(told, album) - fits(told, video)
     }
 
     companion object {
@@ -187,13 +195,13 @@ class Twin private constructor(private val album: FloatArray, private val video:
             return if (spread <= 1e-9f) 0f else (xy - x * y / n) / sqrt(spread)
         }
 
-        // How well sounds start where words do, against anywhere near.
+        // How well sounds start where words do, against anywhere near. Sources are often half a second off.
         private fun fits(told: List<Int>, starts: FloatArray): Double {
             fun at(by: Int) = told.sumOf { t -> ((t + by) / 10).let { i -> maxOf(starts.getOrElse(i - 1) { 0f }, starts.getOrElse(i) { 0f }, starts.getOrElse(i + 1) { 0f }) }.toDouble() } / told.size
-            val all = (-3_000..3_000 step 20).map(::at)
+            val all = (-8_000..8_000 step 20).map(::at)
             val mean = all.average()
             val spread = sqrt(all.sumOf { (it - mean) * (it - mean) } / all.size)
-            return if (spread < 1e-6) 0.0 else ((-200..340 step 20).maxOf(::at) - mean) / spread
+            return if (spread < 1e-6) 0.0 else ((-600..600 step 20).maxOf(::at) - mean) / spread
         }
     }
 }

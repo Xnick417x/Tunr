@@ -603,6 +603,13 @@ class CoreTest {
         assertEquals(listOf(11_000, 0), moved("Better Lyrics" to 0, "LRCLib" to 10_800))
         // One is made for the video, one goes with it, and one is far too late.
         assertEquals(listOf(11_000, 0, 0, 0), moved("KuGou" to 9_000, "LRCLib" to 19_800, "Better Lyrics" to 18_600, "YouTube Music" to 29_800))
+        // Timed unevenly, they still go with the one they're near.
+        fun uneven(l: Lyrics) = l.copy(lines = l.lines.mapIndexed { i, x -> x.copy(start = x.start + listOf(-900, 0, 900)[i / 2 % 3]) })
+        fun stays(l: Lyrics, vararg others: Lyrics) = twin.fit(listOf(l) + others).first() == l
+        assertTrue(stays(uneven(lyrics("QQ Music", 12_100)), lyrics("LRCLib", 0)))
+        assertTrue(!stays(uneven(lyrics("QQ Music", 600)), lyrics("LRCLib", 11_000)))
+        // Lines after the album's version is over can only be the video's.
+        assertTrue(stays(lyrics("QQ Music", 11_000).let { l -> l.copy(lines = l.lines + LyricLine(125_000, 2_000, "the last of them")) }))
     }
 
     @Test
