@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.ConnectionSpec
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -42,11 +43,14 @@ data class Listen(
 
 // ListenBrainz listens, as the desktop app sends them (`listenbrainz.rs`): "playing now" when a song starts, and a listen once it has played half its length or 4 minutes (ScrobbleRule).
 class ListenBrainz(
-    private val http: OkHttpClient,
+    http: OkHttpClient,
     dir: () -> File,
     private val credentials: Credentials,
     private val version: String,
 ) {
+    // A server at home often has no https. Only an address typed with http:// goes without it.
+    private val http = http.newBuilder().connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.CLEARTEXT)).build()
+
     private class Session(val name: String, val token: String, /** The API root; null is ListenBrainz itself. */ val root: String?)
 
     private val file = QueueFile({ File(dir(), "listenbrainz_queue.json") }, ::encode, ::decode)

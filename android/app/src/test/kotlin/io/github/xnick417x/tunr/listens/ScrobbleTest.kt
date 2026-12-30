@@ -487,6 +487,23 @@ class ScrobbleTest {
         assertEquals("https://music.example.com/1/", again.server())
     }
 
+    @Test
+    fun `a server at home without https can be used`() = runBlocking {
+        java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1")).use { home ->
+            val answers = Thread {
+                home.accept().use { c ->
+                    c.getInputStream().bufferedReader().let { r -> while (!r.readLine().isNullOrEmpty()) Unit }
+                    val body = """{"valid":true,"user_name":"ann"}"""
+                    c.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray())
+                }
+            }.apply { isDaemon = true; start() }
+            // As the app's own client is made.
+            val strict = OkHttpClient.Builder().connectionSpecs(listOf(okhttp3.ConnectionSpec.MODERN_TLS)).build()
+            assertEquals("ann", ListenBrainz(strict, ::dir, Vault(), "1.0").connect("t", "http://127.0.0.1:${home.localPort}"))
+            answers.join(2_000)
+        }
+    }
+
     private fun connected(http: OkHttpClient, d: File, vault: Vault = Vault()): ListenBrainz {
         vault.kept["listenbrainz"] = "ann\nTOKEN".toByteArray()
         return ListenBrainz(http, { d }, vault, "1.0").also { it.load() }

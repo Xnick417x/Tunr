@@ -16,7 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Prefs
@@ -94,13 +96,20 @@ private fun TokenSheet() = Sheet("ListenBrainz") {
     var token by remember { mutableStateOf("") }
     var server by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    // Said in the sheet itself: a notice would be behind it.
+    var wrong by remember { mutableStateOf("") }
     fun go() {
         if (busy || token.isBlank()) return
         busy = true
-        tried {
+        wrong = ""
+        ui.launch {
             try {
                 Plays.scrobbler.connectListenBrainz(token.trim(), server.trim())
                 Sheets.close()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                wrong = said(e).replaceFirstChar { it.uppercase() }
             } finally {
                 busy = false
             }
@@ -109,6 +118,7 @@ private fun TokenSheet() = Sheet("ListenBrainz") {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
         Field(token, stringResource(R.string.settings_listenbrainz_token_hint), Glyph.Lock, onDone = ::go) { token = it }
         Field(server, stringResource(R.string.settings_listenbrainz_server_hint), Glyph.Globe, onDone = ::go) { server = it }
+        if (wrong.isNotEmpty()) T(wrong, Modifier.padding(horizontal = 4.dp), lines = 3, height = 18.sp, weight = FontWeight.Medium, color = LocalAccent.current)
         Pill(stringResource(R.string.settings_connect), Modifier.fillMaxWidth(), bright = token.isNotBlank() && !busy) { go() }
     }
     MenuRow(Glyph.Globe, stringResource(R.string.settings_listenbrainz_token_link)) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://listenbrainz.org/settings/"))) } }
