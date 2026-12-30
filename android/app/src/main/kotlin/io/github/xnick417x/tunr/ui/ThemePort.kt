@@ -1,7 +1,7 @@
 package io.github.xnick417x.tunr.ui
 
 import io.github.xnick417x.tunr.engine.json
-import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonArray
@@ -117,7 +117,7 @@ object ThemePort {
         r["vivid"] = f.num("background.saturation", 1.5).fit(0.0, 2.5)
         r["speed"] = f.num("background.speed", 1.0).fit(0.2, 3.0)
         f.words("chrome.bar_tint")?.let { r["lights"] = colors(it.take(3)) }
-        f.list("background.overlays")?.let { l -> r["floating"] = l.mapNotNull { (it as? JsonObject)?.let { o -> floating(File(o), pale) } }.take(8) }
+        f.list("background.overlays")?.let { l -> r["floating"] = lights(l.mapNotNull { (it as? JsonObject)?.let(::File) }, pale) }
         if ((f.first("app.page_wash") ?: 0.0) > 0) hex(f.text("app.page_wash_color"))?.let { r["wash"] = it }
 
         val panel = f.num("app.panel_radius", 12.0).fit(0.0, 24.0)
@@ -179,15 +179,53 @@ object ThemePort {
         f.text("lyrics.fill")?.takeIf { it == "line" || it == "word" }?.let { r["fill"] = it }
     }
 
-    // Small ones are drawings made for a wide window, such as petals in a corner, and would be out of shape here.
-    private fun floating(f: File, pale: Boolean): Map<String, Any>? {
-        val (rx, ry) = f.num("rx", 0.5) to f.num("ry", 0.5)
-        if (rx < 0.15 || ry < 0.15) return null
+    private class Dot(f: File) {
+        val x = f.num("x", 0.5).coerceIn(-0.5, 1.5)
+        val y = f.num("y", 0.5).coerceIn(-0.5, 1.5)
+        val rx = f.num("rx", 0.5)
+        val ry = f.num("ry", 0.5)
+        val small = rx < 0.15 || ry < 0.15
+        val reach = maxOf(rx, ry / DESK)
+        fun touches(o: Dot) = hypot(x - o.x, (y - o.y) / DESK) <= (reach + o.reach) * 1.1
+    }
+
+    // Large lights fill the screen. Small ones were placed for a wide window: those that touch are one drawing, which keeps its shape in its own corner, and loose ones spread over the screen.
+    private fun lights(all: List<File>, pale: Boolean): List<Map<String, Any>> {
+        val (small, large) = all.map { it to Dot(it) }.filter { (_, d) -> d.rx > 0 && d.ry > 0 }.partition { it.second.small }
+        val dots = small.take(96)
+        val piece = IntArray(dots.size) { it }
+        for (i in dots.indices) for (j in 0 until i) if (piece[i] != piece[j] && dots[i].second.touches(dots[j].second)) {
+            val (from, to) = piece[i] to piece[j]
+            for (k in piece.indices) if (piece[k] == from) piece[k] = to
+        }
+        val pieces = dots.indices.groupBy { piece[it] }
+        val loose = pieces.values.filter { it.size < 3 }.flatten().map { dots[it].second.x }
+        val (left, right) = (loose.minOrNull() ?: 0.0) to (loose.maxOrNull() ?: 0.0)
+        val spread = loose.size >= 4 && right - left in 0.05..0.6
+        return large.take(8).map { (f, d) -> light(f, if (pale) 0.25 else 0.5) + mapOf("x" to d.x, "y" to d.y, "rx" to d.rx.fit(0.0, 2.0), "ry" to d.ry.fit(0.0, 2.0)) } + dots.mapIndexed { i, (f, d) ->
+            val whole = pieces.getValue(piece[i]).map { dots[it].second }
+            val drawn = whole.size >= 3
+            val x = when {
+                drawn -> side(whole.minOf { it.x - it.rx }, whole.maxOf { it.x + it.rx })
+                spread -> 0.06 + (d.x - left) / (right - left) * 0.88
+                else -> d.x
+            }
+            val y = if (drawn) side(whole.minOf { it.y - it.ry }, whole.maxOf { it.y + it.ry }) else d.y
+            light(f, if (pale) 0.25 else if (drawn) 0.7 else 0.5) + mapOf(
+                "x" to x, "y" to y, "rx" to d.rx.coerceAtMost(2.0), "ry" to d.ry.coerceAtMost(2.0) / DESK, "small" to true,
+                "dx" to if (drawn) d.x - x else 0.0, "dy" to if (drawn) (d.y - y) / DESK else 0.0,
+            )
+        }
+    }
+
+    // The edge a drawing sits at, or its middle.
+    private fun side(from: Double, to: Double) = if (from <= 0.06 && to < 0.94) 0.0 else if (to >= 0.94 && from > 0.06) 1.0 else (from + to) / 2
+
+    private fun light(f: File, most: Double): Map<String, Any> {
         fun drift(i: Int) = ((f.list("drift")?.getOrNull(i) as? JsonPrimitive)?.doubleOrNull ?: 0.0).fit(-0.3, 0.3)
         return mapOf(
             "color" to if (f.text("color") == "accent") "accent" else hex(f.text("color")) ?: "#ffffff",
-            "alpha" to f.num("alpha", 0.1).fit(0.0, if (pale) 0.25 else 0.5),
-            "x" to f.num("x", 0.5).fit(-0.5, 1.5), "y" to f.num("y", 0.5).fit(-0.5, 1.5), "rx" to rx.fit(0.0, 2.0), "ry" to ry.fit(0.0, 2.0),
+            "alpha" to f.num("alpha", 0.1).fit(0.0, most),
             "driftX" to drift(0), "driftY" to drift(1), "secs" to f.num("drift_secs", 0.0).let { if (it > 0) it.fit(2.0, 600.0) else 0.0 },
         )
     }

@@ -40,6 +40,7 @@ import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.paced
 import io.github.xnick417x.tunr.data.withSingers
 import io.github.xnick417x.tunr.data.withWords
+import io.github.xnick417x.tunr.ui.DESK
 import io.github.xnick417x.tunr.ui.Theme
 import io.github.xnick417x.tunr.ui.colorShare
 import io.github.xnick417x.tunr.ui.pickCovers
@@ -770,9 +771,30 @@ class CoreTest {
         l.copy(color = "accent+120").tint(red).let { assertTrue("$it", it.green > 0.99f && abs(it.red - red.blue) < 0.01f && abs(it.blue - red.blue) < 0.01f) }
         l.copy(color = "accent-120").tint(red).let { assertTrue("$it", it.blue > 0.99f && abs(it.red - red.blue) < 0.01f) }
         assertEquals("a grey cover stays grey", grey, l.copy(color = "accent+45").tint(grey))
-        // Petals and dots for a wide window are left out, and dark words stay readable.
-        assertEquals(1, lights("""[{"rx":0.03,"ry":0.02},{"rx":0.4,"ry":0.4},7,"x"]""").size)
+        // Dark words stay readable, and what isn't a light is left out.
+        assertEquals(2, lights("""[{"rx":0.03,"ry":0.02},{"rx":0.4,"ry":0.4},7,"x",{"rx":0,"ry":0.1}]""").size)
         assertEquals(0.25f, lights("""[{"alpha":9}]""", "#ffffff").single().alpha)
+    }
+
+    @Test
+    fun `small lights keep their shape on a phone`() {
+        fun lights(l: List<String>) = ported("""{"background":{"overlays":[${l.joinToString()}]}}""").floating
+        fun dot(x: Double, y: Double, rx: Double, ry: Double) = """{"x":$x,"y":$y,"rx":$rx,"ry":$ry,"alpha":0.9}"""
+        // Dots around a cover on the right side of a window: round, and over the whole screen.
+        val dots = lights(listOf(dot(0.54, 0.1, 0.0225, 0.04), dot(0.7, 0.05, 0.0225, 0.04), dot(0.97, 0.3, 0.0225, 0.04), dot(0.9, 0.8, 0.0225, 0.04)))
+        assertTrue(dots.all { it.small && it.dx == 0f && it.dy == 0f && abs(it.rx - it.ry) < 0.0001f && it.alpha == 0.5f })
+        assertEquals(listOf(0.06f, 0.94f), listOf(dots.minOf { it.x }, dots.maxOf { it.x }))
+        assertEquals(listOf(0.1f, 0.05f, 0.3f, 0.8f), dots.map { it.y })
+        // A branch in the top right corner and one at the bottom left stay whole, each in its corner, beside a large glow.
+        val right = (0..4).map { dot(1 - it * 0.03, 0.03 + it * 0.01, 0.034, 0.02) }
+        val left = (0..4).map { dot(it * 0.03, 0.9 + it * 0.01, 0.034, 0.02) }
+        val all = lights(right + dot(0.5, 0.5, 0.4, 0.5) + left)
+        assertEquals(listOf(false) + List(10) { true }, all.map { it.small })
+        assertTrue(all.subList(1, 6).all { it.x == 1f && it.y == 0f && it.dx <= 0f && it.dy > 0f })
+        assertTrue(all.subList(6, 11).all { it.x == 0f && it.y == 1f && it.dx >= 0f && it.dy < 0f })
+        assertEquals("a step along the branch", -0.03f, all[2].dx - all[1].dx, 0.0001f)
+        assertEquals("and down", 0.01f / DESK, all[2].dy - all[1].dy, 0.0001f)
+        assertEquals("never too many", 96, lights(List(400) { dot(it / 400.0, 0.5, 0.01, 0.01) }).size)
     }
 
     @Test

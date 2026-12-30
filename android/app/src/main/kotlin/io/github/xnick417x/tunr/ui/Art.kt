@@ -355,9 +355,10 @@ fun PlayerBackground(track: Track, moving: Boolean) {
 
 fun DrawScope.lights(t: Theme, accent: Color, time: Double) = t.floating.forEachIndexed { i, l ->
     val c = l.tint(accent).let { c -> listOf(0f to 1f, 0.4f to 0.55f, 0.72f to 0.18f, 1f to 0f).map { (at, a) -> at to c.copy(alpha = l.alpha * a) } }
-    val at = l.away(i, time).let { Offset(size.width * (l.x + it.x), size.height * (l.y + it.y)) }
-    val r = size.width * l.rx
-    scale(1f, size.height * l.ry / r, at) { drawCircle(Brush.radialGradient(*c.toTypedArray(), center = at, radius = r), r, at) }
+    val desk = size.minDimension * DESK
+    val at = l.away(i, time).let { Offset(size.width * (l.x + it.x) + desk * l.dx, size.height * (l.y + it.y) + desk * l.dy) }
+    val (r, high) = if (l.small) desk * l.rx to desk * l.ry else size.width * l.rx to size.height * l.ry
+    if (r > 0) scale(1f, high / r, at) { drawCircle(Brush.radialGradient(*c.toTypedArray(), center = at, radius = r), r, at) }
 }
 
 @Composable

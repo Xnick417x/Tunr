@@ -56,9 +56,12 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.serialization.Serializable
 
-// A soft light behind the player, placed and sized in parts of the screen. It floats around its place when drift and secs say so.
+// How wide a computer's window is beside its height. Small lights are drawn as in one that's as high as the screen's short side.
+const val DESK = 16f / 9
+
+// A soft light behind the player, placed and sized in parts of the screen. A small one keeps its shape: dx, dy and its size are in parts of that window's width. It floats around its place when drift and secs say so.
 @Serializable
-data class Light(val color: String, val alpha: Float, val x: Float, val y: Float, val rx: Float, val ry: Float, val driftX: Float = 0f, val driftY: Float = 0f, val secs: Float = 0f) {
+data class Light(val color: String, val alpha: Float, val x: Float, val y: Float, val rx: Float, val ry: Float, val driftX: Float = 0f, val driftY: Float = 0f, val secs: Float = 0f, val small: Boolean = false, val dx: Float = 0f, val dy: Float = 0f) {
     val floats get() = secs > 0f && (driftX != 0f || driftY != 0f)
 
     // "accent" is the song's color, "accent+45" one that far around the color wheel from it.
