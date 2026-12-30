@@ -247,4 +247,6 @@
     <string name="added_by_you">Do bạn thêm</string>
     <string name="phone_account">Dùng tài khoản trên điện thoại này</string>
     <string name="phone_account_desc">Chọn trong danh sách, địa chỉ sẽ được điền sẵn trên trang của Google.</string>
+    <string name="scrobble_lost">%1$s đã kết thúc phiên đăng nhập của bạn. Kết nối lại để gửi những lượt nghe đang chờ.</string>
+    <string name="scrobble_held">%1$s không nhận lượt nghe của bạn. Hãy kiểm tra xem email của bạn đã được xác nhận ở đó chưa.</string>
 </resources>

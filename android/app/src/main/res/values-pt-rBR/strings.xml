@@ -247,4 +247,6 @@
     <string name="added_by_you">Adicionada por você</string>
     <string name="phone_account">Usar uma conta deste celular</string>
     <string name="phone_account_desc">Escolha na lista e o endereço já aparece preenchido na página do Google.</string>
+    <string name="scrobble_lost">%1$s encerrou seu login. Conecte de novo e as reproduções em espera serão enviadas.</string>
+    <string name="scrobble_held">%1$s não está aceitando suas reproduções. Verifique se seu e-mail está confirmado lá.</string>
 </resources>

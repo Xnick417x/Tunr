@@ -60,6 +60,15 @@ class ListenBrainz(
     // One send at a time, so a queued listen never goes out twice.
     private val sending = Mutex()
 
+    @Volatile private var revoked = false
+
+    // Whether listens are refused though the token is fine, as while the account's email isn't confirmed. Null until one was sent.
+    @Volatile var held: Boolean? = null
+        private set
+
+    // Whether the token was refused for good since the last call.
+    fun takeRevoked(): Boolean = revoked.also { revoked = false }
+
     // Loads the saved sign-in and any listens still waiting.
     fun load(): Boolean {
         synchronized(lock) { if (known) return true }
@@ -119,11 +128,7 @@ class ListenBrainz(
         if (t.isEmpty()) throw ScrobbleError.TokenMissing()
         if (!t.fitsHeader()) throw ScrobbleError.TokenRefused()
         val root = apiRoot(server)
-        val request = Request.Builder().url((root ?: ROOT) + "validate-token").header("Authorization", "Token $t").build()
-        val (code, text) = http.newCall(request).await(TIMEOUT_MS).use { it.code to it.body.wholeText() }
-        val v = runCatching { Json.parseToJsonElement(text) }.getOrNull()
-        // ListenBrainz answers this with JSON, whatever the token.
-        if (code == 404 || v !is JsonObject) throw ScrobbleError.NotAServer()
+        val v = valid(t, root) ?: throw ScrobbleError.NotAServer()
         if (v["valid"].bool != true) throw ScrobbleError.TokenRefused()
         val name = v["user_name"].str.orEmpty()
         if (name.isBlank()) throw ScrobbleError.NotAServer()
@@ -137,6 +142,7 @@ class ListenBrainz(
             if (session?.let(::owner) != owner(s)) queue = ArrayList(saved)
             known = true
             session = s
+            held = null
         }
         return name
     }
@@ -150,7 +156,7 @@ class ListenBrainz(
         try {
             send(mine, body)
         } catch (e: ScrobbleApiError) {
-            if (e.code == 401) synchronized(lock) { disconnect(mine) }
+            if (e.code == 401) refused(mine)
         } catch (_: IOException) {
             // Offline: the next song says so again.
         }
@@ -180,6 +186,7 @@ class ListenBrainz(
                 } catch (e: Exception) {
                     e
                 }
+                if ((error as? ScrobbleApiError)?.code == 401) return refused(mine)
                 synchronized(lock) {
                     if (session !== mine) return
                     val status = (error as? ScrobbleApiError)?.code
@@ -187,11 +194,6 @@ class ListenBrainz(
                         error == null -> {
                             repeat(batch.size) { queue.removeAt(0) }
                             persist()
-                        }
-                        // The token was revoked: sign out, as its listens cannot be sent.
-                        status == 401 -> {
-                            disconnect(mine)
-                            return
                         }
                         // The server will never take this batch: drop it rather than block the rest.
                         status == 400 -> {
@@ -206,12 +208,31 @@ class ListenBrainz(
         }
     }
 
-    private fun disconnect(s: Session) {
-        if (session !== s) return
-        queue.clear()
-        persist()
-        session = null
-        credentials.delete(VAULT)
+    // Only a token that isn't valid any more signs out. What waits stays for when the same account is back.
+    private suspend fun refused(s: Session) {
+        val valid = try {
+            valid(s.token, s.root)
+        } catch (_: IOException) {
+            return
+        }
+        synchronized(lock) {
+            if (session !== s) return
+            if (valid["valid"].bool == true) held = true
+            if (valid["valid"].bool != false) return
+            persist()
+            queue.clear()
+            session = null
+            credentials.delete(VAULT)
+            held = null
+            revoked = true
+        }
+    }
+
+    private suspend fun valid(token: String, root: String?): JsonElement? {
+        val request = Request.Builder().url((root ?: ROOT) + "validate-token").header("Authorization", "Token $token").build()
+        val (code, text) = http.newCall(request).await(TIMEOUT_MS).use { it.code to it.body.wholeText() }
+        // ListenBrainz answers this with JSON, whatever the token.
+        return if (code == 404) null else runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject
     }
 
     private suspend fun send(s: Session, body: JsonElement) {
@@ -221,7 +242,10 @@ class ListenBrainz(
             .post(body.toString().toRequestBody(JSON))
             .build()
         http.newCall(request).await(TIMEOUT_MS).use { r ->
-            if (r.isSuccessful) return
+            if (r.isSuccessful) {
+                held = false
+                return
+            }
             val text = r.body.wholeText()
             val detail = runCatching { Json.parseToJsonElement(text)["error"].str }.getOrNull() ?: text.take(200)
             throw ScrobbleApiError(SERVICE, r.code, detail)

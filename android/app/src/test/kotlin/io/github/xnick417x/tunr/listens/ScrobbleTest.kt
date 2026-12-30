@@ -558,15 +558,41 @@ class ScrobbleTest {
     }
 
     @Test
-    fun aRevokedTokenSignsOut() = runBlocking {
+    fun aRevokedTokenSignsOutAndKeepsWhatWaits() = runBlocking {
         val d = dir()
         val vault = Vault()
-        val lb = connected(client { 401 to """{"error":"Invalid authorization token."}""" }, d, vault)
+        var valid = false
+        val http = client { s -> if (s.url.encodedPath.endsWith("validate-token")) 200 to """{"valid":$valid,"user_name":"ann"}""" else 401 to """{"error":"Invalid authorization token."}""" }
+        val lb = connected(http, d, vault)
         lb.submit(listen(1))
         assertNull(lb.user())
-        assertEquals(0, lb.waiting())
+        assertTrue(lb.takeRevoked())
+        assertFalse(lb.takeRevoked())
         assertTrue(vault.kept.isEmpty())
-        assertFalse(File(d, "listenbrainz_queue.json").exists())
+        valid = true
+        assertEquals("ann", lb.connect("TOKEN", ""))
+        assertEquals(1, lb.waiting())
+    }
+
+    @Test
+    fun aGoodTokenWhosePlaysAreRefusedStaysSignedIn() = runBlocking {
+        var confirmed = false
+        val http = client { s -> if (s.url.encodedPath.endsWith("validate-token")) 200 to """{"valid":true,"user_name":"ann"}""" else if (confirmed) 200 to "{}" else 401 to """{"error":"no verified email address"}""" }
+        val lb = connected(http, dir())
+        assertNull(lb.held)
+        lb.nowPlaying(listen(1))
+        lb.submit(listen(1))
+        assertEquals(listOf<Any?>("ann", 1, true, false), listOf(lb.user(), lb.waiting(), lb.held, lb.takeRevoked()))
+        confirmed = true
+        lb.submit(listen(2))
+        assertEquals(listOf<Any?>(0, false), listOf(lb.waiting(), lb.held))
+    }
+
+    @Test
+    fun aRefusalThatCantBeCheckedChangesNothing() = runBlocking {
+        val lb = connected(client { s -> if (s.url.encodedPath.endsWith("validate-token")) throw IOException("offline") else 401 to "{}" }, dir())
+        lb.submit(listen(1))
+        assertEquals(listOf<Any?>("ann", 1, null), listOf(lb.user(), lb.waiting(), lb.held))
     }
 
     @Test

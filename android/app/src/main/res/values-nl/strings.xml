@@ -247,4 +247,6 @@
     <string name="added_by_you">Door jou toegevoegd</string>
     <string name="phone_account">Een account op deze telefoon gebruiken</string>
     <string name="phone_account_desc">Kies het uit de lijst en het adres is al ingevuld op de pagina van Google.</string>
+    <string name="scrobble_lost">%1$s heeft je afgemeld. Maak opnieuw verbinding en wat wachtte wordt verzonden.</string>
+    <string name="scrobble_held">%1$s accepteert je afgespeelde nummers niet. Controleer of je e-mailadres daar is bevestigd.</string>
 </resources>

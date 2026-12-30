@@ -173,6 +173,7 @@ fun Tunr() {
                 if (Nav.player) FlyHost()
             }
             PictureKeeper()
+            ScrobbleTold()
             if (Picture.full && Nav.player && Picture.wanted(track)) FullPicture()
             SheetHost()
             ToastHost(Modifier.align(Alignment.BottomCenter))

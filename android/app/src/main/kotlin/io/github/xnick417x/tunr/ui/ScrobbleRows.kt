@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,8 +19,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.R
+import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.listens.ScrobbleApiError
 import io.github.xnick417x.tunr.listens.ScrobbleError
+import io.github.xnick417x.tunr.listens.Scrobbler
 import io.github.xnick417x.tunr.play.Plays
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -43,18 +46,43 @@ private fun tried(run: suspend () -> Unit) = ui.launch {
     }
 }
 
+private fun trouble(service: String, what: String) = when (what) {
+    Scrobbler.LOST -> App.text(R.string.scrobble_lost, service)
+    Scrobbler.HELD -> App.text(R.string.scrobble_held, service)
+    else -> null
+}
+
+private fun open(url: String) = runCatching { App.context().startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+private fun connectLastFm() = tried { Plays.scrobbler.connectLastFm(::open) }
+
+// Says once, wherever the app is, that a service takes no plays any more.
+@Composable
+fun ScrobbleTold() {
+    val now = "${Prefs.lastFmTrouble} ${Prefs.listenBrainzTrouble}"
+    LaunchedEffect(now) {
+        if (now == Prefs.toldTrouble) return@LaunchedEffect
+        val (fm, lb) = Prefs.toldTrouble.split(' ').let { it.first() to it.last() }
+        Prefs.toldTrouble = now
+        if (Prefs.listenBrainzTrouble != lb) trouble(Scrobbler.LISTENBRAINZ, Prefs.listenBrainzTrouble)?.let {
+            if (Prefs.listenBrainzTrouble == Scrobbler.LOST) return@LaunchedEffect Toasts.show(it, App.text(R.string.settings_connect)) { Sheets.show { TokenSheet() } }
+            return@LaunchedEffect Toasts.show(it, Scrobbler.LISTENBRAINZ) { open("https://listenbrainz.org/settings/") }
+        }
+        if (Prefs.lastFmTrouble != fm) trouble(Scrobbler.LASTFM, Prefs.lastFmTrouble)?.let { Toasts.show(it, App.text(R.string.settings_connect)) { connectLastFm() } }
+    }
+}
+
 // Last.fm is only there in a build that has a key for it.
 @Composable
 fun ScrobbleRows() {
-    val context = LocalContext.current
     val s by Plays.scrobbler.state.collectAsState()
     val off = stringResource(R.string.settings_disconnect)
-    if (s.lastFmAvailable) Action(Glyph.Radio, "Last.fm", s.lastFmUser?.let { stringResource(R.string.scrobble_as, it) } ?: stringResource(R.string.settings_lastfm_desc)) {
+    if (s.lastFmAvailable) Action(Glyph.Radio, "Last.fm", trouble(Scrobbler.LASTFM, Prefs.lastFmTrouble) ?: s.lastFmUser?.let { stringResource(R.string.scrobble_as, it) } ?: stringResource(R.string.settings_lastfm_desc)) {
         val who = s.lastFmUser
         if (who != null) Sheets.show { Confirm("Last.fm • $who", off) { tried { Plays.scrobbler.disconnectLastFm() } } }
-        else tried { Plays.scrobbler.connectLastFm { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
+        else connectLastFm()
     }
-    Action(Glyph.Radio, "ListenBrainz", s.listenBrainzUser?.let { stringResource(R.string.scrobble_as, it) } ?: stringResource(R.string.settings_listenbrainz_desc)) {
+    Action(Glyph.Radio, "ListenBrainz", trouble(Scrobbler.LISTENBRAINZ, Prefs.listenBrainzTrouble) ?: s.listenBrainzUser?.let { stringResource(R.string.scrobble_as, it) } ?: stringResource(R.string.settings_listenbrainz_desc)) {
         val who = s.listenBrainzUser
         Sheets.show { if (who != null) Confirm("ListenBrainz • $who", off) { tried { Plays.scrobbler.disconnectListenBrainz() } } else TokenSheet() }
     }

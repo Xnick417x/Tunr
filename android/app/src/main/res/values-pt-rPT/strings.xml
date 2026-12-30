@@ -247,4 +247,6 @@
     <string name="added_by_you">Adicionada por si</string>
     <string name="phone_account">Usar uma conta deste telemóvel</string>
     <string name="phone_account_desc">Escolha-a na lista e o endereço já aparece preenchido na página da Google.</string>
+    <string name="scrobble_lost">%1$s terminou a sua sessão. Ligue-se de novo e as reproduções em espera serão enviadas.</string>
+    <string name="scrobble_held">%1$s não está a aceitar as suas reproduções. Verifique se o seu e-mail está confirmado lá.</string>
 </resources>

@@ -10,11 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -34,7 +31,7 @@ data class ScrobbleState(
 )
 
 // Sends what plays to Last.fm and ListenBrainz, as the desktop app does (`ui/integrations.rs`): "now playing" when a song starts, and the play once half of it or 4 minutes were heard.
-class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version: String, lastFmApi: Pair<String, String>?) {
+class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version: String, lastFmApi: Pair<String, String>?, private val trouble: (String, String) -> Unit = { _, _ -> }) {
     private val lastFm = LastFm(http, dir, vault, lastFmApi)
     private val listenBrainz = ListenBrainz(http, dir, vault, version)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -45,11 +42,6 @@ class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version
 
     private val _state = MutableStateFlow(ScrobbleState(lastFmAvailable = lastFm.available))
     val state: StateFlow<ScrobbleState> = _state.asStateFlow()
-
-    private val _lastFmRevoked = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-
-    // Last.fm signed the person out (the session was revoked): the app says so once.
-    val lastFmRevoked: SharedFlow<Unit> = _lastFmRevoked.asSharedFlow()
 
     init {
         scope.launch {
@@ -78,7 +70,9 @@ class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version
 
     private fun publish() {
         _state.value = ScrobbleState(lastFm.available, lastFm.user(), listenBrainz.user(), listenBrainz.server())
-        if (lastFm.takeRevoked()) _lastFmRevoked.tryEmit(Unit)
+        // The app keeps this and says so: the service ended the sign-in, or takes no plays.
+        if (lastFm.takeRevoked()) trouble(LASTFM, LOST)
+        if (listenBrainz.takeRevoked()) trouble(LISTENBRAINZ, LOST) else listenBrainz.held?.let { trouble(LISTENBRAINZ, if (it) HELD else "") }
     }
 
     // Called (on the main thread) about once a second while a song really plays. play counts the plays: a new number for every song that starts.
@@ -117,6 +111,7 @@ class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version
         loaded.await()
         val name = lastFm.signIn(open)
         Log.i(TAG, "Last.fm connected")
+        trouble(LASTFM, "")
         synchronized(tracker) { tracker.reset() }
         publish()
         name
@@ -125,6 +120,7 @@ class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version
     suspend fun disconnectLastFm() = withContext(Dispatchers.IO) {
         loaded.await()
         lastFm.signOut()
+        trouble(LASTFM, "")
         publish()
     }
 
@@ -133,6 +129,7 @@ class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version
         loaded.await()
         val name = listenBrainz.connect(token, server)
         Log.i(TAG, "ListenBrainz connected")
+        trouble(LISTENBRAINZ, "")
         synchronized(tracker) { tracker.reset() }
         publish()
         name
@@ -141,10 +138,15 @@ class Scrobbler(http: OkHttpClient, dir: () -> File, vault: Credentials, version
     suspend fun disconnectListenBrainz() = withContext(Dispatchers.IO) {
         loaded.await()
         listenBrainz.signOut()
+        trouble(LISTENBRAINZ, "")
         publish()
     }
 
-    private companion object {
-        const val TAG = "Tunr"
+    companion object {
+        const val LASTFM = "Last.fm"
+        const val LISTENBRAINZ = "ListenBrainz"
+        const val LOST = "lost"
+        const val HELD = "held"
+        private const val TAG = "Tunr"
     }
 }
