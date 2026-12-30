@@ -13,6 +13,7 @@ import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.data.Twin
+import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import java.io.File
@@ -51,7 +52,14 @@ object Listen {
     // Its start is compared first, so that the first lines needn't wait for all of it.
     suspend fun twin(t: Track, onStart: (Twin) -> Unit): Twin? {
         val kept = File(dir, t.id)
-        val had = withContext(Dispatchers.IO) { if (kept.exists()) Twin.read(kept.readBytes()).also { kept.setLastModified(System.currentTimeMillis()) } else null }
+        val song = File(dir, "${t.id}.song")
+        val had = withContext(Dispatchers.IO) {
+            val of = runCatching { json.decodeFromString(Track.serializer(), song.readText()) }.getOrNull()
+            if (of != null && kept.exists()) Twin.read(kept.readBytes())?.also { twin ->
+                twin.song = of
+                listOf(kept, song).forEach { it.setLastModified(System.currentTimeMillis()) }
+            } else null
+        }
         if (had != null) return had.also { last = t.id to it.sound }
         return compared(t, onStart)?.also {
             withContext(Dispatchers.IO) {
@@ -59,7 +67,8 @@ object Listen {
                 try {
                     dir.mkdirs()
                     kept.writeBytes(it.save())
-                    dir.listFiles()?.sortedByDescending(File::lastModified)?.drop(200)?.forEach(File::delete)
+                    it.song?.let { s -> song.writeText(json.encodeToString(Track.serializer(), s)) }
+                    dir.listFiles()?.sortedByDescending(File::lastModified)?.drop(400)?.forEach(File::delete)
                 } catch (e: IOException) {
                     kept.delete()
                 }
@@ -94,14 +103,14 @@ object Listen {
             val its = again { Streams.resolve(s.id, false, false) } ?: return@firstNotNullOfOrNull null
             val opening = again { sound(s.id, its, null, START / 2) } ?: return@firstNotNullOfOrNull null
             val shown = start.await() ?: return@firstNotNullOfOrNull null
-            withContext(Dispatchers.Default) { Twin.of(opening, shown) }?.let(onStart)
+            withContext(Dispatchers.Default) { Twin.of(opening, shown) }?.also { it.song = s }?.let(onStart)
             val album = async { again { sound(s.id, its, opening, null) } }
             val video = all ?: again { sound(t.id, stream, shown, null) }
             all = video
             val whole = album.await()
             if (video == null || whole == null) return@firstNotNullOfOrNull null
             last = t.id to video
-            withContext(Dispatchers.Default) { Twin.of(whole, video) }
+            withContext(Dispatchers.Default) { Twin.of(whole, video) }?.also { it.song = s }
         }
     }
 

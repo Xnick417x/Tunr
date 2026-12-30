@@ -200,18 +200,21 @@ object Lyric {
 
     // Lyrics that were checked against the singing open right the next time, without all of that again.
     @Serializable
-    private class Checked(val at: Long, val order: List<String>, val off: List<String>, val shown: String, val lyrics: List<Lyrics>)
+    private class Checked(val at: Long, val order: List<String>, val off: List<String>, val shown: String, val lyrics: List<Lyrics>, val way: Int = 0)
+
+    // Goes up when lyrics are matched in a better way, so that those checked before are checked again.
+    private const val WAY = 2
 
     private val checked get() = App.folder("checked-lyrics")
 
     private fun remembered(id: String): Checked? = runCatching {
         val f = File(checked, "$id.gz").takeIf { it.exists() } ?: return null
         val c = json.decodeFromString(Checked.serializer(), GZIPInputStream(f.inputStream()).use { it.readBytes() }.decodeToString())
-        c.takeIf { System.currentTimeMillis() - it.at in 0..GOOD_FOR && it.order == Prefs.sources && it.off == Prefs.sourcesOff.sorted() && it.lyrics.isNotEmpty() }
+        c.takeIf { it.way == WAY && System.currentTimeMillis() - it.at in 0..GOOD_FOR && it.order == Prefs.sources && it.off == Prefs.sourcesOff.sorted() && it.lyrics.isNotEmpty() }
     }.getOrNull()
 
     private suspend fun remember(id: String) {
-        val c = Checked(System.currentTimeMillis(), Prefs.sources, Prefs.sourcesOff.sorted(), ready.getOrNull(best)?.key ?: return, ready)
+        val c = Checked(System.currentTimeMillis(), Prefs.sources, Prefs.sourcesOff.sorted(), ready.getOrNull(best)?.key ?: return, ready, WAY)
         withContext(disk) {
             runCatching {
                 val out = ByteArrayOutputStream()
@@ -336,8 +339,9 @@ object Lyric {
             loading = false
             if (twin != null) {
                 val by = own
-                start.await()?.let { beside(t, it, by, told, ms, "start", began) }
-                beside(t, twin.await(), by, told, ms, "version", began)
+                val albums = mutableMapOf<String, List<Lyrics>>()
+                start.await()?.let { beside(t, it, by, told, albums, ms, "start", began) }
+                beside(t, twin.await(), by, told, albums, ms, "version", began)
             }
             listen(t, failed == null)
         }
@@ -345,13 +349,20 @@ object Lyric {
 
     // The singing itself says where the words belong, as the sources can be off by a little.
     // The album's version tells where each part of the song is in a video.
-    private suspend fun beside(t: Track, twin: Twin?, by: Lyrics?, found: List<Lyrics>, ms: Long, what: String, began: Long) {
+    private suspend fun beside(t: Track, twin: Twin?, by: Lyrics?, found: List<Lyrics>, albums: MutableMap<String, List<Lyrics>>, ms: Long, what: String, began: Long) {
         Log.i("Tunr", "beside the album's $what, ${t.id}: ${twin ?: "none like it"} (after ${(System.nanoTime() - began) / 1_000_000} ms)")
         if (twin == null || twin.most < 150) return
-        val (mine, all) = withContext(Dispatchers.Default) { by?.let { twin.fit(it) } to twin.fit(found) }
+        val theirs = twin.song?.let { s ->
+            albums[s.id] ?: try {
+                fetched(s).without(Prefs.sourcesOff).also { albums[s.id] = it }
+            } catch (e: EngineError) {
+                null
+            }
+        }.orEmpty()
+        val (mine, all) = withContext(Dispatchers.Default) { by?.let { twin.fit(it) } to twin.fit(found, theirs) }
         own = mine
         show(all, ms)
-        Log.i("Tunr", "moved for ${t.id}: " + found.zip(all).filter { it.first.synced }.joinToString { (was, l) -> l.provider + " " + listOf(l.lines.size / 4, l.lines.size * 3 / 4).joinToString("/") { "${l.lines[it].start - was.lines[it].start}" } })
+        Log.i("Tunr", "moved for ${t.id}: " + all.filter { it.synced }.joinToString { l -> "${l.provider} ${l.sync}" + (found.find { it.provider == l.provider && it.sync == l.sync && it.lines.size == l.lines.size }?.let { was -> " " + listOf(l.lines.size / 4, l.lines.size * 3 / 4).joinToString("/") { "${l.lines[it].start - was.lines[it].start}" } } ?: "") } + if (theirs.any { it.synced }) ", with those of ${twin.song?.id}" else "")
     }
 
     private suspend fun listen(t: Track, whole: Boolean) {

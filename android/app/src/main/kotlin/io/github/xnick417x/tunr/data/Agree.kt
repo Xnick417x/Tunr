@@ -68,6 +68,13 @@ fun Lyrics.shiftFrom(o: Lyrics): Int? {
     return mid(off).takeIf { abs(x - y) <= 700 }
 }
 
+// The same, also when it isn't: in the middle of all lines.
+fun Lyrics.apart(o: Lyrics): Int? {
+    val (a, b) = Heard(this) to Heard(o)
+    if (same(a, b) != true) return null
+    return a.starts.mapNotNull { (k, at) -> b.starts[k]?.let { at - it } }.sorted().takeIf { it.size >= 4 }?.let { it[it.size / 2] }
+}
+
 // The one made for this length of the song, when it starts at another time than one found by name.
 fun List<Lyrics>.madeForIt(): Lyrics? = find { it.provider == "LRCLib" && it.synced }?.takeIf { mine -> any { it.byName && it.synced && abs(mine.shiftFrom(it) ?: 0) in 700..15_000 } }
 
