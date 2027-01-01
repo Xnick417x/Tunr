@@ -286,6 +286,7 @@
     <string name="ui_loop_start">Lus hier starten</string>
     <string name="ui_loop_stop">Lus stoppen</string>
     <string name="ui_more_options">Meer opties</string>
+    <string name="ui_most_played">Meest afgespeeld</string>
     <string name="ui_new_playlist">Nieuwe afspeellijst</string>
     <string name="ui_next">Volgend nummer</string>
     <string name="ui_now_playing">Speelt nu</string>

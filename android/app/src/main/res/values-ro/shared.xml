@@ -286,6 +286,7 @@
     <string name="ui_loop_start">Începe bucla aici</string>
     <string name="ui_loop_stop">Oprește redarea în buclă</string>
     <string name="ui_more_options">Mai multe opțiuni</string>
+    <string name="ui_most_played">Cele mai redate</string>
     <string name="ui_new_playlist">Playlist nou</string>
     <string name="ui_next">Următor</string>
     <string name="ui_now_playing">În redare</string>

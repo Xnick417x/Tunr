@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s 로그인이 종료되었습니다. 다시 연결하면 대기 중인 재생 기록이 전송됩니다.</string>
     <string name="scrobble_held">%1$s에서 재생 기록을 받지 않습니다. 이메일 주소가 인증되었는지 확인하세요.</string>
     <string name="themes_new">신규</string>
+    <string name="most_played_hint">이 휴대전화에서 재생한 횟수로 계산합니다. 다시 탭하면 원래 순서로 돌아갑니다.</string>
+    <string name="autoplay_from">자동 재생 방식</string>
+    <string name="autoplay_from_desc">라디오는 같은 스타일의 노래를 재생합니다. 관련 항목은 비슷한 노래를 한 곡씩 추가해 음악이 더 다양해집니다.</string>
+    <string name="personal_search">맞춤 검색결과</string>
+    <string name="personal_search_desc">YouTube Music이 내 계정에 맞춰 노래, 동영상, 상위 결과의 순서를 정합니다. 끄면 로그아웃했을 때와 같은 순서로 표시되어 정확한 제목을 더 잘 찾는 경우가 많습니다.</string>
 </resources>

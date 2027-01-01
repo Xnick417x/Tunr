@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Mutex, OnceLock};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
@@ -22,6 +24,8 @@ struct Engine {
     // What the backup had, by song, and whether only its word times are of use.
     backup: Mutex<HashMap<String, Vec<(lyrics::Lyrics, bool)>>>,
     dir: PathBuf,
+    // Whether songs, videos and the top result come in the order YouTube Music picks for the account.
+    personal: std::sync::atomic::AtomicBool,
     // The play being reported, by song.
     watch: Mutex<Option<(String, std::sync::Arc<Watchtime>)>>,
 }
@@ -37,7 +41,7 @@ pub fn start(args: &Value) -> anyhow::Result<Value> {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(3).enable_all().build()?;
         let engine = {
             let _in = rt.enter();
-            Engine { api: Api::new(&dir), streams: Streams::new(&dir), lyrics: lyrics::Client::new(proxy::http(), &dir), translate: crate::translate::Client::new(proxy::http(), &dir), backup: Default::default(), watch: Default::default(), dir, rt }
+            Engine { api: Api::new(&dir), streams: Streams::new(&dir), lyrics: lyrics::Client::new(proxy::http(), &dir), translate: crate::translate::Client::new(proxy::http(), &dir), backup: Default::default(), personal: Default::default(), watch: Default::default(), dir, rt }
         };
         let _ = ENGINE.set(engine);
     }
@@ -119,7 +123,7 @@ fn filter(key: &str) -> anyhow::Result<Filter> {
 fn collection(c: &Collection, next: Option<String>) -> Value {
     json!({
         "id": c.id, "is_album": c.is_album, "save_id": c.save_id, "mix": c.mix, "title": c.title, "subtitle": c.subtitle, "artists": c.artists,
-        "description": c.description, "thumbs": c.thumbs, "tracks": c.tracks, "set_ids": c.set_ids, "count": c.count, "owned": c.owned,
+        "description": c.description, "thumbs": c.thumbs, "album_explicit": c.album_explicit, "tracks": c.tracks, "set_ids": c.set_ids, "count": c.count, "owned": c.owned,
         "continuation": next, "suggestions_token": c.suggestions_token,
         "sorts": c.sorts.iter().map(|s| json!({ "name": s.name, "on": s.on, "manual": s.manual, "actions": s.actions })).collect::<Vec<_>>(),
     })
@@ -138,6 +142,27 @@ fn client(v: &Value) -> Option<Client> {
 
 fn target(t: Option<crate::model::Target>) -> Value {
     t.map_or(Value::Null, |t| json!({ "target": t }))
+}
+
+// The longest a signed-in search waits for what it asks signed out.
+const SIGNED_OUT_WAIT: Duration = Duration::from_secs(4);
+
+async fn in_time<T>(request: impl Future<Output = anyhow::Result<T>>) -> anyhow::Result<T> {
+    tokio::time::timeout(SIGNED_OUT_WAIT, request).await?
+}
+
+// Everyone's songs in their order, then those only the account finds. The flag: the next page is the account's.
+fn merge_songs(everyones: anyhow::Result<ytm::SearchPage>, own: anyhow::Result<ytm::SearchPage>) -> anyhow::Result<(ytm::SearchPage, bool)> {
+    let mut page = match everyones {
+        Ok(p) if !p.tracks.is_empty() || !own.as_ref().is_ok_and(|o| !o.tracks.is_empty()) => p,
+        other => {
+            log::warn!("the signed-out search found no songs{}", other.err().map(|e| format!(": {e:#}")).unwrap_or_default());
+            return own.map(|p| (p, true));
+        }
+    };
+    let mut seen: std::collections::HashSet<String> = page.tracks.iter().map(|t| t.id.clone()).collect();
+    page.tracks.extend(own.unwrap_or_default().tracks.into_iter().filter(|t| seen.insert(t.id.clone())));
+    Ok((page, false))
 }
 
 fn told_lyrics(l: &lyrics::Lyrics, rhythm: bool) -> Value {
@@ -170,6 +195,9 @@ impl Engine {
         }
         if let Some(on) = args["podcasts"].as_bool() {
             ytm::set_podcasts(on);
+        }
+        if let Some(on) = args["personal_search"].as_bool() {
+            self.personal.store(on, Relaxed);
         }
         if args["hl"].is_string() || args["gl"].is_string() {
             self.api.set_locale(crate::locale::Locale::from_codes(opt(args, "hl"), opt(args, "gl")));
@@ -222,7 +250,7 @@ impl Engine {
                 Value::Null
             }
             "search_lead" => {
-                let l = ytm::search_lead(api, need(a, "query")?, auth).await?;
+                let l = self.search_lead(need(a, "query")?, auth).await?;
                 let (kind, words) = match l.spelling {
                     Some(ytm::Spelling::ShowingFor(s)) => ("showing", Some(s)),
                     Some(ytm::Spelling::DidYouMean(s)) => ("maybe", Some(s)),
@@ -233,12 +261,15 @@ impl Engine {
             "search_tracks" => {
                 // One the listener didn't ask for stays out of their search history.
                 let auth = auth && !on(a, "quiet");
-                let p = match opt(a, "continuation") {
-                    Some(token) => ytm::search_more(api, token, auth).await?,
-                    None if on(a, "videos") => ytm::search_videos_page(api, need(a, "query")?, auth).await?,
-                    None => ytm::search_songs_page(api, need(a, "query")?, auth).await?,
+                // The next page is asked for the way the first one was.
+                let (p, mine) = match opt(a, "continuation") {
+                    Some(token) => {
+                        let mine = auth && a["signed_in"] != false;
+                        (ytm::search_more(api, token, mine).await?, mine)
+                    }
+                    None => self.search_tracks(need(a, "query")?, on(a, "videos"), auth).await?,
                 };
-                json!({ "tracks": p.tracks, "continuation": p.continuation })
+                json!({ "tracks": p.tracks, "continuation": p.continuation, "signed_in": mine })
             }
             "search_cards" => json!(ytm::search_cards(api, need(a, "query")?, filter(need(a, "filter")?)?, auth).await?),
             "search_episodes" => json!(ytm::search_episodes(api, need(a, "query")?, auth).await?),
@@ -291,6 +322,7 @@ impl Engine {
                 let chips: Vec<_> = r.chips.iter().map(|c| json!({ "title": c.title, "mix": c.mix, "selected": c.selected })).collect();
                 json!({ "tracks": r.tracks, "chips": chips })
             }
+            "related_songs" => json!(ytm::related_songs(ytm::related(api, need(a, "id")?, auth).await?)),
             "related" => json!(ytm::related(api, need(a, "id")?, auth).await?),
             "credits" => json!(ytm::credits(api, need(a, "id")?).await?.iter().map(|c| json!({ "role": c.role, "names": c.names })).collect::<Vec<_>>()),
             "likes" => json!(heatmap::fetch(&proxy::http(), need(a, "id")?).await?.likes),
@@ -321,7 +353,8 @@ impl Engine {
             // Only the picture: the song's own stream keeps playing the sound.
             "video" => self.streams.video(api, need(a, "id")?, a["height"].as_u64().unwrap_or(720), on(a, "segments")).await?,
             "stream_refused" => {
-                self.streams.note_refusal(need(a, "id")?, need(a, "source")?);
+                let (id, source) = (need(a, "id")?, need(a, "source")?);
+                if on(a, "for_good") { self.streams.note_refusal(id, source) } else { self.streams.refused(api, id, source).await }
                 Value::Null
             }
             "ipv6_lost" => json!(proxy::ways().ipv6_lost().await),
@@ -374,8 +407,8 @@ impl Engine {
                 }
                 json!({ "signed_in": api.account().is_some() })
             }
-            "saved_playlists" => json!(ytm::saved_playlists(api).await?),
-            "saved_albums" => json!(ytm::saved_albums(api).await?),
+            "saved_playlists" => json!(ytm::saved_playlists(api).await?.0),
+            "saved_albums" => json!(ytm::saved_albums(api).await?.0),
             "saved_artists" => json!(ytm::subscribed_artists(api).await?),
             "saved_podcasts" => json!(ytm::saved_podcasts(api).await?),
             "history" => {
@@ -481,6 +514,45 @@ impl Engine {
         })
     }
 
+    // YouTube Music's order for an account can put an exact title far down, so these are asked for signed out too.
+    async fn search_lead(&self, query: &str, auth: bool) -> anyhow::Result<ytm::SearchLead> {
+        let own = ytm::search_lead(&self.api, query, auth);
+        if !auth || self.personal.load(Relaxed) {
+            return own.await;
+        }
+        let (everyones, own) = tokio::join!(in_time(ytm::search_lead(&self.api, query, false)), own);
+        let mut lead = own?;
+        match everyones {
+            Ok(l) => {
+                lead.top = l.top.or(lead.top);
+                lead.spelling = l.spelling;
+            }
+            Err(e) => log::warn!("the signed-out search's top result didn't load: {e:#}"),
+        }
+        Ok(lead)
+    }
+
+    async fn search_tracks(&self, query: &str, videos: bool, auth: bool) -> anyhow::Result<(ytm::SearchPage, bool)> {
+        let api = &self.api;
+        let split = auth && !self.personal.load(Relaxed);
+        if videos {
+            if split {
+                match in_time(ytm::search_videos_page(api, query, false)).await {
+                    Ok(p) if !p.tracks.is_empty() => return Ok((p, false)),
+                    Ok(_) => {}
+                    Err(e) => log::warn!("the signed-out search's videos didn't load: {e:#}"),
+                }
+            }
+            return Ok((ytm::search_videos_page(api, query, auth).await?, auth));
+        }
+        let own = ytm::search_songs_page(api, query, auth);
+        if !split {
+            return Ok((own.await?, auth));
+        }
+        let (everyones, own) = tokio::join!(in_time(ytm::search_songs_page(api, query, false)), own);
+        merge_songs(everyones, own)
+    }
+
     async fn artist(&self, id: &str, auth: bool) -> anyhow::Result<Value> {
         let p = ytm::artist(&self.api, id, auth).await?;
         let releases: Vec<Value> = p.releases.iter().map(|r| {
@@ -505,13 +577,23 @@ impl Engine {
             video_id: &t.id, song: &t.title, artist: &artist, album: t.album.as_ref().map(|l| l.name.as_str()), duration: t.duration,
             bare_song: &bare_song, main_artist: &main_artist,
         };
+        // Whether QQ Music's copy lost its accented letters.
+        let mut garbled = false;
         // The backup is asked for by itself, so what the others have shows without waiting for it.
         let sources = if a["backup"] == true {
             self.backup(&q, a["netease"] != false).await
         } else {
-            self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?.sources.into_iter().map(|l| (l, false)).collect()
+            let set = self.lyrics.fetch(&q, ytm::lyrics(&self.api, &t.id, t.duration.unwrap_or(0) as i32 * 1000)).await?;
+            garbled = set.garbled;
+            set.sources.into_iter().map(|l| (l, false)).collect()
         };
-        Ok(json!(sources.iter().filter(|(l, _)| lyrics::usable(l)).map(|(l, rhythm)| told_lyrics(l, *rhythm)).collect::<Vec<_>>()))
+        Ok(json!(sources.iter().filter(|(l, _)| lyrics::usable(l)).map(|(l, rhythm)| {
+            let mut told = told_lyrics(l, *rhythm);
+            if garbled && l.provider == lyrics::Provider::PortatoRich {
+                told["garbled"] = json!(true);
+            }
+            told
+        }).collect::<Vec<_>>()))
     }
 
     // By the names someone typed, for a song nothing was found for or that got another's.
@@ -636,6 +718,21 @@ mod tests {
             println!("lyrics of {song}: {}", kinds.join(", "));
         }
         assert!(found > 0);
+    }
+
+    #[test]
+    fn everyones_songs_lead_and_the_accounts_follow() {
+        let page = |ids: &[&str], token: &str| Ok(ytm::SearchPage { tracks: ids.iter().map(|id| Track { id: (*id).into(), ..Default::default() }).collect(), continuation: Some(token.into()) });
+        let merged = |everyones, own| {
+            let (p, mine) = merge_songs(everyones, own).unwrap();
+            (p.tracks.iter().map(|t| t.id.clone()).collect::<String>(), p.continuation.unwrap(), mine)
+        };
+        let failed = || Err(anyhow::anyhow!("refused"));
+        assert_eq!(merged(page(&["a", "b"], "all"), page(&["x", "b", "x"], "own")), ("abx".into(), "all".into(), false));
+        assert_eq!(merged(page(&["a"], "all"), failed()), ("a".into(), "all".into(), false));
+        assert_eq!(merged(failed(), page(&["x"], "own")), ("x".into(), "own".into(), true));
+        assert_eq!(merged(page(&[], "all"), page(&["x"], "own")), ("x".into(), "own".into(), true));
+        assert!(merge_songs(failed(), failed()).is_err());
     }
 
     #[test]

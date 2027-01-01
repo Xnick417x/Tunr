@@ -84,6 +84,7 @@ data class Card(
     val thumbs: List<Thumb> = emptyList(),
     val target: Target,
     val round: Boolean = false,
+    @SerialName("album_explicit") val explicit: Boolean = false,
 ) {
     // The engine calls a podcast's show a playlist too.
     val subtitle get() = if ((target as? Target.Playlist)?.id?.startsWith("MPSP") == true) about.removePrefix("Playlist").removePrefix(" • ") else about
@@ -144,7 +145,7 @@ data class SearchLead(
 )
 
 @Serializable
-data class TrackPage(val tracks: List<Track> = emptyList(), @SerialName("set_ids") val setIds: List<String?> = emptyList(), val continuation: String? = null)
+data class TrackPage(val tracks: List<Track> = emptyList(), @SerialName("set_ids") val setIds: List<String?> = emptyList(), val continuation: String? = null, @SerialName("signed_in") val mine: Boolean = true)
 
 // Another mix of a radio, such as Discover or 1980s.
 @Serializable
@@ -170,6 +171,7 @@ data class Collection(
     val artists: List<Link> = emptyList(),
     val description: String? = null,
     val thumbs: List<Thumb> = emptyList(),
+    @SerialName("album_explicit") val explicit: Boolean = false,
     val tracks: List<Track> = emptyList(),
     @SerialName("set_ids") val setIds: List<String?> = emptyList(),
     val count: Int? = null,
@@ -247,7 +249,11 @@ data class Lyrics(
     val rhythm: Boolean = false,
     // Found by hand, or from a file on the phone.
     val own: Boolean = false,
+    // Its accented letters are lost.
+    val garbled: Boolean = false,
 ) {
+    // Most sources don't say the language, and some say English of any, but its letters can tell.
+    val spoken by lazy { language?.takeWhile(Char::isLetter)?.lowercase()?.ifEmpty { null }.let { told -> if (told in SCRIPTS) told else written() ?: told } }
     val synced get() = sync != "None"
     val timing get() = listOf("None", "Line", "Word").indexOf(sync)
     val duet get() = lines.mapNotNull { it.agent }.filter { it != "v1000" }.distinct().size > 1
@@ -272,6 +278,9 @@ data class Stream(
     val depth: Int? = null,
     val rate: Int? = null,
     val mine: String? = null,
+    // Of a video.
+    val width: Int = 0,
+    val height: Int = 0,
 )
 
 @Serializable

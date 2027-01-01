@@ -1,10 +1,10 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::innertube::{self, Stream, VideoStream, Want};
+use crate::innertube::{self, MadeFor, Stream, VideoStream, Want};
 use crate::jsc::{Player, Script, Solver};
 use crate::proxy::Over;
 use crate::tv;
@@ -17,6 +17,8 @@ const PASS_OVER: Duration = Duration::from_secs(30 * 60);
 const PARTS_FIRST: Duration = Duration::from_secs(10 * 60);
 // Its player script is prepared within this too, a few seconds for each new version.
 const TV_LIMIT: Duration = Duration::from_secs(30);
+// YouTube cuts files off for about one visitor ID in three, so this many new ones are tried in a row.
+const NEW_VISITORS: u32 = 4;
 // The longest a song is waited for that YouTube holds back.
 const MAX_HOLD: f64 = 45.0;
 
@@ -52,8 +54,11 @@ impl Source {
 pub struct Streams {
     pub solver: Solver,
     refused: Mutex<HashMap<(String, Source), Instant>>,
-    // Whether file streams play past their first MiB here, and when that was checked.
-    files: tokio::sync::Mutex<Option<(bool, Instant)>>,
+    // Whether this visitor ID's files play past their first MiB, and when that was checked.
+    files: tokio::sync::Mutex<Option<(String, bool, Instant)>>,
+    // What each song's file was made for, and the songs whose file was asked for anew after a refusal.
+    made: Mutex<HashMap<String, MadeFor>>,
+    anew: Mutex<HashSet<String>>,
     // Until then songs are asked for in parts first, which have no Opus.
     parts_until: Mutex<Option<Instant>>,
     // The account asked about, and whether it has Premium.
@@ -63,10 +68,34 @@ pub struct Streams {
 
 impl Streams {
     pub fn new(dir: &std::path::Path) -> Self {
-        Self { solver: Solver::new(dir), refused: Default::default(), files: Default::default(), parts_until: Default::default(), premium: Default::default(), tv: Default::default() }
+        Self { solver: Solver::new(dir), refused: Default::default(), files: Default::default(), made: Default::default(), anew: Default::default(), parts_until: Default::default(), premium: Default::default(), tv: Default::default() }
     }
 
     // The player told us googlevideo turned this source down for the song.
+    pub async fn refused(&self, api: &Api, id: &str, source: &str) {
+        let made = self.made.lock().unwrap().remove(id);
+        if Source::from_key(source) == Some(Source::File)
+            && let Some(made) = made
+            && self.other_file(api, id, made).await
+        {
+            return;
+        }
+        self.note_refusal(id, source);
+    }
+
+    // Whether the song's file is worth asking for once more: as another visitor, or because its address had run out.
+    async fn other_file(&self, api: &Api, id: &str, made: MadeFor) -> bool {
+        let first = self.anew.lock().unwrap().insert(id.to_owned());
+        if !made.visitor_refused(crate::unix_secs(), crate::proxy::exit()) {
+            return first;
+        }
+        if api.other_visitor(&made.visitor).await == made.visitor {
+            return false;
+        }
+        log::info!("{id}: its file was refused partway, going on as another visitor");
+        first
+    }
+
     pub fn note_refusal(&self, id: &str, source: &str) {
         let Some(source) = Source::from_key(source) else { return };
         log::warn!("{id}: {source:?} refused its stream");
@@ -182,8 +211,11 @@ impl Streams {
             }
         }
         if !self.passed_over(id, Source::File) {
-            match ask(api, |http, vd| async move { innertube::audio_stream(&http, id, &vd, want).await }).await {
-                Ok(s) if self.whole(&s, innertube::ua()).await => return Ok(file(s, innertube::ua(), Source::File)),
+            match self.uncut(api, |http, vd| async move { innertube::audio_stream(&http, id, &vd, want).await }, |s| (s.url.clone(), s.size)).await {
+                Ok((s, Some(visitor))) => {
+                    self.made.lock().unwrap().insert(id.to_owned(), MadeFor::new(visitor, &s.url));
+                    return Ok(file(s, innertube::ua(), Source::File));
+                }
                 Ok(_) if !self.passed_over(id, Source::Hls) => return self.hls(api, id).await,
                 // Cut off as a file and refused in parts: what's left is asked below.
                 Ok(_) => {}
@@ -296,37 +328,65 @@ impl Streams {
         Ok(v)
     }
 
-    // Some networks cut file streams off after 1 MiB, so that is asked for first.
-    async fn whole(&self, s: &Stream, ua: &str) -> bool {
+    // A file that isn't cut off, with the visitor ID it was made for. None: each one tried was.
+    async fn uncut<T, F: Future<Output = anyhow::Result<T>>>(&self, api: &Api, call: impl Fn(reqwest::Client, String) -> F, about: impl Fn(&T) -> (String, u64)) -> anyhow::Result<(T, Option<String>)> {
+        let mut tries = 0;
+        loop {
+            let (found, visitor) = ask(api, |http, vd| {
+                let answer = call(http, vd.clone());
+                async move { Ok((answer.await?, vd)) }
+            })
+            .await?;
+            let (url, size) = about(&found);
+            if self.whole(&url, size, &visitor).await {
+                return Ok((found, Some(visitor)));
+            }
+            tries += 1;
+            if tries > NEW_VISITORS || api.other_visitor(&visitor).await == visitor {
+                self.parts_first(Some(PASS_OVER));
+                return Ok((found, None));
+            }
+            log::info!("files are cut off for this visitor ID, trying another ({tries})");
+        }
+    }
+
+    // Some visitor IDs get no more than a file's first MiB, so what comes after it is asked for first.
+    async fn whole(&self, url: &str, size: u64, visitor: &str) -> bool {
         const PAST: u64 = 1_200_000;
-        if s.size <= PAST + 100 {
+        if size <= PAST + 100 {
             return true;
         }
         let mut slot = self.files.lock().await;
-        if let Some((ok, at)) = *slot
-            && at.elapsed() < Duration::from_secs(if ok { 600 } else { 1800 })
+        if let Some((of, ok, at)) = &*slot
+            && of == visitor
+            && at.elapsed() < Duration::from_secs(if *ok { 600 } else { 1800 })
         {
-            return ok;
+            return *ok;
         }
-        let asked = crate::proxy::http().get(format!("{}&range={PAST}-{}", s.url, PAST + 99)).header("User-Agent", ua).timeout(Duration::from_secs(6)).send().await;
+        let asked = crate::proxy::http().get(format!("{url}&range={PAST}-{}", PAST + 99)).header("User-Agent", innertube::ua()).timeout(Duration::from_secs(6)).send().await;
         let Ok(got) = asked else { return true };
         let ok = got.status() != reqwest::StatusCode::FORBIDDEN;
-        log::info!("file streams play whole here: {ok}");
-        *slot = Some((ok, Instant::now()));
-        self.parts_first((!ok).then_some(PASS_OVER));
+        log::info!("file streams play whole for this visitor ID: {ok}");
+        *slot = Some((visitor.to_owned(), ok, Instant::now()));
+        if ok {
+            self.parts_first(None);
+        }
         ok
     }
 
     // As a file, or in parts where files are cut off or the app found its file refused.
     pub async fn video(&self, api: &Api, id: &str, height: u64, segments: bool) -> anyhow::Result<Value> {
-        let v = ask(api, |http, vd| async move { innertube::video_stream(&http, id, &vd, height).await }).await;
-        let v = match (v, api.account()) {
+        let call = |http: reqwest::Client, vd: String| async move { innertube::video_stream(&http, id, &vd, height).await };
+        let parts = segments || self.in_parts();
+        // In parts it plays with any visitor ID.
+        let v = if parts { ask(api, call).await.map(|v| (v, None)) } else { self.uncut(api, call, |v| (v.url.clone(), v.size.unwrap_or(0))).await };
+        let (v, whole) = match (v, api.account()) {
             (Err(e), Some(s)) if needs_account(&e) || not_available(&e) => return self.tv_video(api, &s, id, height).await,
             (v, _) => v?,
         };
         let mut found = picture(&v);
         found["user_agent"] = json!(innertube::ua());
-        if (segments || self.in_parts() || v.size.is_none())
+        if (whole.is_none() || v.size.is_none())
             && let Some(master) = &v.hls
         {
             let parts = innertube::hls_video(&crate::proxy::http(), master, innertube::ua(), v.height).await?;
@@ -468,6 +528,37 @@ mod tests {
         assert!(s.in_parts() && s.passed_over("a", Source::File));
         s.parts_first(Some(Duration::ZERO));
         assert!(!s.in_parts() && s.passed_over("a", Source::File));
+    }
+
+    #[tokio::test]
+    async fn a_refused_file_is_asked_for_as_another_visitor_first() {
+        let (api, page) = crate::ytmapi::TestPage::api().await;
+        let s = Streams::new(&std::env::temp_dir().join("tunr-other-visitor"));
+        let made = |visitor: &str, expires: u64| {
+            s.made.lock().unwrap().insert("a".into(), MadeFor::new(visitor.into(), &format!("https://a.test/file?expire={expires}")));
+        };
+        let soon = crate::unix_secs() + 3600;
+        assert_eq!(api.visitor_data(false).await.unwrap(), "id-1");
+        made("id-1", soon);
+        s.refused(&api, "a", "file").await;
+        assert!(!s.passed_over("a", Source::File) && !s.in_parts());
+        assert_eq!(api.visitor_data(false).await.unwrap(), "id-2");
+        // Once more, and the song comes in parts. The next one still gets a new visitor ID.
+        made("id-2", soon);
+        s.refused(&api, "a", "file").await;
+        assert!(s.passed_over("a", Source::File) && s.in_parts());
+        assert_eq!((api.visitor_data(false).await.unwrap().as_str(), page.reads()), ("id-3", 3));
+    }
+
+    #[tokio::test]
+    async fn an_address_that_ran_out_says_nothing_of_the_visitor() {
+        let (api, page) = crate::ytmapi::TestPage::api().await;
+        let s = Streams::new(&std::env::temp_dir().join("tunr-ran-out"));
+        api.visitor_data(false).await.unwrap();
+        s.made.lock().unwrap().insert("a".into(), MadeFor::new("id-1".into(), "https://a.test/file?expire=5"));
+        s.refused(&api, "a", "file").await;
+        assert!(!s.passed_over("a", Source::File) && !s.in_parts());
+        assert_eq!((api.visitor_data(false).await.unwrap().as_str(), page.reads()), ("id-1", 1));
     }
 
     #[test]

@@ -13,6 +13,7 @@ import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.data.Twin
+import io.github.xnick417x.tunr.data.names
 import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
@@ -93,9 +94,8 @@ object Listen {
             again { sound(t.id, stream, null, START) }
         }
         val songs = again { Engine.ask<TrackPage>("search_tracks", "query" to "${t.title.replace(Regex("[(\\[].*?[)\\]]"), " ")} ${t.artists.firstOrNull()?.name.orEmpty()}", "quiet" to true).tracks.ifEmpty { null } }.orEmpty()
-        val names = "${t.title} ${t.artist}".lowercase()
         // Covers have the same title, so one of the singers has to be named too.
-        val likely = songs.filter { s -> s.id != t.id && !s.moves && s.artists.any { it.name.lowercase() in names } }.take(3)
+        val likely = songs.filter { s -> s.id != t.id && !s.moves && t.names(s) }.take(3)
         Log.i("Tunr", "the album's version of ${t.id}: ${likely.joinToString { "${it.id} ${it.duration}" }.ifEmpty { "none of ${songs.size}" }}")
         if (likely.isEmpty()) return@coroutineScope null.also { start.cancel() }
         var all: FloatArray? = null

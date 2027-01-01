@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s đã kết thúc phiên đăng nhập của bạn. Kết nối lại để gửi những lượt nghe đang chờ.</string>
     <string name="scrobble_held">%1$s không nhận lượt nghe của bạn. Hãy kiểm tra xem email của bạn đã được xác nhận ở đó chưa.</string>
     <string name="themes_new">Mới</string>
+    <string name="most_played_hint">Tính theo những gì bạn đã phát trên điện thoại này. Nhấn lần nữa để về thứ tự thường.</string>
+    <string name="autoplay_from">Tự động phát từ</string>
+    <string name="autoplay_from_desc">Đài phát thanh phát các bài hát cùng phong cách. Liên quan thêm từng bài tương tự một, nên nhạc đa dạng hơn.</string>
+    <string name="personal_search">Kết quả tìm kiếm được cá nhân hóa</string>
+    <string name="personal_search_desc">YouTube Music sắp xếp bài hát, video và kết quả hàng đầu theo tài khoản của bạn. Khi tắt, chúng hiện như khi chưa đăng nhập, thường tìm đúng tên bài hát tốt hơn.</string>
 </resources>

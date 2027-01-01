@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s 已结束你的登录。重新连接后，等待中的播放记录会发送。</string>
     <string name="scrobble_held">%1$s 未接受你的播放记录。请检查你的邮箱地址是否已在那里确认。</string>
     <string name="themes_new">最新</string>
+    <string name="most_played_hint">按你在这部手机上的播放次数计算。再点一次恢复原来的顺序。</string>
+    <string name="autoplay_from">自动播放来源</string>
+    <string name="autoplay_from_desc">“收音机”播放风格相同的歌曲。“相关推荐”每次添加一首相似的歌曲，音乐更多变。</string>
+    <string name="personal_search">个性化搜索结果</string>
+    <string name="personal_search_desc">YouTube Music 会按你的账号排列歌曲、视频和最高结果。关闭后，顺序与未登录时相同，通常更容易找到完全匹配的歌名。</string>
 </resources>

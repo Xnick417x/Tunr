@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s สิ้นสุดการลงชื่อเข้าใช้ของคุณแล้ว เชื่อมต่ออีกครั้งเพื่อส่งรายการฟังที่รออยู่</string>
     <string name="scrobble_held">%1$s ไม่รับรายการฟังของคุณ ตรวจสอบว่าอีเมลของคุณได้รับการยืนยันที่นั่นแล้ว</string>
     <string name="themes_new">ใหม่</string>
+    <string name="most_played_hint">นับจากเพลงที่คุณเล่นบนโทรศัพท์เครื่องนี้ แตะอีกครั้งเพื่อกลับไปใช้ลำดับปกติ</string>
+    <string name="autoplay_from">เล่นอัตโนมัติจาก</string>
+    <string name="autoplay_from_desc">วิทยุจะเล่นเพลงแนวเดียวกัน ส่วนที่เกี่ยวข้องจะเพิ่มเพลงที่คล้ายกันทีละเพลง เพลงจึงหลากหลายกว่า</string>
+    <string name="personal_search">ผลการค้นหาที่ปรับตามคุณ</string>
+    <string name="personal_search_desc">YouTube Music จัดเรียงเพลง วิดีโอ และผลลัพธ์สูงสุดตามบัญชีของคุณ เมื่อปิด ผลลัพธ์จะเรียงเหมือนตอนไม่ได้ลงชื่อเข้าใช้ ซึ่งมักหาชื่อเพลงที่ตรงกันได้ดีกว่า</string>
 </resources>

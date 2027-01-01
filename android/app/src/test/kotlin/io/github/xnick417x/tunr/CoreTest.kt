@@ -80,6 +80,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import io.github.xnick417x.tunr.data.sung
+import io.github.xnick417x.tunr.data.names
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -564,6 +565,31 @@ class CoreTest {
     }
 
     @Test
+    fun `lyrics that lost their accents come after others with times`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
+        fun of(by: String, sync: String, garbled: Boolean = false) = Lyrics(by, sync, lines = song.mapIndexed { i, w -> LyricLine(10_000 + i * 5_000, 4_000, w) }, garbled = garbled)
+        val bad = of("QQ Music (Portato)", "Word", garbled = true)
+        assertEquals(1, listOf(bad, of("LRCLib", "Line")).best())
+        assertEquals(1, listOf(bad, of("LRCLib", "Line")).preferred(listOf("QQ Music", "LRCLib")))
+        // Without any other times they're still better than none.
+        assertEquals(0, listOf(bad, of("YouTube Music", "None")).best())
+        assertEquals(0, listOf(bad).best())
+    }
+
+    @Test
+    fun `lyrics without a language are known by their letters`() {
+        fun of(vararg lines: String, language: String? = null) = Lyrics("A", "Line", language, lines = lines.map { LyricLine(text = it) }).spoken
+        assertEquals("ja", of("君が好きだと叫びたい", "東京", "明日を変えてみよう", "oh yeah"))
+        assertEquals("zh", of("月亮代表我的心", "oh"))
+        assertEquals("ko", of("사랑해 너를", "Baby tonight we dance", "보고 싶어"))
+        assertEquals("te", of("నీ కోసం"))
+        assertEquals("sr", of("Волим те", language = "sr-Cyrl"))
+        assertEquals("te", of("నీ కోసం", language = "en"))
+        assertEquals("en", of("Nothing but letters we know", language = "en"))
+        assertEquals(null, of("Nothing but letters we know"))
+    }
+
+    @Test
     fun `the listener's own order of lyrics sources is kept`() {
         val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday", "Carry every lantern homeward", "Whisper underneath the thunder")
         fun of(by: String, sync: String) = Lyrics(by, sync, lines = song.mapIndexed { i, w -> LyricLine(10_000 + i * 5_000, 4_000, w) })
@@ -582,12 +608,23 @@ class CoreTest {
     }
 
     @Test
-    fun `lines are only left once they're over, unless the list glides`() {
+    fun `lines are only left once they're over`() {
         val lines = listOf(LyricLine(1_000, 3_000, "a"), LyricLine(4_000, 1_000, "b"), LyricLine(9_000, 1_000, "c"), LyricLine(9_100, 1_000, "d"))
-        assertEquals(listOf(600, 3_600, 8_600, 9_000), lines.indices.map { leaves(lines, it, "glide") })
+        assertEquals(listOf(600, 4_000, 8_600, 9_100), lines.indices.map { leaves(lines, it, "glide") })
         // Right after another it waits for it to end, and after a break it comes a little early.
         assertEquals(listOf(800, 4_000, 8_800, 9_100), lines.indices.map { leaves(lines, it, "fade") })
         assertEquals(listOf(850, 4_000, 8_850, 9_100), lines.indices.map { leaves(lines, it, "spring") })
+    }
+
+    @Test
+    fun `a singer is known with and without the apostrophe`() {
+        fun by(vararg names: String) = Track("a", "Hardaway", names.map { Link(it) })
+        assertTrue(by("Derez Deshon").names(by("Derez De'Shon")))
+        assertTrue(by("Derez Deshon").names(by("Derez De\u2019Shon")))
+        assertTrue(by("Beyonce").names(by("Beyonc\u00e9")))
+        assertFalse(by("Derez Deshon").names(by("Someone Else")))
+        // Too short to be found inside other words.
+        assertFalse(by("Derez Deshon").names(by("Z.D.")))
     }
 
     @Test

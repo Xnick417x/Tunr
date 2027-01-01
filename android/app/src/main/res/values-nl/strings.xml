@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s heeft je afgemeld. Maak opnieuw verbinding en wat wachtte wordt verzonden.</string>
     <string name="scrobble_held">%1$s accepteert je afgespeelde nummers niet. Controleer of je e-mailadres daar is bevestigd.</string>
     <string name="themes_new">Nieuw</string>
+    <string name="most_played_hint">Geteld op basis van wat je op deze telefoon hebt afgespeeld. Tik nogmaals voor de gewone volgorde.</string>
+    <string name="autoplay_from">Automatisch afspelen vanuit</string>
+    <string name="autoplay_from_desc">Radio speelt nummers in dezelfde stijl. Gerelateerd voegt steeds één vergelijkbaar nummer toe, zodat de muziek meer varieert.</string>
+    <string name="personal_search">Gepersonaliseerde zoekresultaten</string>
+    <string name="personal_search_desc">YouTube Music ordent nummers, video’s en het beste resultaat voor je account. Uitgeschakeld verschijnen ze zoals zonder inloggen, waardoor exacte titels vaak beter worden gevonden.</string>
 </resources>

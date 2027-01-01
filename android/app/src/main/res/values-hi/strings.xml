@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s ने आपका साइन-इन समाप्त कर दिया। फिर से कनेक्ट करें, और रुके हुए प्ले भेज दिए जाएंगे।</string>
     <string name="scrobble_held">%1$s आपके प्ले स्वीकार नहीं कर रहा है। जांचें कि वहां आपका ईमेल पता पुष्ट है।</string>
     <string name="themes_new">नए</string>
+    <string name="most_played_hint">इस फ़ोन पर आपने जो चलाया, उसी से गिना जाता है। सामान्य क्रम के लिए फिर से टैप करें।</string>
+    <string name="autoplay_from">ऑटोप्ले का स्रोत</string>
+    <string name="autoplay_from_desc">रेडियो उसी शैली के गाने बजाता है। संबंधित हर बार एक मिलता-जुलता गाना जोड़ता है, इसलिए संगीत में ज़्यादा विविधता रहती है।</string>
+    <string name="personal_search">आपके हिसाब से खोज परिणाम</string>
+    <string name="personal_search_desc">YouTube Music आपके खाते के हिसाब से गाने, वीडियो और शीर्ष परिणाम का क्रम तय करता है। बंद होने पर वे वैसे ही आते हैं जैसे साइन इन किए बिना, जिससे सटीक शीर्षक अक्सर बेहतर मिलते हैं।</string>
 </resources>

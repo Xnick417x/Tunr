@@ -41,6 +41,10 @@ object Prefs {
     var premium by pref(false)
 
     var autoplay by pref(true)
+
+    // Autoplay takes its songs from "You might also like" instead of a radio.
+    var autoplayRelated by pref(false)
+    var personalSearch by pref(false)
     var queueNext by pref(false)
     var highQuality by pref(true)
     var skipSilence by pref(false)
@@ -81,6 +85,9 @@ object Prefs {
     var theme by pref("tunr")
     var movingBackground by pref(true)
     var playlistNumbers by pref(false)
+
+    // The lists that are sorted by how often their songs were played here.
+    var playedFirst by pref("")
     var translate by pref(true)
     var romanize by pref(true)
     var keepScript by pref("")
@@ -157,6 +164,7 @@ object Prefs {
     val scripts get() = set(keepScript)
     val untranslated get() = set(translateSkip)
     val sourcesOff get() = set(lyricOff)
+    val byPlays get() = set(playedFirst)
 
     // All sources, the preferred ones first. Those an older version didn't know come last.
     val sources get() = (set(lyricOrder).filter { it in LYRIC_SOURCES } + LYRIC_SOURCES).distinct()

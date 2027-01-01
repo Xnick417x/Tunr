@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s a mis fin à votre connexion. Reconnectez-vous et les écoutes en attente seront envoyées.</string>
     <string name="scrobble_held">%1$s n\'accepte pas vos écoutes. Vérifiez que votre adresse e-mail y est confirmée.</string>
     <string name="themes_new">Nouveaux</string>
+    <string name="most_played_hint">Compté d’après vos écoutes sur ce téléphone. Touchez à nouveau pour revenir à l’ordre habituel.</string>
+    <string name="autoplay_from">Lecture automatique depuis</string>
+    <string name="autoplay_from_desc">Radio joue des titres du même style. Similaires ajoute un seul titre proche à la fois, pour une musique plus variée.</string>
+    <string name="personal_search">Résultats de recherche personnalisés</string>
+    <string name="personal_search_desc">YouTube Music classe les titres, les vidéos et le meilleur résultat selon votre compte. Désactivé, ils s’affichent comme sans connexion, ce qui trouve souvent mieux les titres exacts.</string>
 </resources>

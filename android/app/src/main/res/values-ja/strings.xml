@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$sのログインが終了しました。もう一度接続すると、待機中の再生履歴が送信されます。</string>
     <string name="scrobble_held">%1$sが再生履歴を受け付けていません。メールアドレスが確認済みかご確認ください。</string>
     <string name="themes_new">新着</string>
+    <string name="most_played_hint">このスマートフォンで再生した回数で数えます。もう一度タップすると元の順番に戻ります。</string>
+    <string name="autoplay_from">自動再生の曲の選び方</string>
+    <string name="autoplay_from_desc">「ラジオ」は同じ雰囲気の曲を再生します。「関連コンテンツ」は似た曲を1曲ずつ追加するので、より変化に富みます。</string>
+    <string name="personal_search">検索結果のパーソナライズ</string>
+    <string name="personal_search_desc">YouTube Music がアカウントに合わせて曲、動画、最上位の結果を並べます。オフにするとログアウト時と同じ順番になり、正確なタイトルが見つかりやすくなります。</string>
 </resources>

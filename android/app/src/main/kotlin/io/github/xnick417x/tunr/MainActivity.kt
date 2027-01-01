@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
         when (i.action) {
             RECOGNIZE -> Sheets.show { RecognizeSheet() }
             Intent.ACTION_VIEW -> i.dataString?.let(::openLink)
-            Intent.ACTION_SEND -> Regex("https?://\\S+").find(i.getStringExtra(Intent.EXTRA_TEXT).orEmpty())?.let { openLink(it.value) }
+            Intent.ACTION_SEND -> Regex("https?://[^\\s)]+").find(i.getStringExtra(Intent.EXTRA_TEXT).orEmpty())?.let { openLink(it.value) }
             "android.media.action.MEDIA_PLAY_FROM_SEARCH" -> {
                 val words = i.getStringExtra(SearchManager.QUERY).orEmpty()
                 if (words.isEmpty()) Playback.toggle() else act { PlayerService.find(words).firstOrNull()?.let(Playback::playSong) }

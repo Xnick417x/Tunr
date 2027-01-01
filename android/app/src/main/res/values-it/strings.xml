@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s ha chiuso il tuo accesso. Connettiti di nuovo e gli ascolti in attesa verranno inviati.</string>
     <string name="scrobble_held">%1$s non accetta i tuoi ascolti. Controlla che il tuo indirizzo email sia confermato lì.</string>
     <string name="themes_new">Nuovi</string>
+    <string name="most_played_hint">Conta ciò che hai ascoltato su questo telefono. Tocca di nuovo per l’ordine abituale.</string>
+    <string name="autoplay_from">Riproduzione automatica da</string>
+    <string name="autoplay_from_desc">Radio riproduce brani dello stesso stile. Correlati aggiunge un brano simile alla volta, così la musica è più varia.</string>
+    <string name="personal_search">Risultati di ricerca personalizzati</string>
+    <string name="personal_search_desc">YouTube Music ordina brani, video e risultato principale in base al tuo account. Se disattivato, compaiono come senza accesso, e spesso i titoli esatti si trovano meglio.</string>
 </resources>

@@ -80,6 +80,7 @@ import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Loudness
 import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.Prefs
+import io.github.xnick417x.tunr.data.SCRIPTS
 import io.github.xnick417x.tunr.data.sized
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
@@ -181,11 +182,19 @@ fun SettingsScreen() {
         }
         section(R.string.settings_playback) {
             Toggle(stringResource(R.string.settings_autoplay), stringResource(R.string.settings_autoplay_desc), Prefs.autoplay) { Prefs.autoplay = it }
+            if (Prefs.autoplay) Choice(stringResource(R.string.autoplay_from), listOf(stringResource(R.string.ui_radio), stringResource(R.string.player_related)), if (Prefs.autoplayRelated) 1 else 0, stringResource(R.string.autoplay_from_desc)) { Prefs.autoplayRelated = it == 1 }
             Toggle(stringResource(R.string.queue_next), stringResource(R.string.queue_next_desc), Prefs.queueNext) { Prefs.queueNext = it }
             Toggle(stringResource(R.string.keep_queue), stringResource(R.string.keep_queue_desc), Prefs.keepQueued) { Prefs.keepQueued = it }
             Toggle(stringResource(R.string.settings_skip_non_music_parts), stringResource(R.string.settings_skip_non_music_parts_desc), Prefs.skipNonMusic) { Prefs.skipNonMusic = it }
             Toggle(stringResource(R.string.settings_hide_explicit_songs), stringResource(R.string.settings_hide_explicit_songs_desc), Prefs.hideExplicit) { Prefs.hideExplicit = it }
             Toggle(stringResource(R.string.settings_hide_videos_in_search), stringResource(R.string.settings_hide_videos_in_search_desc), Prefs.hideVideos) { Prefs.hideVideos = it }
+            if (Prefs.signedIn) Toggle(stringResource(R.string.personal_search), stringResource(R.string.personal_search_desc), Prefs.personalSearch) {
+                Prefs.personalSearch = it
+                act {
+                    tell("settings", "personal_search" to it)
+                    Loads.drop("search/")
+                }
+            }
             Action("", stringResource(R.string.hidden_title), Hidden.list.run { songs.size + artists.size }.takeIf { it > 0 }?.toString()) { Nav.open(Page.Hidden) }
             Toggle(stringResource(R.string.settings_show_podcasts), stringResource(R.string.settings_show_podcasts_desc), Prefs.podcasts) {
                 Prefs.podcasts = it
@@ -381,15 +390,13 @@ fun Action(glyph: String?, title: String, about: String? = null, place: Place = 
 
 @Composable
 fun Choice(title: String, names: List<String>, now: Int, about: String? = null, onPick: (Int) -> Unit) {
-    if (!finds(title, about)) return
+    if (!finds(title, about, *names.toTypedArray())) return
     Column(Modifier.padding(vertical = 11.dp)) {
         T(title, Modifier.padding(horizontal = 16.dp), size = 15.sp, weight = FontWeight.Medium)
         if (about != null) T(about, Modifier.padding(horizontal = 16.dp).padding(top = 3.dp), size = 12.5.sp, color = Ink.dim, lines = 5, height = 16.5.sp)
         Chips(names.mapIndexed { i, n -> n to (i == now) }, Modifier.padding(top = 9.dp), onPick)
     }
 }
-
-private val SCRIPTS = "ar be bg bn el fa gu he hi hy ja ka kk km kn ko ky lo mk ml mn mr my ne pa ru sr ta te th uk ur yue zh".split(' ')
 
 fun languageName(code: String) = java.util.Locale.forLanguageTag(code).run { (if (country.isEmpty()) getDisplayLanguage(java.util.Locale.getDefault()) else getDisplayName(java.util.Locale.getDefault())).replaceFirstChar { it.titlecase() } }
 

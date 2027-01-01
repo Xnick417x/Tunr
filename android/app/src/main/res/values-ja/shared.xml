@@ -286,6 +286,7 @@
     <string name="ui_loop_start">ここからループを開始</string>
     <string name="ui_loop_stop">ループを停止</string>
     <string name="ui_more_options">その他のオプション</string>
+    <string name="ui_most_played">再生回数が多い順</string>
     <string name="ui_new_playlist">新しいプレイリスト</string>
     <string name="ui_next">次の曲</string>
     <string name="ui_now_playing">再生中</string>

@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s סיים את ההתחברות שלך. יש להתחבר שוב, וההשמעות שהמתינו יישלחו.</string>
     <string name="scrobble_held">%1$s לא מקבל את ההשמעות שלך. יש לבדוק שכתובת האימייל שלך מאומתת שם.</string>
     <string name="themes_new">חדש</string>
+    <string name="most_played_hint">נספר לפי מה שהשמעת בטלפון הזה. הקישו שוב כדי לחזור לסדר הרגיל.</string>
+    <string name="autoplay_from">מקור ההפעלה האוטומטית</string>
+    <string name="autoplay_from_desc">רדיו משמיע שירים באותו סגנון. קשור מוסיף בכל פעם שיר דומה אחד, כך שהמוזיקה מגוונת יותר.</string>
+    <string name="personal_search">תוצאות חיפוש מותאמות אישית</string>
+    <string name="personal_search_desc">YouTube Music מסדר שירים, סרטונים ואת התוצאה המובילה לפי החשבון שלך. כשזה כבוי הם מופיעים כמו ללא כניסה לחשבון, וכך לרוב קל יותר למצוא שמות מדויקים.</string>
 </resources>

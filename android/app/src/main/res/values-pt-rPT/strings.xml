@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s terminou a sua sessão. Ligue-se de novo e as reproduções em espera serão enviadas.</string>
     <string name="scrobble_held">%1$s não está a aceitar as suas reproduções. Verifique se o seu e-mail está confirmado lá.</string>
     <string name="themes_new">Novos</string>
+    <string name="most_played_hint">Conta o que ouviu neste telemóvel. Toque novamente para voltar à ordem habitual.</string>
+    <string name="autoplay_from">Reprodução automática de</string>
+    <string name="autoplay_from_desc">Rádio toca músicas do mesmo estilo. Relacionadas adiciona uma música parecida de cada vez, para a música variar mais.</string>
+    <string name="personal_search">Resultados de pesquisa personalizados</string>
+    <string name="personal_search_desc">O YouTube Music ordena músicas, vídeos e o melhor resultado para a sua conta. Desativado, aparecem como sem sessão iniciada, o que costuma encontrar melhor os títulos exatos.</string>
 </resources>

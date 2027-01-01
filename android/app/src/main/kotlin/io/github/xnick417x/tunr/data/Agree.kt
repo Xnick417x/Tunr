@@ -1,5 +1,6 @@
 package io.github.xnick417x.tunr.data
 
+import io.github.xnick417x.tunr.sources.norm
 import java.lang.Character.UnicodeScript
 import kotlin.math.abs
 
@@ -8,6 +9,26 @@ private val alphabets = setOf(UnicodeScript.LATIN, UnicodeScript.CYRILLIC, Unico
 
 // Japanese mixes three, which count as one.
 private fun scriptOf(c: Char) = UnicodeScript.of(c.code).let { if (it == UnicodeScript.HIRAGANA || it == UnicodeScript.KATAKANA) UnicodeScript.HAN else it }
+
+private val languages = mapOf(
+    UnicodeScript.HANGUL to "ko", UnicodeScript.HAN to "zh", UnicodeScript.CYRILLIC to "ru", UnicodeScript.DEVANAGARI to "hi", UnicodeScript.ARABIC to "ar",
+    UnicodeScript.THAI to "th", UnicodeScript.GREEK to "el", UnicodeScript.HEBREW to "he", UnicodeScript.BENGALI to "bn", UnicodeScript.TAMIL to "ta",
+    UnicodeScript.TELUGU to "te", UnicodeScript.MALAYALAM to "ml", UnicodeScript.KANNADA to "kn", UnicodeScript.GUJARATI to "gu", UnicodeScript.GURMUKHI to "pa",
+    UnicodeScript.SINHALA to "si", UnicodeScript.MYANMAR to "my", UnicodeScript.GEORGIAN to "ka", UnicodeScript.KHMER to "km", UnicodeScript.LAO to "lo", UnicodeScript.ARMENIAN to "hy",
+)
+
+// Languages that aren't written in Latin letters.
+internal val SCRIPTS = "ar be bg bn el fa gu he hi hy ja ka kk km kn ko ky lo mk ml mn mr my ne pa ru sr ta te th uk ur yue zh".split(' ')
+
+// The language the lines that aren't in Latin letters are most likely in, by the letters most of them have.
+internal fun Lyrics.written(): String? = lines.filter { !it.instrumental }.mapNotNull { line ->
+    val seen = line.text.filter(Char::isLetter).map { UnicodeScript.of(it.code) }
+    if (UnicodeScript.HIRAGANA in seen || UnicodeScript.KATAKANA in seen) "ja"
+    else seen.mapNotNull(languages::get).groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+}.groupingBy { it }.eachCount().let { n ->
+    // Japanese lines can be all in Chinese characters.
+    if ("ja" in n && "zh" in n) n - "zh" + ("ja" to n.getValue("ja") + n.getValue("zh")) else n
+}.maxByOrNull { it.value }?.key
 
 // Most sources find lyrics by a song's names, so one can have another song's or another version's.
 private class Heard(l: Lyrics) {
@@ -105,9 +126,12 @@ fun List<Lyrics>.trusted(songMs: Long = 0): List<Int> {
     }
 }
 
+// Lyrics that lost letters are only shown when nobody else has times.
+private fun List<Lyrics>.legible(good: List<Int>) = good.filter { !this[it].garbled }.takeIf { l -> l.any { this[it].synced } } ?: good
+
 // Which lyrics to show: the first to trust, or the first timed as well that also say who sings what.
 fun List<Lyrics>.best(songMs: Long = 0): Int {
-    val good = trusted(songMs).ifEmpty { indices.toList() }
+    val good = legible(trusted(songMs).ifEmpty { indices.toList() })
     val top = good.firstOrNull() ?: return 0
     // Times for each word are worth more than the order, where the lines start together.
     val first = if (this[top].sync != "Line") top else good.firstOrNull { this[it].sync == "Word" && abs(this[it].behind(this[top]) ?: Int.MAX_VALUE) <= 500 } ?: top
@@ -124,7 +148,7 @@ fun List<Lyrics>.without(off: Set<String>) = if (off.isEmpty()) this else filter
 // By the listener's own order: the first source to trust that has a time for each line, with its finest.
 fun List<Lyrics>.preferred(order: List<String>, songMs: Long = 0): Int {
     if (order == LYRIC_SOURCES) return best(songMs)
-    val good = trusted(songMs).ifEmpty { indices.toList() }.sortedWith(compareBy({ i -> order.indexOf(this[i].source()).let { if (it < 0) order.size else it } }, { -this[it].timing }))
+    val good = legible(trusted(songMs).ifEmpty { indices.toList() }).sortedWith(compareBy({ i -> order.indexOf(this[i].source()).let { if (it < 0) order.size else it } }, { -this[it].timing }))
     return good.firstOrNull { this[it].synced } ?: good.firstOrNull() ?: 0
 }
 
@@ -153,4 +177,10 @@ internal fun List<Lyrics>.holding(held: Lyrics?, at: Int, key: (Lyrics) -> Strin
     if (held == null) return this to at
     val i = indexOfFirst { key(it) == key(held) }
     return if (i < 0) listOf(held) + this to 0 else mapIndexed { n, l -> if (n == i) held else l } to i
+}
+
+// Whether a video's title or artists have one of the song's singers. "Derez Deshon" is also "Derez De'Shon".
+internal fun Track.names(song: Track): Boolean {
+    val (told, plain) = "$title $artist".let { it.lowercase() to norm(it) }
+    return song.artists.any { it.name.lowercase() in told || norm(it.name).let { n -> n.length > 4 && n in plain } }
 }

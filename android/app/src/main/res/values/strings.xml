@@ -251,4 +251,9 @@
     <string name="scrobble_lost">%1$s ended your sign-in. Connect again, and the plays that waited are sent.</string>
     <string name="scrobble_held">%1$s isn\'t taking your plays. Check that your email address is confirmed there.</string>
     <string name="themes_new">New</string>
+    <string name="most_played_hint">Counted from what you played on this phone. Tap again for the usual order.</string>
+    <string name="autoplay_from">Autoplay from</string>
+    <string name="autoplay_from_desc">Radio plays songs in the same style. Related adds one song at a time from \"You might also like\", so the music varies more.</string>
+    <string name="personal_search">Personalized search results</string>
+    <string name="personal_search_desc">YouTube Music orders songs, videos and the top result for your account. Off, they come as they do signed out, which often finds exact titles better.</string>
 </resources>

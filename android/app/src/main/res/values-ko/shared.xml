@@ -286,6 +286,7 @@
     <string name="ui_loop_start">여기서 구간 반복 시작</string>
     <string name="ui_loop_stop">구간 반복 중지</string>
     <string name="ui_more_options">추가 옵션</string>
+    <string name="ui_most_played">가장 많이 들은 곡</string>
     <string name="ui_new_playlist">새로운 재생목록</string>
     <string name="ui_next">다음</string>
     <string name="ui_now_playing">지금 재생 중</string>

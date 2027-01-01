@@ -65,6 +65,9 @@ object Plays {
         return kotlinx.coroutines.withContext(writer.coroutineContext) { log.read().plays + listOfNotNull(now) }
     }
 
+    // How often each song was played, by its id.
+    suspend fun counts(): Map<String, Int> = kotlinx.coroutines.withContext(Dispatchers.Default) { read().filter { it.counts }.groupingBy { it.song.id }.eachCount() }
+
     suspend fun change(run: ListenLog.() -> Unit) = kotlinx.coroutines.withContext(writer.coroutineContext) { log.run() }
 
     fun forgetOpen() {

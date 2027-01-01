@@ -286,6 +286,7 @@
     <string name="ui_loop_start">Döngüyü burada başlat</string>
     <string name="ui_loop_stop">Döngüyü durdur</string>
     <string name="ui_more_options">Daha fazla seçenek</string>
+    <string name="ui_most_played">En çok dinlenen</string>
     <string name="ui_new_playlist">Yeni oynatma listesi</string>
     <string name="ui_next">Sonraki</string>
     <string name="ui_now_playing">Şimdi oynatılıyor</string>

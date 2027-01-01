@@ -122,7 +122,7 @@ object Streams {
             Engine.ask("resolve", "id" to id, "download" to download, "high" to high, "small" to small)
         }
         if (!segmentsOnly || s.live || s.segments.isNotEmpty()) return s
-        Engine.call("stream_refused", "id" to id, "source" to s.source)
+        Engine.call("stream_refused", "id" to id, "source" to s.source, "for_good" to true)
         return Engine.ask("resolve", "id" to id, "download" to download, "high" to high, "small" to small)
     }
 

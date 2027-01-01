@@ -95,6 +95,7 @@ import io.github.xnick417x.tunr.data.HiddenArtist
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Stream
 import io.github.xnick417x.tunr.data.Target
+import io.github.xnick417x.tunr.data.Sort
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.engine.Engine
@@ -374,6 +375,27 @@ fun ArtistMenu(a: ArtistPage) = Menu(a.name) {
     }
 }
 
+// "sorts" are YouTube Music's own. Most played is only on this phone, and goes again with a second tap.
+@Composable
+fun SortSheet(list: String, sorts: List<Sort> = emptyList(), onPick: (Sort) -> Unit = {}) = Sheet(stringResource(R.string.ui_sort)) {
+    val played = list in Prefs.byPlays
+    fun flip() {
+        Prefs.playedFirst = Prefs.byPlays.flip(list)
+    }
+    sorts.forEach { s ->
+        MenuRow(if (s.on && !played) Glyph.Check else null, s.name) {
+            Sheets.close()
+            if (played) flip()
+            if (!s.on) onPick(s)
+        }
+    }
+    MenuRow(if (played) Glyph.Check else null, stringResource(R.string.ui_most_played)) {
+        Sheets.close()
+        flip()
+    }
+    T(stringResource(R.string.most_played_hint), Modifier.padding(start = 57.dp, end = 20.dp, bottom = 12.dp), size = 12.5.sp, color = Ink.dim, lines = 3, height = 16.5.sp)
+}
+
 @Composable
 fun CollectionMenu(c: Collection, load: Load<Collection>) = Menu(c.title) {
     val context = LocalContext.current
@@ -387,17 +409,13 @@ fun CollectionMenu(c: Collection, load: Load<Collection>) = Menu(c.title) {
     MenuRow(Glyph.ListEnd, stringResource(R.string.ui_add_queue)) { pick { act { Playback.enqueue(allOf(c)).also { Toasts.show(queued) } } } }
     c.mix?.let { mix -> MenuRow(Glyph.Radio, stringResource(R.string.player_start_radio)) { pick { Playback.playMix(mix, c.title) } } }
     if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { act { allOf(c).let { s -> Sheets.show { AddToPlaylist(s) } } } }
-    if (c.sorts.isNotEmpty()) MenuRow(Glyph.ArrowUpDown, stringResource(R.string.ui_sort), detail = c.sorts.find { it.on }?.name) {
+    val list = "playlist/${c.id}"
+    if (!c.album && !c.id.startsWith("MPSP")) MenuRow(Glyph.ArrowUpDown, stringResource(R.string.ui_sort), detail = if (list in Prefs.byPlays) stringResource(R.string.ui_most_played) else c.sorts.find { it.on }?.name) {
         Sheets.show {
-            Sheet(stringResource(R.string.ui_sort)) {
-                c.sorts.filter { it.actions != null }.forEach { s ->
-                    MenuRow(if (s.on) Glyph.Check else null, s.name) {
-                        Sheets.close()
-                        act {
-                            tell("sort_playlist", "id" to c.id, "actions" to s.actions)
-                            load.refresh()
-                        }
-                    }
+            SortSheet(list, c.sorts.filter { it.actions != null }) { s ->
+                act {
+                    tell("sort_playlist", "id" to c.id, "actions" to s.actions)
+                    load.refresh()
                 }
             }
         }

@@ -50,7 +50,7 @@ class App : Application(), SingletonImageLoader.Factory {
         scope.launch {
             val here = Locale.getDefault()
             val tag = "${here.language}-${here.country}".takeIf { it in REGIONAL } ?: here.language
-            runCatching { Engine.start(this@App, host, "hl" to tag, "gl" to here.country, "podcasts" to Prefs.podcasts) }
+            runCatching { Engine.start(this@App, host, "hl" to tag, "gl" to here.country, "podcasts" to Prefs.podcasts, "personal_search" to Prefs.personalSearch) }
                 .onSuccess { Prefs.signedIn = it }
                 .onFailure { Log.e("Tunr", "the engine didn't start", it) }
             runCatching { Fixes.start() }

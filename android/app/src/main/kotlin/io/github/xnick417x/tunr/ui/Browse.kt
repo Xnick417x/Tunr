@@ -314,7 +314,7 @@ fun CardLine(c: Card, place: Place = remember(c) { Place() }) = Row(
     Cover(c.thumbs, 52.dp, Modifier.size(52.dp), if (c.round) CircleShape else ThumbShape)
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
         T(c.title, size = 14.5.sp, weight = FontWeight.SemiBold)
-        if (c.subtitle.isNotEmpty()) T(c.subtitle, Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim)
+        if (c.subtitle.isNotEmpty()) About(c.explicit, Modifier.padding(top = 3.dp)) { T(c.subtitle, size = 12.5.sp, color = Ink.dim) }
     }
     IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_options), icon = 18.dp, color = Ink.dim) { Sheets.show { CardMenu(c) } }
 }

@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s 已結束你的登入。重新連線後，等待中的播放紀錄會送出。</string>
     <string name="scrobble_held">%1$s 未接受你的播放紀錄。請檢查你的電子郵件地址是否已在那裡確認。</string>
     <string name="themes_new">最新</string>
+    <string name="most_played_hint">依你在這支手機上的播放次數計算。再點一次即可恢復原本的順序。</string>
+    <string name="autoplay_from">自動播放來源</string>
+    <string name="autoplay_from_desc">「電台」播放風格相同的歌曲。「相關內容」每次加入一首相似的歌曲，音樂變化更多。</string>
+    <string name="personal_search">個人化搜尋結果</string>
+    <string name="personal_search_desc">YouTube Music 會依你的帳號排列歌曲、影片和最相關的結果。關閉後，順序與未登入時相同，通常更容易找到完全相符的歌名。</string>
 </resources>

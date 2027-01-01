@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s oturumunuzu sonlandırdı. Yeniden bağlanın, bekleyen dinlemeler gönderilsin.</string>
     <string name="scrobble_held">%1$s dinlemelerinizi kabul etmiyor. E-posta adresinizin orada doğrulandığını kontrol edin.</string>
     <string name="themes_new">Yeni</string>
+    <string name="most_played_hint">Bu telefonda çaldıklarınızdan sayılır. Normal sıraya dönmek için tekrar dokunun.</string>
+    <string name="autoplay_from">Otomatik oynatma kaynağı</string>
+    <string name="autoplay_from_desc">Radyo aynı tarzda şarkılar çalar. İlgili, her seferinde benzer bir şarkı ekler, böylece müzik daha çeşitli olur.</string>
+    <string name="personal_search">Kişiselleştirilmiş arama sonuçları</string>
+    <string name="personal_search_desc">YouTube Music şarkıları, videoları ve en iyi sonucu hesabınıza göre sıralar. Kapalıyken oturum açılmamış gibi sıralanır; bu, tam adları genellikle daha iyi bulur.</string>
 </resources>

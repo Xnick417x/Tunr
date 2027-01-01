@@ -193,12 +193,16 @@ internal fun sprung(t: Float, speed: Float, damping: Float = 0.55f): Float {
     return exp(-damping * speed * t) * (cos(turn * t) + damping * speed / turn * sin(turn * t))
 }
 
-// When the list goes on to a line. Gliding starts slowly, so it may leave early; the others wait until the line before is over.
+// When the list goes on to a line: a little early, as it starts slowly, but not before the line before it is over.
 internal fun leaves(lines: List<LyricLine>, i: Int, move: String): Int {
     val before = lines.getOrNull(i - 1)
     val start = lines[i].start
-    if (move == "glide") return maxOf(start - 400, before?.start ?: 0)
-    return maxOf(start - if (move == "fade") 200 else 150, before?.let { minOf(it.start + it.dur, start) } ?: 0)
+    val early = when (move) {
+        "glide" -> 400
+        "fade" -> 200
+        else -> 150
+    }
+    return maxOf(start - early, before?.let { minOf(it.start + it.dur, start) } ?: 0)
 }
 
 private fun Modifier.aboveThePlayer() = graphicsLayer { translationY = -Hidden.below.toFloat() }
@@ -241,9 +245,11 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     }
     val height = with(LocalDensity.current) { maxHeight.roundToPx() }
     val anchor = (height * 0.30f).toInt()
-    var placed by remember { mutableStateOf(false) }
+    // Another source has other lines, so the sung one is put in its place at once instead of scrolled to.
+    val copy = "${l.provider} ${l.sync} ${l.lines.size}"
+    var placed by remember(copy) { mutableStateOf(false) }
     val veil = remember { Animatable(1f) }
-    LaunchedEffect(target, reading, height) {
+    LaunchedEffect(target, reading, height, copy) {
         if (reading || !l.synced) {
             veil.animateTo(1f, tween(120))
             return@LaunchedEffect
@@ -360,7 +366,7 @@ private fun Line(line: LyricLine, l: Lyrics, modifier: Modifier, active: Boolean
         }
         val style = lyricStyle(look, side)
         val size = style.fontSize
-        val roman = line.romanization?.takeIf { Prefs.romanize && it.isNotBlank() && it != line.text && l.language?.takeWhile(Char::isLetter)?.lowercase() !in Prefs.scripts }
+        val roman = line.romanization?.takeIf { Prefs.romanize && it.isNotBlank() && it != line.text && Lyric.spoken(l) !in Prefs.scripts }
         val alone = roman != null && Prefs.romanOnly
         val shown = remember(line, alone) { if (alone) line.romanized(roman) else line }
         val main = remember(shown) { shown.parts.filterNot { it.bg } }

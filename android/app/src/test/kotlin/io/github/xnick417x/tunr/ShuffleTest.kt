@@ -6,8 +6,10 @@ import io.github.xnick417x.tunr.play.Entry
 import io.github.xnick417x.tunr.play.around
 import io.github.xnick417x.tunr.play.inOrder
 import io.github.xnick417x.tunr.play.mixSlots
+import io.github.xnick417x.tunr.play.mostPlayed
 import io.github.xnick417x.tunr.play.others
 import io.github.xnick417x.tunr.play.seeds
+import io.github.xnick417x.tunr.play.someone
 import io.github.xnick417x.tunr.play.spread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -108,5 +110,24 @@ class ShuffleTest {
     fun similarSongsComeAsOftenAsAskedFor() {
         assertEquals(listOf(1, 2, 3), mixSlots(3, 9, 1))
         assertEquals(listOf(5, 10), mixSlots(12, 9, 5))
+    }
+
+    @Test
+    fun aRelatedSongIsBySomeoneElseWhenThatCanBe() = repeat(50) { seed ->
+        val now = song("A")
+        val (same, other, queued) = listOf(song("a "), song("B"), song("C"))
+        assertEquals(other, someone(listOf(same, other, queued), now, setOf(queued.id), Random(seed)))
+        assertEquals(same, someone(listOf(same, queued), now, setOf(queued.id), Random(seed)))
+        assertEquals(null, someone(listOf(queued), now, setOf(queued.id), Random(seed)))
+    }
+
+    @Test
+    fun theMostPlayedComeFirstAndTheRestKeepTheirOrder() {
+        val all = List(5) { song("A") }
+        // The second stands for a video that was played more.
+        val list = all.mapIndexed { i, t -> if (i == 1) t.copy(standsFor = "video") else t }
+        val got = mostPlayed(list, mapOf(all[3].id to 4, all[1].id to 1, "video" to 6)) { it }
+        assertEquals(listOf(1, 3, 0, 2, 4), got.map(list::indexOf))
+        assertEquals(list, mostPlayed(list, emptyMap()) { it })
     }
 }

@@ -286,6 +286,7 @@
     <string name="ui_loop_start">從這裡開始循環</string>
     <string name="ui_loop_stop">停止循環</string>
     <string name="ui_more_options">更多選項</string>
+    <string name="ui_most_played">最常播放</string>
     <string name="ui_new_playlist">新增播放清單</string>
     <string name="ui_next">下一首</string>
     <string name="ui_now_playing">正在播放</string>

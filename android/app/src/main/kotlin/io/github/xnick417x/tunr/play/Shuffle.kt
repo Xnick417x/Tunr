@@ -28,6 +28,17 @@ internal fun others(found: List<Track>, before: Set<String>, rng: Random): List<
     return if (new.size >= 5) new else new + old
 }
 
+// One of the songs related to another, by someone else when there is one.
+internal fun someone(found: List<Track>, seed: Track, have: Set<String>, rng: Random): Track? {
+    fun names(t: Track) = t.artists.map { it.name.trim().lowercase() }.toSet()
+    val new = found.filter { it.id !in have }
+    return new.filter { (names(it) intersect names(seed)).isEmpty() }.ifEmpty { new }.randomOrNull(rng)
+}
+
+// Most played first. Songs never played come after those, in the order they had.
+internal fun <T> mostPlayed(all: List<T>, plays: Map<String, Int>, track: (T) -> Track): List<T> =
+    all.sortedByDescending { x -> track(x).let { t -> (plays[t.id] ?: 0) + (t.standsFor?.takeIf { it != t.id }?.let(plays::get) ?: 0) } }
+
 // The songs smart shuffle's may be like. In a queue made from one song that's any to come, as those like the first are in it already.
 internal fun seeds(rest: List<Entry>, now: Entry?): List<Entry> {
     val songs = rest.filter { !it.mixed && !it.track.episode }

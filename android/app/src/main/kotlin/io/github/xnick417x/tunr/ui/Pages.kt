@@ -54,6 +54,8 @@ import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Plays
+import io.github.xnick417x.tunr.play.mostPlayed
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonNull
 
@@ -63,10 +65,12 @@ fun CollectionScreen(id: String, album: Boolean) {
     val state = rememberPageList()
     var busy by remember(load) { mutableStateOf(false) }
     var find by rememberSaveable { mutableStateOf("") }
-    NearEnd(state, load.value to find) {
-        val c = load.value ?: return@NearEnd
-        val next = c.continuation ?: return@NearEnd
-        if (busy) return@NearEnd
+    val origin = (if (album) "album/" else "playlist/") + id
+    val counts = playCounts(origin)
+    fun more() {
+        val c = load.value ?: return
+        val next = c.continuation ?: return
+        if (busy) return
         busy = true
         act {
             try {
@@ -78,6 +82,10 @@ fun CollectionScreen(id: String, album: Boolean) {
             }
         }
     }
+    NearEnd(state, load.value to find) { more() }
+    // The most played song can be at the very end.
+    LaunchedEffect(load.value, counts) { if (counts != null) more() }
+    val order = remember(load.value?.tracks, counts) { load.value?.tracks.orEmpty().let { l -> if (counts == null) l.indices.toList() else mostPlayed(l.indices.toList(), counts, l::get) } }
     // The cover that was tapped is there at once, until the page has its own.
     val card = remember { Nav.origin(Nav.spot) }
     var waits by remember { mutableStateOf(load.value == null) }
@@ -87,19 +95,20 @@ fun CollectionScreen(id: String, album: Boolean) {
             waits = false
         }
     }
-    Seeks((if (album) "album/" else "playlist/") + id, state, load.value, load.value?.continuation != null) { id ->
+    Seeks(origin, state, load.value, load.value?.continuation != null) { id ->
         val c = load.value ?: return@Seeks null
         val shows = Hidden.list.shows(c.tracks)
-        c.tracks.filter { shows(it) && (!Prefs.hideExplicit || !it.explicit) && it.found(find) }.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { it + if (c.tracks.size > 15) 2 else 1 }
+        order.mapNotNull(c.tracks::getOrNull).filter { shows(it) && (!Prefs.hideExplicit || !it.explicit) && it.found(find) }.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { it + if (c.tracks.size > 15) 2 else 1 }
     }
     if (waits && card != null && wideCovers()) WideCover(card.thumbs, null, TALL, 0.62f)
     val picks = remember { Selection() }
     Loaded(load) { c -> Box(Modifier.fillMaxSize()) {
         val shows = Hidden.list.shows(c.tracks)
+        val sorted = if (counts == null) c else c.copy(tracks = order.map(c.tracks::get))
         LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current.below()) {
             item(key = "head") {
                 Box {
-                    CollectionHead(c, state, card?.thumbs)
+                    CollectionHead(sorted, state, card?.thumbs)
                     Row(Modifier.fillMaxWidth().padding(top = LocalRoom.current.calculateTopPadding() + 4.dp, start = 6.dp, end = 6.dp)) {
                         OnCover(Glyph.ArrowLeft, stringResource(R.string.nav_back)) { Nav.back() }
                         Spacer(Modifier.weight(1f))
@@ -110,11 +119,13 @@ fun CollectionScreen(id: String, album: Boolean) {
                 }
             }
             if (c.tracks.size > 15) item(key = "find") { FindRow(find, picks) { find = it } }
-            val rows = c.tracks.withIndex().filter { (_, t) -> shows(t) && (!Prefs.hideExplicit || !t.explicit) && t.found(find) }
-            itemsIndexed(rows) { _, (i, t) ->
-                TrackRow(t, Modifier.padding(horizontal = 8.dp), number = if (album) t.number ?: (i + 1) else null, place = if (Prefs.playlistNumbers && !album && !id.startsWith("MPSP")) i + 1 to c.tracks.size else null, time = true, picked = if (picks.on) i in picks.keys else null, swipe = true, menu = {
+            val rows = sorted.tracks.withIndex().filter { (_, t) -> shows(t) && (!Prefs.hideExplicit || !t.explicit) && t.found(find) }
+            itemsIndexed(rows) { _, (at, t) ->
+                // Its place in the playlist, which the picks and removing go by.
+                val i = order[at]
+                TrackRow(t, Modifier.padding(horizontal = 8.dp), number = if (album) t.number ?: (i + 1) else null, place = if (Prefs.playlistNumbers && !album && !id.startsWith("MPSP")) at + 1 to c.tracks.size else null, time = true, picked = if (picks.on) i in picks.keys else null, swipe = true, menu = {
                     Sheets.show { TrackMenu(t, playlist = c.takeIf { it.owned }, setId = c.setIds.getOrNull(i), load = load, select = { picks.start(i) }) }
-                }) { if (picks.on) picks.tap(i) else Playback.playAll(c, i) }
+                }) { if (picks.on) picks.tap(i) else Playback.playAll(sorted, at) }
             }
             if (c.continuation != null) item(key = "more") { Waiting(Modifier.height(80.dp)) }
             if (c.tracks.isEmpty()) item(key = "none") { Note(stringResource(R.string.nav_empty)) }
@@ -122,7 +133,7 @@ fun CollectionScreen(id: String, album: Boolean) {
             if (picks.on) item(key = "bar") { Spacer(Modifier.height(116.dp)) }
         }
         val at = picks.keys.filterIsInstance<Int>().sorted()
-        val seen = c.tracks.indices.filter { i -> c.tracks[i].let { shows(it) && (!Prefs.hideExplicit || !it.explicit) && it.found(find) } }
+        val seen = order.filter { i -> c.tracks[i].let { shows(it) && (!Prefs.hideExplicit || !it.explicit) && it.found(find) } }
         SelectBar(picks, seen, at.mapNotNull(c.tracks::getOrNull), Modifier.align(Alignment.BottomCenter).padding(bottom = LocalRoom.current.calculateBottomPadding()), if (c.owned) R.string.ui_remove_playlist to {
             act { c.dropAt(at, load) }
         } else null)
@@ -142,6 +153,15 @@ private fun Seeks(origin: String, state: LazyListState, list: Any?, more: Boolea
         if (at != null) state.animateScrollToItem(at, -state.layoutInfo.viewportSize.height / 3)
         if (at == null && more && tries++ < 8) state.scrollToItem((state.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) else Nav.seek = null
     }
+}
+
+// How often each song was played, where the list is sorted by it. It stays as it was when the page opened.
+@Composable
+private fun playCounts(list: String): Map<String, Int>? {
+    val on = list in Prefs.byPlays
+    var counts by remember(list) { mutableStateOf<Map<String, Int>?>(null) }
+    LaunchedEffect(list, on) { counts = if (on) Plays.counts() else null }
+    return counts.takeIf { on }
 }
 
 private fun Track.found(text: String) = text.isBlank() || title.contains(text, true) || artist.contains(text, true)
@@ -198,7 +218,7 @@ private fun CollectionAbout(c: Collection) = Column(Modifier.fillMaxWidth().padd
         val artist = c.artists.first()
         T(c.artists.joinToString(", ") { it.name }, Modifier.padding(top = 6.dp).clip(CardShape).tap(enabled = artist.id != null) { Nav.open(Page.Artist(artist.id!!)) }.padding(horizontal = 6.dp, vertical = 3.dp), size = 15.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
     }
-    if (c.subtitle.isNotEmpty()) T(c.subtitle, Modifier.padding(top = 4.dp), size = 13.sp, color = Ink.dim, lines = 2, align = TextAlign.Center, height = 17.sp)
+    if (c.subtitle.isNotEmpty()) About(c.explicit, Modifier.padding(top = 4.dp)) { T(c.subtitle, size = 13.sp, color = Ink.dim, lines = 2, align = TextAlign.Center, height = 17.sp) }
     if (c.tracks.isNotEmpty()) Row(Modifier.padding(top = 18.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         SaveButton(c)
         Plain(stringResource(R.string.ui_play), glyph = Glyph.Play, tall = true, color = Ink.text) { Playback.playAll(c) }
@@ -342,8 +362,10 @@ fun ReleasesScreen(p: Page.ReleaseList) = PagedCards(p.title, "releases/${p.sour
 fun ListenAgainScreen() = PagedCards(stringResource(R.string.nav_listen_again), "again", { Engine.ask("listen_again") }) { Engine.ask("listen_again", "continuation" to it) }
 
 @Composable
-private fun SongList(title: String, origin: String, tracks: List<Track>, empty: String, trailing: @Composable () -> Unit = {}, head: (@Composable () -> Unit)? = null, next: String? = null, more: () -> Unit = {}, forget: ((Track) -> Unit)? = null, drop: Pair<Int, (List<Track>) -> Unit>? = null) = Box(Modifier.fillMaxSize()) {
+private fun SongList(title: String, origin: String, given: List<Track>, empty: String, trailing: @Composable () -> Unit = {}, head: (@Composable () -> Unit)? = null, next: String? = null, more: () -> Unit = {}, forget: ((Track) -> Unit)? = null, drop: Pair<Int, (List<Track>) -> Unit>? = null) = Box(Modifier.fillMaxSize()) {
     val picks = remember { Selection() }
+    val counts = playCounts(origin)
+    val tracks = remember(given, counts) { if (counts == null) given else mostPlayed(given, counts) { it } }
     val shows = Hidden.list.shows(tracks)
     var find by rememberSaveable { mutableStateOf("") }
     val state = rememberPageList()
@@ -351,7 +373,12 @@ private fun SongList(title: String, origin: String, tracks: List<Track>, empty: 
     // Looking for a song would load years of them.
     NearEnd(state, Triple(tracks.size, next, find)) { if (next != null && find.isBlank()) more() }
     LazyColumn(Modifier.fillMaxSize(), state, LocalRoom.current) {
-        item(key = "top") { TopLine(title, trailing = trailing) }
+        item(key = "top") {
+            TopLine(title, trailing = {
+                trailing()
+                if (origin != "history" && given.size > 1) IconButton(Glyph.ArrowUpDown, stringResource(R.string.ui_sort), icon = 19.dp, color = if (counts != null) LocalAccent.current else Ink.text) { Sheets.show { SortSheet(origin) } }
+            })
+        }
         head?.let { item(key = "head") { it() } }
         if (tracks.isEmpty()) {
             if (head == null) item(key = "none") { Note(empty) }

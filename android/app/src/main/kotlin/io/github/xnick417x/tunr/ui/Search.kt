@@ -86,7 +86,7 @@ private val FILTERS = listOf(null, "songs", "videos", "albums", "artists", "play
 fun SearchScreen() {
     val field = remember { FocusRequester() }
     var typing by remember { mutableStateOf(false) }
-    val link = Regex("^https?://\\S+$")
+    val link = Regex("^(https?://\\S+|\\[[^]]*]\\(https?://\\S+\\))$")
     val keyboard = LocalSoftwareKeyboardController.current
     val touch = remember { MutableInteractionSource() }
     LaunchedEffect(touch) { touch.interactions.collect { if (it is PressInteraction.Press) typing = true } }
@@ -241,8 +241,8 @@ private fun TrackResults(q: String, videos: Boolean) {
         busy = true
         act {
             try {
-                val p = Engine.ask<TrackPage>("search_tracks", "continuation" to next)
-                load.value = TrackPage((page.tracks + p.tracks).distinctBy { it.id }, continuation = p.continuation)
+                val p = Engine.ask<TrackPage>("search_tracks", "continuation" to next, "signed_in" to page.mine)
+                load.value = TrackPage((page.tracks + p.tracks).distinctBy { it.id }, continuation = p.continuation, mine = p.mine)
             } finally {
                 busy = false
             }
@@ -308,7 +308,7 @@ private fun TopResult(c: Card) {
             Cover(c.thumbs, 76.dp, Modifier.size(76.dp), if (c.round) CircleShape else CardShape, song?.id)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 T(c.title, size = 18.sp, weight = FontWeight.ExtraBold, lines = 2, height = 22.sp)
-                T(c.subtitle, Modifier.padding(top = 4.dp), size = 13.sp, color = Ink.dim, lines = 2, height = 17.sp)
+                About(c.explicit, Modifier.padding(top = 4.dp)) { T(c.subtitle, size = 13.sp, color = Ink.dim, lines = 2, height = 17.sp) }
             }
             Box(Modifier.size(44.dp).clip(CircleShape).background(Ink.bright).tap { playCard(c) }, Alignment.Center) { PlayShape(false, Modifier.size(16.dp), Ink.bg) }
         }

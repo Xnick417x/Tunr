@@ -286,6 +286,7 @@
     <string name="ui_loop_start">Iniciar repetição aqui</string>
     <string name="ui_loop_stop">Parar repetição</string>
     <string name="ui_more_options">Mais opções</string>
+    <string name="ui_most_played">Mais reproduzidas</string>
     <string name="ui_new_playlist">Nova lista de reprodução</string>
     <string name="ui_next">Seguinte</string>
     <string name="ui_now_playing">A reproduzir</string>

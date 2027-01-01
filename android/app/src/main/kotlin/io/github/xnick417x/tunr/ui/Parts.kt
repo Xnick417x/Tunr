@@ -225,8 +225,15 @@ fun Playing(modifier: Modifier = Modifier, color: Color = Color.White) {
 }
 
 @Composable
-fun Explicit() = Box(Modifier.padding(start = 5.dp).size(13.dp).clip(RoundedCornerShape(3.dp)).background(Ink.dim), Alignment.Center) {
+fun Explicit(modifier: Modifier = Modifier.padding(start = 5.dp)) = Box(modifier.size(13.dp).clip(RoundedCornerShape(3.dp)).background(Ink.dim), Alignment.Center) {
     T("E", size = 9.sp, weight = FontWeight.ExtraBold, color = Ink.bg, height = 11.sp)
+}
+
+// What is said of an album, with its E in front.
+@Composable
+fun About(explicit: Boolean, modifier: Modifier = Modifier, text: @Composable () -> Unit) = Row(modifier) {
+    if (explicit) Explicit(Modifier.padding(top = 1.dp, end = 5.dp))
+    text()
 }
 
 fun count(n: Long): String = android.icu.text.CompactDecimalFormat.getInstance(java.util.Locale.getDefault(), android.icu.text.CompactDecimalFormat.CompactStyle.SHORT).format(n)
@@ -372,7 +379,7 @@ fun CardItem(c: Card, width: Dp, modifier: Modifier = Modifier) {
             Shows(song != null && Playback.track?.id == song.id) { Box(Modifier.size(width).clip(CardShape).background(Color.Black.copy(alpha = 0.5f)), Alignment.Center) { Playing(Modifier.size(26.dp)) } }
         }
         T(c.title, Modifier.padding(top = 8.dp), size = 13.5.sp, weight = FontWeight.SemiBold, lines = if (c.round) 1 else 2, align = if (c.round) TextAlign.Center else TextAlign.Start, height = 17.sp)
-        if (c.subtitle.isNotEmpty()) T(c.subtitle, Modifier.padding(top = 2.dp, bottom = 4.dp), size = 12.sp, color = Ink.dim, lines = if (c.round) 1 else 2, align = if (c.round) TextAlign.Center else TextAlign.Start, height = 15.sp)
+        if (c.subtitle.isNotEmpty()) About(c.explicit, Modifier.padding(top = 2.dp, bottom = 4.dp)) { T(c.subtitle, size = 12.sp, color = Ink.dim, lines = if (c.round) 1 else 2, align = if (c.round) TextAlign.Center else TextAlign.Start, height = 15.sp) }
     }
 }
 

@@ -286,6 +286,7 @@
     <string name="ui_loop_start">Начать повтор здесь</string>
     <string name="ui_loop_stop">Остановить повтор</string>
     <string name="ui_more_options">Другие действия</string>
+    <string name="ui_most_played">Самые прослушиваемые</string>
     <string name="ui_new_playlist">Новый плейлист</string>
     <string name="ui_next">Следующий трек</string>
     <string name="ui_now_playing">Сейчас играет</string>

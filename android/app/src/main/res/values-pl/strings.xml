@@ -250,4 +250,9 @@
     <string name="scrobble_lost">Usługa %1$s zakończyła Twoją sesję. Połącz się ponownie, a oczekujące odtworzenia zostaną wysłane.</string>
     <string name="scrobble_held">Usługa %1$s nie przyjmuje Twoich odtworzeń. Sprawdź, czy Twój adres e-mail jest tam potwierdzony.</string>
     <string name="themes_new">Nowe</string>
+    <string name="most_played_hint">Liczone na podstawie odtworzeń na tym telefonie. Dotknij ponownie, aby wrócić do zwykłej kolejności.</string>
+    <string name="autoplay_from">Źródło autoodtwarzania</string>
+    <string name="autoplay_from_desc">Radio odtwarza utwory w tym samym stylu. Powiązane dodaje po jednym podobnym utworze, więc muzyka jest bardziej różnorodna.</string>
+    <string name="personal_search">Spersonalizowane wyniki wyszukiwania</string>
+    <string name="personal_search_desc">YouTube Music układa utwory, filmy i najlepszy wynik pod Twoje konto. Po wyłączeniu są takie jak bez logowania, co często lepiej znajduje dokładne tytuły.</string>
 </resources>

@@ -250,4 +250,9 @@
     <string name="scrobble_lost">أنهى %1$s تسجيل دخولك. اتصل مجددًا ليتم إرسال ما كان في الانتظار.</string>
     <string name="scrobble_held">لا يقبل %1$s ما تستمع إليه. تحقق من تأكيد بريدك الإلكتروني هناك.</string>
     <string name="themes_new">جديد</string>
+    <string name="most_played_hint">يُحسب مما شغّلته على هذا الهاتف. اضغط مرة أخرى للعودة إلى الترتيب المعتاد.</string>
+    <string name="autoplay_from">مصدر التشغيل التلقائي</string>
+    <string name="autoplay_from_desc">يشغّل الراديو أغاني من النمط نفسه. أما «ذات صلة» فيضيف أغنية واحدة في كل مرة من الأغاني المشابهة، فتتنوع الموسيقى أكثر.</string>
+    <string name="personal_search">نتائج بحث مخصّصة</string>
+    <string name="personal_search_desc">يرتّب YouTube Music الأغاني والفيديوهات وأفضل نتيجة حسب حسابك. عند الإيقاف تظهر كما لو لم تسجّل الدخول، وهذا يعثر غالبًا على العناوين الدقيقة بشكل أفضل.</string>
 </resources>

@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s ți-a încheiat conectarea. Conectează-te din nou, iar redările în așteptare vor fi trimise.</string>
     <string name="scrobble_held">%1$s nu acceptă redările tale. Verifică dacă adresa ta de e-mail este confirmată acolo.</string>
     <string name="themes_new">Noi</string>
+    <string name="most_played_hint">Se numără ce ai redat pe acest telefon. Atinge din nou pentru ordinea obișnuită.</string>
+    <string name="autoplay_from">Redare automată din</string>
+    <string name="autoplay_from_desc">Radio redă piese în același stil. Similare adaugă câte o piesă asemănătoare pe rând, astfel că muzica variază mai mult.</string>
+    <string name="personal_search">Rezultate de căutare personalizate</string>
+    <string name="personal_search_desc">YouTube Music ordonează piesele, videoclipurile și cel mai relevant rezultat pentru contul tău. Când e oprit, apar ca fără conectare, ceea ce găsește adesea mai bine titlurile exacte.</string>
 </resources>

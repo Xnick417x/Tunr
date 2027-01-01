@@ -155,11 +155,14 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (d.track.id in Downloads.all) Downloads.all[d.track.id] = d.copy(failed = why)
     }
 
+    private val LAST_TRY = 3
+
     private suspend fun get(d: Download) {
         val id = d.track.id
         val dir = Downloads.folder(id)
         var s: Stream? = null
-        for (attempt in 0..2) {
+        // The engine asks for the same file as someone else before it gives the song in parts.
+        for (attempt in 0..LAST_TRY) {
             val found = (if (attempt == 0) runCatching { Sources.download(d.track) }.getOrNull() else null) ?: Streams.resolve(id, true, true)
             try {
                 sound(d, found, dir)
@@ -170,7 +173,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 dir.resolve("audio.part").delete()
             } catch (e: Refused) {
                 Engine.call("stream_refused", "id" to id, "source" to found.source)
-                if (attempt == 2) throw e
+                if (attempt == LAST_TRY) throw e
             }
         }
         d.track.thumbs.places(1200).any { url ->

@@ -250,4 +250,9 @@
     <string name="scrobble_lost">%1$s hat deine Anmeldung beendet. Verbinde dich neu, dann wird alles Wartende gesendet.</string>
     <string name="scrobble_held">%1$s nimmt deine Wiedergaben nicht an. Prüfe, ob deine E-Mail-Adresse dort bestätigt ist.</string>
     <string name="themes_new">Neu</string>
+    <string name="most_played_hint">Gezählt wird, was du auf diesem Handy gespielt hast. Tippe noch einmal für die übliche Reihenfolge.</string>
+    <string name="autoplay_from">Automatische Wiedergabe aus</string>
+    <string name="autoplay_from_desc">Radio spielt Titel im selben Stil. „Ähnliche Titel“ fügt immer nur einen verwandten Titel hinzu, so wird die Musik abwechslungsreicher.</string>
+    <string name="personal_search">Personalisierte Suchergebnisse</string>
+    <string name="personal_search_desc">YouTube Music ordnet Titel, Videos und das Top-Ergebnis nach deinem Konto. Ausgeschaltet kommen sie wie ohne Anmeldung, das findet genaue Titel oft besser.</string>
 </resources>

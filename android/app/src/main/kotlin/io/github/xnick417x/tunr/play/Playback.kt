@@ -814,6 +814,14 @@ object Playback {
         filling = scope.launch {
             try {
                 val have = queue.mapTo(HashSet()) { it.track.id }
+                if (!force && Prefs.autoplayRelated) {
+                    val next = related(seed, have)
+                    if (mine != round) return@launch
+                    if (next != null) {
+                        exo.addMediaItems(entries(listOf(next), nextOrder(), auto = true).map(::item))
+                        return@launch mix()
+                    }
+                }
                 val r = Engine.ask<RadioPage>("radio", "id" to seed.id)
                 val more = allowed(r.tracks).filter { have.add(it.id) }
                 if (mine != round) return@launch
@@ -824,6 +832,13 @@ object Playback {
                 Log.w("Tunr", "no similar songs", e)
             }
         }
+    }
+
+    private suspend fun related(seed: Track, have: Set<String>): Track? = try {
+        someone(allowed(Engine.ask<List<Track>>("related_songs", "id" to seed.id)), seed, have, Random.Default).also { Log.i("Tunr", "autoplay from related: ${it?.id}") }
+    } catch (e: EngineError) {
+        Log.w("Tunr", "nothing related, asking a radio", e)
+        null
     }
 
     // Another mix takes the place of the radio's songs to come; the ones picked by hand stay.

@@ -66,6 +66,8 @@ mod plain_vault;
 mod vault;
 #[path = "../../../src/webmusic.rs"]
 mod webmusic;
+#[path = "shim/ytdlp.rs"]
+mod ytdlp;
 #[path = "../../../src/ytm.rs"]
 mod ytm;
 #[path = "../../../src/ytmapi.rs"]

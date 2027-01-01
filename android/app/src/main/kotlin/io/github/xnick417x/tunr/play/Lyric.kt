@@ -241,6 +241,11 @@ object Lyric {
     var translated by mutableStateOf<Pair<String, List<String?>>?>(null)
         private set
 
+    // The language found while translating, by which lyrics it's of.
+    private var heard by mutableStateOf<Pair<String, String>?>(null)
+
+    fun spoken(l: Lyrics) = l.language?.takeIf { it.isNotBlank() }?.let { l.spoken } ?: heard?.takeIf { it.first == "$id ${l.key}" }?.second ?: l.spoken
+
     fun into(l: Lyrics) = translateInto(l.language, Prefs.translateTo.ifEmpty { phone() }, Prefs.translateBack, Prefs.untranslated)
 
     fun words(l: Lyrics) = "$id ${l.key} ${into(l)}" + if (l.language == null) " ${Prefs.untranslated.sorted()}" else ""
@@ -248,12 +253,14 @@ object Lyric {
     suspend fun translate(l: Lyrics) {
         val to = into(l) ?: return
         val key = words(l)
+        val song = id
         if (!Prefs.translate || !Prefs.translateAll || translated?.first == key || l.lines.any { line -> line.translations.any { it.size == 2 && it[0].startsWith(to.take(2)) } }) return
         val found = try {
             Engine.ask<Translated?>("translate_lyrics", "key" to "$id-${l.key.filter(Char::isLetterOrDigit)}", "lines" to l.lines.map { it.text }, "lang" to l.language, "to" to to, "back" to Prefs.translateBack, "detect" to (l.language == null && Prefs.untranslated.isNotEmpty()))
         } catch (e: EngineError) {
             null
         }
+        found?.language?.let { heard = "$song ${l.key}" to it.substringBefore('-').lowercase() }
         // Most sources don't say the language, so what was found while translating counts too.
         val stays = l.language == null && leftAlone(found?.language, Prefs.untranslated)
         val lines = if (stays) l.lines.map { null } else found?.lines

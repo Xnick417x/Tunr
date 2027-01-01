@@ -286,6 +286,7 @@
     <string name="ui_loop_start">यहाँ से लूप शुरू करें</string>
     <string name="ui_loop_stop">लूप बंद करें</string>
     <string name="ui_more_options">अधिक विकल्प</string>
+    <string name="ui_most_played">सबसे अधिक खेला गया</string>
     <string name="ui_new_playlist">नई प्लेलिस्ट</string>
     <string name="ui_next">अगला</string>
     <string name="ui_now_playing">अभी खेल रहा हूँ</string>

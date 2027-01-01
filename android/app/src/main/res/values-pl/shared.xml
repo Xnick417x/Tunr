@@ -286,6 +286,7 @@
     <string name="ui_loop_start">Rozpocznij pętlę tutaj</string>
     <string name="ui_loop_stop">Zatrzymaj pętlę</string>
     <string name="ui_more_options">Więcej opcji</string>
+    <string name="ui_most_played">Najczęściej odtwarzane</string>
     <string name="ui_new_playlist">Nowa playlista</string>
     <string name="ui_next">Następny utwór</string>
     <string name="ui_now_playing">Teraz odtwarzane</string>
