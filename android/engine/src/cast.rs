@@ -140,6 +140,87 @@ impl Stream {
     }
 }
 
+// How long after it's sent the TV plays something, from where it says it is.
+struct Delay {
+    // It's between these two by what it said so far, this many times since then.
+    from: f64,
+    to: f64,
+    times: u32,
+    since: Option<Instant>,
+    found: Option<f64>,
+}
+
+impl Delay {
+    const fn new() -> Self {
+        Self { from: 0.0, to: 0.0, times: 0, since: None, found: None }
+    }
+
+    // `at` is cut off to whole `step`s, and `head` is how much was sent by then.
+    fn hear(&mut self, at: f64, step: f64, head: f64, now: Instant) {
+        let (from, to) = (head - at - step - SLACK, head - at + SLACK);
+        // One that doesn't count says 0, and one still at the stream before is ahead of this.
+        if !at.is_finite() || at <= 0.0 || to < 0.0 || from > MOST {
+            return;
+        }
+        let both = (self.from.max(from), self.to.min(to));
+        // It stopped to load, or this is the first.
+        if self.times == 0 || both.0 > both.1 {
+            (self.from, self.to, self.times, self.since) = (from, to, 1, Some(now));
+            return;
+        }
+        (self.from, self.to) = both;
+        self.times += 1;
+        if self.times >= 4 && self.since.is_some_and(|s| now.saturating_duration_since(s) >= Duration::from_millis(900)) {
+            let found = ((self.from + self.to) / 2.0).max(0.0);
+            if self.found.is_none_or(|f| (f - found).abs() > 0.1) {
+                log::info!("cast: the TV plays {found:.2} s after it's sent");
+            }
+            self.found = Some(found);
+        }
+    }
+
+    fn sure(&self) -> bool {
+        self.times >= 4 && self.to - self.from < 0.35
+    }
+}
+
+// How long asking takes, either way.
+const SLACK: f64 = 0.06;
+const MOST: f64 = 30.0;
+static DELAY: Mutex<Delay> = Mutex::new(Delay::new());
+static SAID: Mutex<Option<(f64, f64)>> = Mutex::new(None);
+
+// Another stream: about as late as the one before, until it's known.
+pub fn began() {
+    let mut d = lock(&DELAY);
+    *d = Delay { found: d.found, ..Delay::new() };
+    *lock(&SAID) = None;
+}
+
+pub fn plays_at(at: f64, step: f64, started: Instant, sent: u64) {
+    let head = (started.elapsed() + BURST).as_secs_f64().min((sent + CHUNK) as f64 / f64::from(RATE));
+    lock(&DELAY).hear(at, step, head, Instant::now());
+}
+
+pub fn says(time: &str) {
+    *lock(&SAID) = seconds(time);
+}
+
+pub fn said() -> Option<(f64, f64)> {
+    lock(&SAID).take()
+}
+
+pub fn sure() -> bool {
+    lock(&DELAY).sure()
+}
+
+// From "0:01:02" or "0:01:02.5", and how exact that is.
+fn seconds(time: &str) -> Option<(f64, f64)> {
+    let parts: Vec<f64> = time.trim().split(':').map(|p| p.parse().ok()).collect::<Option<_>>()?;
+    let [h, m, s] = parts[..] else { return None };
+    Some((h * 3600.0 + m * 60.0 + s, if time.contains('.') { 0.0 } else { 1.0 }))
+}
+
 // Frames handed out one after another: where in all that was sent, and where in the music.
 struct Run {
     at: u64,
@@ -160,11 +241,13 @@ struct Pipe {
     ended: bool,
     // The TV has nothing of this yet, since this time.
     waiting: Option<Instant>,
+    // How long after it's sent the TV plays it, once that's known.
+    late: Option<f64>,
 }
 
 impl Pipe {
     fn new() -> Self {
-        Self { frames: VecDeque::new(), first: 0, next: 0, sent: 0, runs: VecDeque::new(), sent_at: Instant::now(), heard: 0, playing: false, ended: false, waiting: Some(Instant::now()) }
+        Self { frames: VecDeque::new(), first: 0, next: 0, sent: 0, runs: VecDeque::new(), sent_at: Instant::now(), heard: 0, playing: false, ended: false, waiting: Some(Instant::now()), late: None }
     }
 
     fn end(&self) -> u64 {
@@ -201,7 +284,7 @@ impl Pipe {
     fn heard(&mut self, now: Instant) -> u64 {
         if self.playing && self.waiting.is_none() {
             let since = (now.saturating_duration_since(self.sent_at).as_secs_f64() * f64::from(RATE)) as u64;
-            let late = (LATENCY.as_secs_f64() * f64::from(RATE)) as u64;
+            let late = (self.late.unwrap_or(LATENCY.as_secs_f64()) * f64::from(RATE)) as u64;
             if let Some(at) = (self.sent + since.min(CHUNK)).checked_sub(late) {
                 while self.runs.len() > 1 && self.runs[1].at <= at {
                     self.runs.pop_front();
@@ -285,6 +368,7 @@ pub fn found() -> Value {
 // Takes as long as the TV does to come for the sound.
 pub fn connect(id: &str) -> anyhow::Result<Value> {
     leave();
+    *lock(&DELAY) = Delay::new();
     let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
     let tap = || Tap { turn, block: Vec::new(), at: 0 };
     let lost = move || {
@@ -341,7 +425,10 @@ pub fn write(pcm: &[u8]) -> usize {
 
 pub fn heard() -> u64 {
     begin();
-    lock(&PIPE).heard(Instant::now())
+    let late = lock(&DELAY).found;
+    let mut pipe = lock(&PIPE);
+    pipe.late = late;
+    pipe.heard(Instant::now())
 }
 
 fn begin() {
@@ -415,7 +502,7 @@ pub fn flush() {
     if let Some(s) = stream.as_ref().filter(|_| pipe.waiting.is_none()) {
         s.silence();
     }
-    *pipe = Pipe { playing: pipe.playing, ..Pipe::new() };
+    *pipe = Pipe { playing: pipe.playing, late: pipe.late, ..Pipe::new() };
 }
 
 pub fn end() {
@@ -461,6 +548,51 @@ mod tests {
         send(&mut p, 100, now);
         assert_eq!(p.heard(now), 70_560);
         assert_eq!(p.first, 70_560 - KEPT);
+    }
+
+    #[test]
+    fn what_is_heard_follows_the_tvs_own_delay() {
+        let now = Instant::now();
+        let mut p = pipe(12);
+        p.waiting = None;
+        send(&mut p, 900, now);
+        p.late = Some(5.0);
+        assert_eq!(p.heard(now), 4 * u64::from(RATE));
+        // A longer one than thought holds it where it is.
+        p.late = Some(7.0);
+        assert_eq!(p.heard(now), 4 * u64::from(RATE));
+    }
+
+    #[test]
+    fn a_tv_that_says_whole_seconds_tells_its_delay() {
+        let (now, mut d) = (Instant::now(), Delay::new());
+        // It plays 5.3 s after it's sent, and is asked every 190 ms.
+        let ask = |d: &mut Delay, late: f64, n: std::ops::Range<u32>| {
+            for i in n {
+                let t = f64::from(i) * 0.19;
+                d.hear((20.0 + t - late).floor(), 1.0, 20.0 + t, now + Duration::from_secs_f64(t));
+            }
+        };
+        ask(&mut d, 5.3, 0..3);
+        assert!(d.found.is_none() && !d.sure());
+        ask(&mut d, 5.3, 3..12);
+        assert!(d.sure() && (d.found.unwrap() - 5.3).abs() < 0.2, "{:?}", d.found);
+        // It stopped to load for a while.
+        ask(&mut d, 8.0, 12..24);
+        assert!((d.found.unwrap() - 8.0).abs() < 0.2, "{:?}", d.found);
+    }
+
+    #[test]
+    fn a_tv_that_does_not_count_says_nothing() {
+        let (now, mut d) = (Instant::now(), Delay::new());
+        for i in 0..20 {
+            d.hear(0.0, 1.0, 8.0 + f64::from(i), now + Duration::from_secs(i.into()));
+            d.hear(90.0, 0.0, 8.0 + f64::from(i), now + Duration::from_secs(i.into()));
+        }
+        assert!(d.found.is_none());
+        assert_eq!(seconds("0:01:02"), Some((62.0, 1.0)));
+        assert_eq!(seconds("1:00:02.5"), Some((3602.5, 0.0)));
+        assert_eq!(seconds("NOT_IMPLEMENTED"), None);
     }
 
     #[test]
