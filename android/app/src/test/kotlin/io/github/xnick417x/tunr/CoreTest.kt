@@ -40,6 +40,7 @@ import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.paced
 import io.github.xnick417x.tunr.data.withSingers
 import io.github.xnick417x.tunr.data.withWords
+import io.github.xnick417x.tunr.data.eased
 import io.github.xnick417x.tunr.ui.DESK
 import io.github.xnick417x.tunr.ui.Theme
 import io.github.xnick417x.tunr.ui.colorShare
@@ -519,6 +520,42 @@ class CoreTest {
         val other = words.map { l -> l.copy(parts = l.parts.map { it.copy(text = "else ") }) }
         assertEquals(lines.withWords(emptyList()), lines.withWords(listOf(Lyrics("B", "Word", lines = other))))
         assertTrue(lines.withWords(emptyList()).lines.all { it.parts.size > 2 })
+    }
+
+    @Test
+    fun `lines that start too early don't make the words late`() {
+        val names = "golden silver empty valley lantern thunder river morning candle garden winter shadow".split(" ")
+        val song = names.map { "$it drifts over quiet fields tonight" }
+        // Sung from two seconds into each line on, a word every 400 ms.
+        fun sung(i: Int, n: Int) = 10_000 + i * 5_000 + n * 400
+        val early = Lyrics("Q", "Word", lines = song.mapIndexed { i, s ->
+            val from = sung(i, 0) - 2_600
+            LyricLine(from, 5_000, s, s.split(" ").mapIndexed { n, w -> if (n == 0) LyricPart(from, 3_000, "$w ") else LyricPart(sung(i, n), if (n == 5) 400 + 1_000 else 400, "$w ") })
+        })
+        val eased = early.eased()
+        assertTrue(eased.rough)
+        for ((i, l) in eased.lines.withIndex()) for ((n, p) in l.parts.withIndex()) assertEquals(sung(i, n).toFloat(), p.start.toFloat(), 150f)
+        assertEquals(eased, eased.eased())
+        val lines = Lyrics("A", "Line", lines = song.mapIndexed { i, s -> LyricLine(sung(i, 0), 2_300, s) })
+        // Such words aren't lent, and exact lines are shown before them.
+        assertEquals(lines.withWords(emptyList()), lines.withWords(listOf(eased)))
+        assertEquals(1, listOf(eased, lines).best())
+        assertEquals(0, listOf(eased).best())
+        // Held words after a rest stay.
+        val good = Lyrics("L", "Word", lines = song.mapIndexed { i, s -> LyricLine(sung(i, 0), 2_300, s, s.split(" ").mapIndexed { n, w -> LyricPart(sung(i, n), 380, "$w ") }) })
+        assertEquals(lines.withWords(listOf(good)), lines.withWords(listOf(eased, good)))
+        assertEquals(good, good.eased())
+        val held = good.copy(lines = good.lines.map { l -> l.copy(start = l.start - 1_500, parts = l.parts.mapIndexed { n, p -> if (n == 0) p.copy(start = p.start - 1_500, dur = 1_880) else p }) })
+        assertEquals(held, held.eased())
+    }
+
+    @Test
+    fun `borrowed words are done when the next line starts`() {
+        val song = listOf("Golden morning over silver rivers", "Dancing through the empty valley", "Nobody remembers yesterday evening", "Carry every lantern homeward", "Whisper underneath the thunder")
+        val words = Lyrics("B", "Word", lines = song.mapIndexed { i, s -> LyricLine(i * 2_500, 2_500, s, s.split(" ").mapIndexed { n, w -> LyricPart(i * 2_500 + n * 500, 500, "$w ") }) })
+        val lines = Lyrics("A", "Line", lines = song.mapIndexed { i, s -> LyricLine(i * 2_200, 1_900, s) })
+        val made = lines.withWords(listOf(words)).lines
+        for ((a, b) in made.zipWithNext()) assertTrue(a.parts.all { it.start + it.dur <= b.start && it.dur > 0 })
     }
 
     @Test

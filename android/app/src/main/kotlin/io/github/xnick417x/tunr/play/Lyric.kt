@@ -28,6 +28,7 @@ import java.util.zip.GZIPOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import io.github.xnick417x.tunr.data.early
+import io.github.xnick417x.tunr.data.eased
 import io.github.xnick417x.tunr.data.fitted
 import io.github.xnick417x.tunr.data.madeForIt
 import io.github.xnick417x.tunr.data.LYRIC_SOURCES
@@ -99,9 +100,11 @@ object Lyric {
 
     fun pick(i: Int) {
         val to = sources.getOrNull(i) ?: return
-        if (to !== now) {
+        if (i != picked) {
+            // By its place, as the same lyrics loaded again are another copy. Held ones that no source has are first.
+            val at = i - (sources.size - ready.size)
             release()
-            put(ready, ready.indexOfFirst { it === to }.coerceAtLeast(0))
+            put(ready, at.coerceIn(ready.indices))
         }
         hand = to.key
         store.edit().putString("pick $id", hand).apply()
@@ -203,7 +206,7 @@ object Lyric {
     private class Checked(val at: Long, val order: List<String>, val off: List<String>, val shown: String, val lyrics: List<Lyrics>, val way: Int = 0)
 
     // Goes up when lyrics are matched in a better way, so that those checked before are checked again.
-    private const val WAY = 2
+    private const val WAY = 3
 
     private val checked get() = App.folder("checked-lyrics")
 
@@ -322,10 +325,10 @@ object Lyric {
             // Also when the listener would rather have what only the backup knows.
             val wanted = hand != null && hand != "own" && found.none { it.key == hand } ||
                 order != LYRIC_SOURCES && order.indexOf("NetEase Cloud Music") < order.indexOf(found.getOrNull(found.preferred(order, ms))?.source() ?: "YouTube Music")
-            if (found.none { it.sync == "Word" } || wanted) {
+            if (found.none { it.sync == "Word" && !it.rough } || wanted) {
                 found = found.and(backup(t).without(off))
                 // Without a connection, those saved with a download can be better than what was answered.
-                val saved = if (found.any { it.synced }) null else Downloads.lyrics(t.id)?.without(off)
+                val saved = if (found.any { it.synced }) null else Downloads.lyrics(t.id)?.without(off)?.map(Lyrics::eased)
                 if (saved != null && (found.isEmpty() || saved.any { it.synced })) found = saved
                 show(found, ms)
             }
@@ -421,15 +424,15 @@ object Lyric {
         0
     }
 
-    private suspend fun first(t: Track): List<Lyrics> = Engine.ask("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t))
+    private suspend fun first(t: Track): List<Lyrics> = Engine.ask<List<Lyrics>>("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t)).map(Lyrics::eased)
 
     private suspend fun backup(t: Track): List<Lyrics> {
         val found = try {
             Engine.ask<List<Lyrics>>("lyrics", "track" to json.encodeToJsonElement(Track.serializer(), t), "backup" to true, "netease" to ("NetEase Cloud Music" !in Prefs.sourcesOff))
         } catch (e: EngineError) {
             emptyList()
-        }
-        return withContext(Dispatchers.IO) { if (found.any { it.sync == "Word" }) found.also { keep(t.id, it) } else kept(t.id) ?: found }
+        }.map(Lyrics::eased)
+        return withContext(Dispatchers.IO) { if (found.any { it.sync == "Word" }) found.also { keep(t.id, it) } else kept(t.id)?.map(Lyrics::eased) ?: found }
     }
 
     // Word times found once stay on the phone, so a song keeps them when their source is gone.
@@ -452,7 +455,7 @@ object Lyric {
 
     suspend fun fetch(asked: Track): List<Lyrics> = fetched(if ((asked.duration ?: 0) > 0) asked else asked.copy(duration = told(asked)))
 
-    private suspend fun fetched(t: Track): List<Lyrics> = first(t).let { l -> if (l.any { it.sync == "Word" }) l else l.and(backup(t)) }
+    private suspend fun fetched(t: Track): List<Lyrics> = first(t).let { l -> if (l.any { it.sync == "Word" && !it.rough }) l else l.and(backup(t)) }
 
     val list = ListSerializer(Lyrics.serializer())
 }

@@ -255,6 +255,8 @@ data class Lyrics(
     val own: Boolean = false,
     // Its accented letters are lost.
     val garbled: Boolean = false,
+    // Its lines started too early, so its words are only about right.
+    val rough: Boolean = false,
 ) {
     // Most sources don't say the language, and some say English of any, but its letters can tell.
     val spoken by lazy { language?.takeWhile(Char::isLetter)?.lowercase()?.ifEmpty { null }.let { told -> if (told in SCRIPTS) told else written() ?: told } }

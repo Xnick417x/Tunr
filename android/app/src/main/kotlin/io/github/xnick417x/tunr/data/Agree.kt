@@ -133,9 +133,14 @@ private fun List<Lyrics>.legible(good: List<Int>) = good.filter { !this[it].garb
 fun List<Lyrics>.best(songMs: Long = 0): Int {
     val good = legible(trusted(songMs).ifEmpty { indices.toList() })
     val top = good.firstOrNull() ?: return 0
-    // Times for each word are worth more than the order, where the lines start together.
-    val first = if (this[top].sync != "Line") top else good.firstOrNull { this[it].sync == "Word" && abs(this[it].behind(this[top]) ?: Int.MAX_VALUE) <= 500 } ?: top
-    return good.firstOrNull { this[it].duet && this[it].timing >= this[first].timing } ?: first
+    fun near(i: Int, ms: Int) = abs(this[i].behind(this[top]) ?: Int.MAX_VALUE) <= ms
+    // Times for each word are worth more than the order, where the lines start together, and exact lines more than rough words.
+    val first = when {
+        this[top].rough -> good.filter { !this[it].rough && this[it].synced && near(it, 1_500) }.maxByOrNull { this[it].timing } ?: top
+        this[top].sync != "Line" -> top
+        else -> good.firstOrNull { this[it].sync == "Word" && !this[it].rough && near(it, 500) } ?: top
+    }
+    return good.firstOrNull { this[it].duet && !this[it].rough && this[it].timing >= this[first].timing } ?: first
 }
 
 val LYRIC_SOURCES = listOf("Better Lyrics", "Unison", "BiniLyrics", "QQ Music", "KuGou", "LRCLib", "NetEase Cloud Music", "YouTube Music")

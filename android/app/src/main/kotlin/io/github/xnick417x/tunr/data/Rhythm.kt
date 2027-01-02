@@ -21,6 +21,37 @@ private fun LyricLine.words(): List<Word> {
     return all.map { Word(plain(it.text), it.start, it.dur) }.filter { it.text.isNotEmpty() }
 }
 
+// Some sources start a line where the one before ends, and its first word lasts until the second is sung.
+fun Lyrics.eased(): Lyrics {
+    if (sync != "Word" || rough || own) return this
+    val told = lines.map { it.words() }
+    fun usual(w: List<Word>) = w.drop(1).map { it.dur }.sorted().let { it[it.size / 2] }
+    fun held(w: List<Word>) = w.size > 3 && w[0].dur > maxOf(400, usual(w) * 2)
+    val long = told.count { it.size > 3 }
+    // A singer can hold a first word, but not in most lines and right from the end of the line before.
+    val early = told.indices.count { n -> n > 0 && held(told[n]) && told[n - 1].lastOrNull()?.let { told[n][0].start <= it.start + it.dur + 50 } == true }
+    if (long < 8 || early < long * 0.4f) return this
+    return copy(rough = true, lines = lines.mapIndexed { n, l ->
+        val w = told[n]
+        if (!held(w)) return@mapIndexed l
+        val (from, end) = w[0].start to w[0].start + w[0].dur
+        val to = end - maxOf(usual(w) * 6 / 5, 150)
+        fun at(t: Int) = if (t >= end) t else to + ((t - from).coerceAtLeast(0).toLong() * (end - to) / (end - from)).toInt()
+        l.copy(start = maxOf(l.start, to), dur = (l.start + l.dur - maxOf(l.start, to)).coerceAtLeast(1), parts = l.parts.map { p -> if (p.bg) p else at(p.start).let { s -> p.copy(start = s, dur = at(p.start + p.dur) - s) } })
+    })
+}
+
+// Words that go on into the next line are sung a little faster, so that the line is full by then.
+private fun List<LyricPart>.within(end: Int): List<LyricPart> {
+    val from = firstOrNull()?.start ?: return this
+    val last = maxOf { it.start + it.dur }
+    if (last <= end || end - from < 200) return this
+    val tail = last().start
+    if (end - tail >= 200) return map { it.copy(dur = minOf(it.dur, end - it.start)) }
+    fun at(t: Int) = from + ((t - from).toLong() * (end - from) / (last - from)).toInt()
+    return map { p -> at(p.start).let { p.copy(start = it, dur = (at(p.start + p.dur) - it).coerceAtLeast(1)) } }
+}
+
 // Which word of the second list each of the first one's is, in order, by the longest run of equal ones.
 private fun match(a: List<String>, b: List<String>): IntArray {
     val best = Array(a.size + 1) { IntArray(b.size + 1) }
@@ -39,11 +70,12 @@ private fun match(a: List<String>, b: List<String>): IntArray {
 // Lyrics timed by the line, with the times of their words from another source or release, moved to where this one's lines start.
 fun Lyrics.withWords(others: List<Lyrics>): Lyrics {
     if (sync != "Line") return this
-    val pieces = lines.map { l -> if (l.instrumental || l.parts.isNotEmpty()) emptyList() else l.paced() }
+    val pieces = lines.mapIndexed { n, l -> if (l.instrumental || l.parts.isNotEmpty()) emptyList() else l.paced().within(lines.getOrNull(n + 1)?.start?.takeIf { it > l.start } ?: Int.MAX_VALUE) }
     val mine = pieces.flatMapIndexed { n, l -> l.indices.map { n to it } }.filter { (n, i) -> plain(pieces[n][i].text).isNotEmpty() }
     val names = mine.map { (n, i) -> plain(pieces[n][i].text) }
     if (names.size !in 1..3000) return this
-    val (from, to) = others.filter { it.sync == "Word" }.map { o -> o.lines.flatMap { it.words() } }.filter { it.size in 1..3000 }
+    // Words spread over their line are closer than rough times.
+    val (from, to) = others.filter { it.sync == "Word" && !it.rough }.map { o -> o.lines.flatMap { it.words() } }.filter { it.size in 1..3000 }
         .map { it to match(names, it.map(Word::text)) }.maxByOrNull { (_, to) -> to.count { it >= 0 } } ?: return guessed(pieces)
     // Too few in common is another song's.
     if (to.count { it >= 0 } < names.size * 0.6f) return guessed(pieces)
@@ -75,7 +107,7 @@ fun Lyrics.withWords(others: List<Lyrics>): Lyrics {
             val next = starts.getOrNull(i + 1) ?: Int.MAX_VALUE
             val dur = (real[n to i]?.dur ?: p.dur).coerceAtMost(next - starts[i]).coerceAtLeast(1)
             p.copy(start = starts[i], dur = dur)
-        })
+        }.within(end))
     })
 }
 
