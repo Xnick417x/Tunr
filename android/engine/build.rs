@@ -47,12 +47,13 @@ const DLNA_LOAD: (&str, &str) = (
 const COVER: (&str, &str) = ("        if asked != path {", "        if how != \"POST\" && asked.strip_suffix(\".jpg\").is_some_and(|a| path.strip_suffix(\".wav\") == Some(a)) {\n            crate::cast::give_cover(s);\n            return Ok(None);\n        }\n        if asked != path {");
 
 // Where in the stream the TV says it is, for how far behind what it's sent it plays.
-const PLACE: [(&str, &str); 7] = [
+const PLACE: [(&str, &str); 9] = [
+    ("                while sent < due && ctls.is_empty() && !stop.load(Ordering::Relaxed) {\n                    chunk.clear();\n", "                while sent < due && !crate::cast::holds(started, sent) && ctls.is_empty() && !stop.load(Ordering::Relaxed) {\n                    chunk.clear();\n"),
     ("        let mut media_session = None;\n", "        let mut media_session = None;\n        let mut asked = Instant::now();\n"),
     ("                waiting_for_sound = true;\n                playback = Playback::Streaming;\n", "                waiting_for_sound = true;\n                playback = Playback::Streaming;\n                crate::cast::began();\n"),
     (
         "                        media_session = status[\"mediaSessionId\"].as_u64().filter(|_| status[\"playerState\"] != \"IDLE\");\n",
-        "                        media_session = status[\"mediaSessionId\"].as_u64().filter(|_| status[\"playerState\"] != \"IDLE\");\n                        if status[\"playerState\"] == \"PLAYING\" && !waiting_for_sound && let Some(at) = status[\"currentTime\"].as_f64() {\n                            crate::cast::plays_at(at, 0.0, started, sent);\n                        }\n",
+        "                        media_session = status[\"mediaSessionId\"].as_u64().filter(|_| status[\"playerState\"] != \"IDLE\");\n                        if status[\"playerState\"] == \"PLAYING\" && !waiting_for_sound && let Some(at) = status[\"currentTime\"].as_f64() {\n                            crate::cast::plays_at(at, 0.0, started);\n                        }\n",
     ),
     (
         "            // Drop silence at real-time pace before the burst so a seek that is\n",
@@ -60,10 +61,11 @@ const PLACE: [(&str, &str); 7] = [
     ),
     (
         "            for playing in states.try_iter() {\n",
-        "            if let Some((at, step)) = crate::cast::said() && want.mode == Mode::Playing && !want.stale && feed.begun {\n                crate::cast::plays_at(at, step, feed.started, feed.sent);\n            }\n            for playing in states.try_iter() {\n",
+        "            if let Some((at, step)) = crate::cast::said() && want.mode == Mode::Playing && !want.stale && feed.begun {\n                crate::cast::plays_at(at, step, feed.started);\n            }\n            for playing in states.try_iter() {\n",
     ),
     ("                    (silent, hung_up, plays, idle) = (None, None, false, 0);\n", "                    (silent, hung_up, plays, idle) = (None, None, false, 0);\n                    crate::cast::began();\n"),
     ("        self.tell(\"Pause\", &[], TIMEOUT, stop).inspect_err(|e| log::info!(\"dlna: it won't pause: {e:#}\")).is_ok()\n", "        // One that is still starting says no, and can a moment later.\n        let began = Instant::now();\n        loop {\n            match self.tell(\"Pause\", &[], TIMEOUT, stop) {\n                Ok(()) => return true,\n                Err(e) if busy(&e) && began.elapsed() < Duration::from_secs(4) && !stop.load(Ordering::Relaxed) => {\n                    let _ = self.fetch.serve();\n                    std::thread::sleep(ASK_AGAIN);\n                }\n                Err(e) => {\n                    log::info!(\"dlna: it won't pause: {e:#}\");\n                    return false;\n                }\n            }\n        }\n"),
+    ("            if due < self.sent + CHUNK {\n", "            if due < self.sent + CHUNK || crate::cast::holds(self.started, self.sent) {\n"),
 ];
 const PLACE_ASKED: (&str, &str) = (
     "                        let _ = tell.send(matches!(state.as_deref(), Some(\"PLAYING\" | \"TRANSITIONING\")));\n",
@@ -93,7 +95,7 @@ fn speakers() {
     };
     cut("dlna.rs", "", "\n#[cfg(test)]\nmod tests", "dlna.rs");
     cut("chromecast.rs", "", "\n#[cfg(test)]\nmod tests", "chromecast.rs");
-    let place = PLACE.iter().enumerate().map(|(i, (_, to))| (if i < 4 { "chromecast.rs" } else { "dlna.rs" }, *to)).chain([("dlna.rs", PLACE_ASKED.1)]);
+    let place = PLACE.iter().enumerate().map(|(i, (_, to))| (if i < 5 { "chromecast.rs" } else { "dlna.rs" }, *to)).chain([("dlna.rs", PLACE_ASKED.1)]);
     for (file, with) in place.chain([("chromecast.rs", ASKING.1), ("chromecast.rs", FIRST.1), ("dlna.rs", FETCH.1), ("chromecast.rs", CAST_SONG.1), ("dlna.rs", DLNA_SONG.1), ("dlna.rs", DLNA_LOAD.1), ("chromecast.rs", COVER.1)]) {
         let made = std::fs::read_to_string(Path::new(&std::env::var("OUT_DIR").unwrap()).join(file)).unwrap();
         assert!(made.contains(with), "what Tunr changes moved in src/{file}: {with}");

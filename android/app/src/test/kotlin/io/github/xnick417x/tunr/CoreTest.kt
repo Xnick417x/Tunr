@@ -1167,6 +1167,23 @@ class CoreTest {
     }
 
     @Test
+    fun `lyrics wait while a TV still loads`() {
+        val clock = io.github.xnick417x.tunr.data.Clock()
+        var t = 1_000_000_000L
+        fun frame(real: Long): Long { t += 8_333_333L; return clock.at(t, real, true, 1f) }
+        repeat(200) { frame(10_000L + it * 8) }
+        // Moved to another place, and there's nothing of it yet for 6 s.
+        assertEquals(setOf(49_000L), List(720) { frame(49_000L) }.toSet())
+        val on = List(240) { frame(49_000L + it * 8) }
+        assertEquals(on.sorted(), on)
+        assertTrue("${on.last()}", on.last() in 50_850..51_050)
+        // It stops to load in between: a little on, and then it waits as well.
+        val stuck = List(720) { frame(51_000L) }
+        assertEquals(stuck.sorted(), stuck)
+        assertTrue("${stuck.last()}", stuck.last() - 51_000 in -150..400)
+    }
+
+    @Test
     fun `hidden songs and artists are left out, unless they were picked`() {
         fun t(id: String, vararg by: String) = Track(id, id, by.map { Link(it, it) })
         val all = listOf(t("1", "a"), t("2", "b"), t("3", "a", "b"), t("4", "c"))
