@@ -21,11 +21,16 @@ egui = { path = "egui" }
 flate2 = { version = "1.1.10", default-features = false, features = ["zlib-rs"] }
 fluent-templates = "0.15.1"
 futures-util = { version = "0.3.34", default-features = false, features = ["std", "sink"] }
+getrandom = "0.3.4"
+if-addrs = "0.15.0"
 jni = "0.21.1"
 libc = "0.2"
 log = { version = "0.4.34", features = ["release_max_level_info"] }
 localzone = "0.3.1"
+mdns-sd = "0.22.0"
+native-tls = { path = "native-tls" }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "gzip", "json", "socks"] }
+rodio = { path = "rodio" }
 roxmltree = "0.21.1"
 rquickjs = { version = "0.15.0", features = ["bindgen"] }
 serde = { version = "1.0.229", features = ["derive"] }

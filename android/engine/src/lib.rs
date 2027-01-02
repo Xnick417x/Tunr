@@ -10,10 +10,19 @@ mod audio_cache;
 mod backend;
 #[path = "../../../src/cache.rs"]
 mod cache;
+mod chromecast {
+    include!(concat!(env!("OUT_DIR"), "/chromecast.rs"));
+}
 #[path = "../../../src/covers.rs"]
 mod covers;
+mod dash {
+    include!(concat!(env!("OUT_DIR"), "/plain.rs"));
+}
 #[path = "shim/deeplink.rs"]
 mod deeplink;
+mod dlna {
+    include!(concat!(env!("OUT_DIR"), "/dlna.rs"));
+}
 #[path = "../../../src/dns.rs"]
 mod dns;
 #[path = "shim/downloads.rs"]
@@ -42,6 +51,9 @@ mod lyrics;
 mod lyrics_cache;
 #[path = "../../../src/model.rs"]
 mod model;
+mod notify {
+    include!(concat!(env!("OUT_DIR"), "/xml_escape.rs"));
+}
 #[path = "../../../src/proxy.rs"]
 mod proxy;
 #[path = "shim/recap.rs"]
@@ -77,6 +89,8 @@ mod ytmapi;
 mod api;
 #[warn(clippy::all)]
 mod bridge;
+#[warn(clippy::all)]
+mod cast;
 #[warn(clippy::all)]
 mod names;
 #[warn(clippy::all)]

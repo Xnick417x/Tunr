@@ -1,0 +1,10 @@
+[package]
+name = "native-tls"
+version = "0.2.18"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+description = "The little of native-tls the shared sources name, through rustls"
+
+[dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
