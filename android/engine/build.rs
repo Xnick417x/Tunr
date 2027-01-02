@@ -43,6 +43,13 @@ const DLNA_LOAD: (&str, &str) = (
     "fn load(&mut self, stop: &AtomicBool) -> anyhow::Result<()> {\n        let began = Instant::now();\n        loop {\n            let Err(e) = self.load_as(&crate::cast::for_dlna(&self.fetch.server.url(self.fetch.n + 1)), stop) else { return Ok(()) };\n            log::info!(\"dlna: it didn't take the song: {e:#}\");\n            // It asks on its screen whether this phone may play (606), or is still at what it did before.\n            let asking = matches!(e.downcast_ref(), Some(Failure::Refused(606)));\n            if stop.load(Ordering::Relaxed) || !matches!(e.downcast_ref(), Some(Failure::Refused(_))) {\n                return Err(e);\n            }\n            if !asking && !busy(&e) {\n                // Some turn a song down for what's said about it.\n                return self.load_as(crate::cast::NAMELESS, stop);\n            }\n            if began.elapsed() > Duration::from_secs(if asking { 40 } else { 15 }) {\n                return Err(e);\n            }\n            std::thread::sleep(Duration::from_millis(if asking { 1_500 } else { 400 }));\n        }\n    }\n\n    fn load_as(&mut self, song: &str, stop: &AtomicBool) -> anyhow::Result<()> {",
 );
 
+// An LG gets its music at once after a skip or scrub, and not when Tunr is done waiting for its answer.
+const DLNA_START: [(&str, &str); 3] = [
+    ("        let mut played = self.tell_to_play(stop);\n", "        let mut played = self.tell_to_start(stop);\n"),
+    ("                played = self.tell_to_play(stop);\n                asked = ", "                played = self.tell_to_start(stop);\n                asked = "),
+    ("    fn tell_to_play(", "    // Tells it to play, until it says so or comes for the stream: an LG answers only once it has\n    // some seconds of the music, which goes out after this.\n    fn tell_to_start(&mut self, stop: &AtomicBool) -> anyhow::Result<()> {\n        let before = std::mem::take(&mut self.fetch.came);\n        let (tell, told) = unbounded();\n        let transport = self.speaker.transport.clone();\n        std::thread::Builder::new().name(\"dlna-play\".into()).spawn(move || {\n            let _ = tell.send(transport.call(\"Play\", &[(\"Speed\", \"1\")], FETCH_WAIT, &mut || true).map(drop));\n        })?;\n        let until = Instant::now() + TIMEOUT;\n        loop {\n            self.fetch.serve()?;\n            if self.fetch.came {\n                return Ok(());\n            }\n            let said = told.try_recv().ok();\n            if said.is_some() || Instant::now() > until {\n                self.fetch.came = before;\n                return said.unwrap_or_else(|| bail!(\"no answer\"));\n            }\n            if stop.load(Ordering::Relaxed) {\n                bail!(\"stopped\");\n            }\n            std::thread::sleep(Duration::from_millis(5));\n        }\n    }\n\n    fn tell_to_play("),
+];
+
 // The cover is asked for at the stream's own address, and some come for it only here.
 const COVER: (&str, &str) = ("        if asked != path {", "        if how != \"POST\" && asked.strip_suffix(\".jpg\").is_some_and(|a| path.strip_suffix(\".wav\") == Some(a)) {\n            crate::cast::give_cover(s);\n            return Ok(None);\n        }\n        if asked != path {");
 
@@ -90,12 +97,15 @@ fn speakers() {
         let named = text.replace(CAST_SONG.0, CAST_SONG.1).replace(DLNA_SONG.0, DLNA_SONG.1).replace(DLNA_LOAD.0, DLNA_LOAD.1).replace(COVER.0, COVER.1).replace(MEASURED, "pub fn size(");
         // A TV asks on its screen whether this phone may play, and that takes its owner a while.
         let named = named.replace(FIRST.0, FIRST.1).replace(ASKING.0, ASKING.1).replace(FETCH.0, FETCH.1);
-        let named = PLACE.iter().chain([&PLACE_ASKED]).fold(named, |text, (from, to)| text.replace(from, to));
+        let named = PLACE.iter().chain([&PLACE_ASKED]).chain(&DLNA_START).fold(named, |text, (from, to)| text.replace(from, to));
         std::fs::write(Path::new(&std::env::var("OUT_DIR").unwrap()).join(name), named).unwrap();
     };
     cut("dlna.rs", "", "\n#[cfg(test)]\nmod tests", "dlna.rs");
+    let made = Path::new(&std::env::var("OUT_DIR").unwrap()).join("dlna.rs");
+    let text = std::fs::read_to_string(&made).unwrap();
+    std::fs::write(&made, text + "\n#[cfg(test)]\nmod scrub {\n    include!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/src/scrub.rs\"));\n}\n").unwrap();
     cut("chromecast.rs", "", "\n#[cfg(test)]\nmod tests", "chromecast.rs");
-    let place = PLACE.iter().enumerate().map(|(i, (_, to))| (if i < 5 { "chromecast.rs" } else { "dlna.rs" }, *to)).chain([("dlna.rs", PLACE_ASKED.1)]);
+    let place = PLACE.iter().enumerate().map(|(i, (_, to))| (if i < 5 { "chromecast.rs" } else { "dlna.rs" }, *to)).chain([("dlna.rs", PLACE_ASKED.1)]).chain(DLNA_START.map(|(_, to)| ("dlna.rs", to)));
     for (file, with) in place.chain([("chromecast.rs", ASKING.1), ("chromecast.rs", FIRST.1), ("dlna.rs", FETCH.1), ("chromecast.rs", CAST_SONG.1), ("dlna.rs", DLNA_SONG.1), ("dlna.rs", DLNA_LOAD.1), ("chromecast.rs", COVER.1)]) {
         let made = std::fs::read_to_string(Path::new(&std::env::var("OUT_DIR").unwrap()).join(file)).unwrap();
         assert!(made.contains(with), "what Tunr changes moved in src/{file}: {with}");
