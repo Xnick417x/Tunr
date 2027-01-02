@@ -110,8 +110,8 @@ fun VersionSwitch(e: Entry) {
         if (s != null) Playback.swap(e.key, s.first, -s.second) else Picture.leave(e.track)
     }
     fun video() {
-        // An episode's sound and picture are one upload.
-        if (e.track.moves || e.track.episode) return Picture.ask(e.track)
+        // An episode's sound and picture are one upload, and so are a broadcast's.
+        if (e.track.moves || e.track.episode || Now.live) return Picture.ask(e.track)
         songs.entries.find { it.value.first.id == e.track.id }?.let { (id, s) ->
             videos[id]?.let { v ->
                 Picture.ask(v)

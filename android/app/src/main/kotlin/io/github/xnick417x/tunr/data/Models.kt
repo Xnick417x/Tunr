@@ -36,6 +36,8 @@ data class Track(
     @SerialName("stands_for") val standsFor: String? = null,
     // "live", or "station" for an artist's own.
     val live: String? = null,
+    // When it came out, which only some lists say.
+    val year: Int? = null,
 ) {
     val artist get() = artists.joinToString(", ") { it.name }
     // An episode's show stands where a song's artist does.
