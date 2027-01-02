@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.ForwardingPlayer
@@ -21,6 +22,8 @@ import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
 import androidx.media3.exoplayer.audio.ForwardingAudioOutputProvider
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Resample
+import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.data.at
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.Native
 import io.github.xnick417x.tunr.ui.Toasts
@@ -30,6 +33,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -61,6 +65,7 @@ object Cast {
         private set
     private var job: Job? = null
     private var watch: Job? = null
+    private var told: Job? = null
     private var volumes: Job? = null
 
     // While the list is open.
@@ -81,6 +86,7 @@ object Cast {
     fun play(scope: CoroutineScope, context: Context, screen: Screen?) {
         if (screen == to && joining == null) return
         job?.cancel()
+        told?.cancel()
         joining = screen
         job = scope.launch {
             if (on) {
@@ -89,10 +95,13 @@ object Cast {
             }
             Engine.call("cast_leave")
             if (screen == null) return@launch
+            Playback.track?.let { tell(it) }
+            told = scope.launch { snapshotFlow { Playback.track }.filterNotNull().collect(::tell) }
             val joined = runCatching { Engine.ask<Joined>("cast_to", "id" to screen.id) }.getOrElse { Joined("failed") }
             if (joining != screen) return@launch
             joining = null
             if (joined.why != null) {
+                told?.cancel()
                 val why = when (joined.why) {
                     "unreachable" -> R.string.tv_unreachable
                     "refused" -> R.string.tv_refused
@@ -117,10 +126,17 @@ object Cast {
         }
     }
 
+    // The TV shows it, with its cover. How far into the song it is matters only as one goes on into the next.
+    private suspend fun tell(t: Track) {
+        val back = Playback.place.takeIf { it <= 1_000 } ?: 0
+        Engine.call("cast_song", "id" to t.id, "title" to t.title, "artist" to t.artist, "album" to t.album?.name.orEmpty(), "cover" to t.thumbs.at(800)?.takeIf { it.startsWith("http") }.orEmpty(), "back" to back)
+    }
+
     private fun leave() {
         on = false
         to = null
         watch?.cancel()
+        told?.cancel()
     }
 
     fun setVolume(scope: CoroutineScope, v: Float) {

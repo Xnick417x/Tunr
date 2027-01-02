@@ -16,6 +16,61 @@ const START: u64 = (BURST.as_secs() + 1) * RATE as u64;
 // A live stream may never have that much.
 const PATIENCE: Duration = Duration::from_secs(4);
 const BLOCK: usize = 441;
+// Of what was heard, as much stays to go back to.
+const KEPT: u64 = RATE as u64;
+
+pub const NAMELESS: &str = "<dc:title>Tunr</dc:title>";
+
+#[derive(Clone, Default, serde::Deserialize)]
+#[serde(default)]
+pub struct Song {
+    id: String,
+    title: String,
+    artist: String,
+    album: String,
+    cover: String,
+}
+
+// What plays, and the song the TV was last told of.
+static SONG: Mutex<Option<Song>> = Mutex::new(None);
+static TOLD: Mutex<String> = Mutex::new(String::new());
+
+fn telling() -> Option<Song> {
+    let song = lock(&SONG).clone().filter(|s| !s.title.is_empty());
+    *lock(&TOLD) = song.as_ref().map(|s| s.id.clone()).unwrap_or_default();
+    song
+}
+
+pub fn for_cast() -> Value {
+    cast_song(telling())
+}
+
+fn cast_song(song: Option<Song>) -> Value {
+    let Some(s) = song else { return json!({ "metadataType": 0, "title": "Tunr" }) };
+    let mut v = json!({ "metadataType": 3, "title": s.title });
+    for (key, value) in [("artist", s.artist), ("albumName", s.album)] {
+        if !value.is_empty() {
+            v[key] = value.into();
+        }
+    }
+    if !s.cover.is_empty() {
+        v["images"] = json!([{ "url": s.cover }]);
+    }
+    v
+}
+
+pub fn for_dlna() -> String {
+    dlna_song(telling())
+}
+
+fn dlna_song(song: Option<Song>) -> String {
+    let Some(s) = song else { return NAMELESS.to_owned() };
+    [("dc:title", s.title), ("dc:creator", s.artist.clone()), ("upnp:artist", s.artist), ("upnp:album", s.album), ("upnp:albumArtURI", s.cover)]
+        .into_iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(tag, value)| format!("<{tag}>{}</{tag}>", crate::notify::xml_escape(&value)))
+        .collect()
+}
 
 enum Stream {
     Dlna(dlna::Stream),
@@ -112,16 +167,16 @@ impl Pipe {
                     self.heard = self.heard.max(r.frame + (at - r.at).min(r.len));
                 }
             }
-            let gone = (self.heard - self.first) as usize;
-            self.frames.drain(..gone);
-            self.first = self.heard;
+            let gone = self.heard.saturating_sub(KEPT).saturating_sub(self.first);
+            self.frames.drain(..gone as usize);
+            self.first += gone;
         }
         self.heard
     }
 
-    // What was sent but not heard is sent again.
-    fn rewind(&mut self, now: Instant) {
-        self.next = self.heard;
+    // What was sent but not heard is sent again, and the last `back` frames that were.
+    fn rewind(&mut self, now: Instant, back: u64) {
+        self.next = self.heard.saturating_sub(back).max(self.first);
         self.sent = 0;
         self.runs.clear();
         self.waiting = Some(now);
@@ -253,7 +308,28 @@ fn begin() {
         && pipe.ready(Instant::now())
     {
         pipe.waiting = None;
+        // The stream it has is another song's, by its name there.
+        if lock(&SONG).as_ref().is_some_and(|s| s.id != *lock(&TOLD)) {
+            s.silence();
+        }
         s.start();
+    }
+}
+
+// `back` is how far into it the music is. A TV takes a new name and cover only with a new
+// stream, which a skip brings along; a song that just goes on into the next gets one here.
+pub fn song(song: Song, back: Duration) {
+    let other = song.id != *lock(&TOLD);
+    *lock(&SONG) = Some(song);
+    let stream = lock(&STREAM);
+    let mut pipe = lock(&PIPE);
+    if let Some(s) = stream.as_ref().filter(|_| other && pipe.playing && pipe.waiting.is_none()) {
+        let now = Instant::now();
+        pipe.heard(now);
+        s.silence();
+        pipe.rewind(now, (back.as_secs_f64() * f64::from(RATE)) as u64);
+        drop((stream, pipe));
+        begin();
     }
 }
 
@@ -276,7 +352,7 @@ pub fn play(on: bool) {
         (false, Stream::Dlna(d)) if d.pauses() => d.pause(),
         (false, _) => {
             s.silence();
-            pipe.rewind(now);
+            pipe.rewind(now, 0);
         }
         (true, Stream::Dlna(d)) if s.pauses() => {
             pipe.sent_at = now;
@@ -285,7 +361,7 @@ pub fn play(on: bool) {
         // It wouldn't pause after all, and lost what it had.
         (true, _) => {
             s.silence();
-            pipe.rewind(now);
+            pipe.rewind(now, 0);
         }
     }
 }
@@ -338,7 +414,10 @@ mod tests {
         send(&mut p, 100, now);
         assert_eq!(p.heard(now), 26_460);
         assert_eq!(p.heard(now + Duration::from_millis(50)), 28_665);
-        assert_eq!(p.first, 28_665);
+        assert_eq!(p.first, 0);
+        send(&mut p, 100, now);
+        assert_eq!(p.heard(now), 70_560);
+        assert_eq!(p.first, 70_560 - KEPT);
     }
 
     #[test]
@@ -362,11 +441,31 @@ mod tests {
         p.waiting = None;
         send(&mut p, 900, now);
         let heard = p.heard(now);
-        p.rewind(now);
+        p.rewind(now, 0);
         assert!(p.ready(now));
         p.waiting = None;
         assert_eq!(send(&mut p, 1, now)[0][0], (heard % 30_000) as i16 + 1);
         assert_eq!(p.heard(now), heard);
+        // A song's first moment again, which doesn't count as heard twice.
+        p.rewind(now, 4_410);
+        p.waiting = None;
+        assert_eq!(send(&mut p, 1, now)[0][0], ((heard - 4_410) % 30_000) as i16 + 1);
+        send(&mut p, 839, now);
+        assert_eq!(p.heard(now), heard);
+        p.rewind(now, 1_000_000);
+        assert_eq!(p.next, p.first);
+    }
+
+    #[test]
+    fn the_tv_is_told_the_song_and_its_cover() {
+        let song = Song { id: "a".into(), title: "Rock & <Roll>".into(), artist: "Someone".into(), cover: "https://example.com/c=w800?a&b".into(), ..Song::default() };
+        let v = cast_song(Some(song.clone()));
+        assert_eq!((v["title"].as_str(), v["images"][0]["url"].as_str(), v.get("albumName")), (Some("Rock & <Roll>"), Some("https://example.com/c=w800?a&b"), None));
+        assert_eq!(
+            dlna_song(Some(song)),
+            "<dc:title>Rock &amp; &lt;Roll&gt;</dc:title><dc:creator>Someone</dc:creator><upnp:artist>Someone</upnp:artist><upnp:albumArtURI>https://example.com/c=w800?a&amp;b</upnp:albumArtURI>"
+        );
+        assert_eq!((cast_song(None)["title"].as_str(), dlna_song(None).as_str()), (Some("Tunr"), NAMELESS));
     }
 
     #[test]
