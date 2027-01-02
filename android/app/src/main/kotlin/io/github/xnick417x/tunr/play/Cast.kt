@@ -3,6 +3,7 @@ package io.github.xnick417x.tunr.play
 import android.content.Context
 import android.media.AudioDeviceInfo
 import android.net.wifi.WifiManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -156,6 +157,7 @@ object Cast {
         private var bytes = ByteArray(0)
         private var written = 0L
         private var moving = false
+        private var since = SystemClock.elapsedRealtime()
         private var parameters = PlaybackParameters.DEFAULT
 
         init {
@@ -170,6 +172,7 @@ object Cast {
             Native.castDo(FLUSH)
             written = 0
             moving = false
+            since = SystemClock.elapsedRealtime()
         }
 
         override fun release() {
@@ -192,6 +195,7 @@ object Cast {
             val heard = Native.castHeard().coerceAtMost(written)
             if (heard > 0 && !moving) {
                 moving = true
+                Log.i("Tunr", "heard on the TV after ${SystemClock.elapsedRealtime() - since} ms")
                 listeners.forEach { it.onPositionAdvancing(System.currentTimeMillis()) }
             }
             return heard * 1_000_000 / RATE
@@ -201,7 +205,8 @@ object Cast {
         override fun isOffloadedPlayback() = false
         override fun getAudioSessionId() = C.AUDIO_SESSION_ID_UNSET
         override fun getSampleRate() = RATE
-        override fun getBufferSizeInFrames() = 20L * RATE
+        // The player looks at the position again after half of this, so not what the TV really holds.
+        override fun getBufferSizeInFrames() = RATE / 10L
         override fun getPlaybackParameters() = parameters
         override fun setPlaybackParameters(p: PlaybackParameters) {
             parameters = p

@@ -33,7 +33,7 @@ class Clock {
         still = if (real == told) still + gone else 0.0
         if (real != told) moves = true
         // It still loads, which a TV does for a while.
-        if ((!moves || still > 300) && abs(real - at) < 1_500) return at.toLong()
+        if ((!moves || still > 1_200) && abs(real - at) < 1_500) return at.toLong()
         frames++
         at += gone
         val by = real - at
