@@ -1198,4 +1198,18 @@ class CoreTest {
         assertEquals(1, io.github.xnick417x.tunr.ui.unseen(out.values, 200))
         assertEquals(0, io.github.xnick417x.tunr.ui.unseen(out.values, 300))
     }
+
+    @Test
+    fun theTvsRateKeepsTheSound() {
+        for (from in listOf(44_100, 48_000, 96_000, 22_050)) {
+            val r = io.github.xnick417x.tunr.data.Resample(from, 44_100)
+            fun wave(n: Int, rate: Int) = 10_000 * kotlin.math.sin(2 * Math.PI * 1_000 * n / rate)
+            for (n in 0 until from) r.put(wave(n, from).toInt().toShort(), (-wave(n, from)).toInt().toShort())
+            r.finish()
+            assertEquals(44_100.0, r.size / 2.0, 1.0)
+            val worst = (1_000 until 43_000).maxOf { kotlin.math.abs(r.out[2 * it] - wave(it, 44_100)) }
+            assertTrue("$from: off by $worst", worst < 40)
+            assertTrue((1_000 until 43_000).all { kotlin.math.abs(r.out[2 * it] + r.out[2 * it + 1]) <= 2 })
+        }
+    }
 }

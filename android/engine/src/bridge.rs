@@ -2,7 +2,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::OnceLock;
 
 use jni::objects::{GlobalRef, JByteArray, JClass, JObject, JString, JValue};
-use jni::sys::jstring;
+use jni::sys::{jint, jlong, jstring};
 use jni::{JNIEnv, JavaVM};
 use serde_json::{Value, json};
 
@@ -82,4 +82,30 @@ pub extern "system" fn Java_io_github_xnick417x_tunr_engine_Native_call<'a>(mut 
     let (method, args) = (text(&mut env, &method), text(&mut env, &args));
     let v = guarded(|| crate::api::call(&method, &serde_json::from_str(&args)?));
     answer(&mut env, v)
+}
+
+// The sound for the TV: how much of it was taken.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_xnick417x_tunr_engine_Native_castWrite<'a>(env: JNIEnv<'a>, _: JClass<'a>, pcm: JByteArray<'a>, size: jint) -> jint {
+    let mut bytes = vec![0i8; size.max(0) as usize];
+    if env.get_byte_array_region(&pcm, 0, &mut bytes).is_err() {
+        return 0;
+    }
+    let bytes: Vec<u8> = bytes.into_iter().map(|b| b as u8).collect();
+    crate::cast::write(&bytes) as jint
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_xnick417x_tunr_engine_Native_castHeard<'a>(_: JNIEnv<'a>, _: JClass<'a>) -> jlong {
+    crate::cast::heard() as jlong
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_xnick417x_tunr_engine_Native_castDo<'a>(_: JNIEnv<'a>, _: JClass<'a>, what: jint) {
+    match what {
+        0 => crate::cast::play(false),
+        1 => crate::cast::play(true),
+        2 => crate::cast::flush(),
+        _ => crate::cast::end(),
+    }
 }

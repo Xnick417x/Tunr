@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.xnick417x.tunr.R
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import kotlinx.coroutines.launch
 
 // The theme's colors.
@@ -194,7 +194,7 @@ fun SkipButton(ahead: Boolean, size: Dp, icon: Dp, color: Color = Ink.text) {
             shift.animateTo(if (ahead) 0.24f else -0.24f, tween(100))
             shift.animateTo(0f, spring(0.36f, 380f))
         }
-        if (ahead) Playback.next() else Playback.previous()
+        if (ahead) Now.next() else Now.previous()
     }
 }
 

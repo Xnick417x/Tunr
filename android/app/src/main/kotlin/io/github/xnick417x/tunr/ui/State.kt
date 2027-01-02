@@ -14,6 +14,7 @@ import io.github.xnick417x.tunr.data.Thumb
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Playback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -126,7 +127,7 @@ object Nav {
     }
 
     fun open(t: Target, tracks: List<Track>? = null) = when (t) {
-        is Target.Song -> if (Playback.reopen(t.track)) Unit else if (tracks != null) Playback.play(tracks, tracks.indexOf(t.track)) else Playback.playSong(t.track)
+        is Target.Song -> if (Now.reopen(t.track)) Unit else if (tracks != null) Now.play(tracks, tracks.indexOf(t.track)) else Now.playSong(t.track)
         is Target.Album -> open(Page.Album(t.id))
         is Target.Playlist -> open(Page.Playlist(t.id))
         is Target.Artist -> open(Page.Artist(t.id))

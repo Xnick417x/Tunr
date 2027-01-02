@@ -172,6 +172,7 @@ fun SettingsScreen() {
             Action(Glyph.ListPlus, stringResource(R.string.import_title), stringResource(R.string.import_desc)) { Nav.open(Page.Import) }
             Action(Glyph.TrendingUp, stringResource(R.string.stats_title), stringResource(R.string.stats_desc)) { Nav.open(Page.Stats) }
             ScrobbleRows()
+            ComputerRows()
         }
         section(R.string.appearance) {
             Action(null, stringResource(R.string.themes), Themes.now.name) { Nav.open(Page.Themes) }

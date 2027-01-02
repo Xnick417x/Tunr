@@ -13,7 +13,7 @@ use crate::model::Track;
 use crate::streams::Streams;
 use crate::ytm::{self, Duplicates, Filter, Scope, SongRating, Watchtime};
 use crate::ytmapi::Api;
-use crate::{heatmap, innertube, lyrics, names, proxy, sponsorblock, words};
+use crate::{cast, heatmap, innertube, lyrics, names, proxy, sponsorblock, words};
 
 struct Engine {
     rt: tokio::runtime::Runtime,
@@ -355,6 +355,32 @@ impl Engine {
             "stream_refused" => {
                 let (id, source) = (need(a, "id")?, need(a, "source")?);
                 if on(a, "for_good") { self.streams.note_refusal(id, source) } else { self.streams.refused(api, id, source).await }
+                Value::Null
+            }
+            "cast_look" => cast::look(on(a, "on")),
+            "cast_found" => json!({ "found": cast::found(), "lost": cast::lost() }),
+            "cast_to" => {
+                let id = need(a, "id")?.to_owned();
+                match tokio::task::spawn_blocking(move || cast::connect(&id)).await? {
+                    Ok(v) => v,
+                    Err(e) => {
+                        log::warn!("cast: {e:#}");
+                        json!({ "why": cast::why(&e) })
+                    }
+                }
+            }
+            "cast_song" => {
+                let back = std::time::Duration::from_millis(a["back"].as_u64().unwrap_or(0));
+                cast::song(serde_json::from_value(a.clone())?, back);
+                tokio::spawn(cast::load_cover());
+                Value::Null
+            }
+            "cast_leave" => {
+                cast::leave();
+                Value::Null
+            }
+            "cast_volume" => {
+                cast::volume(a["v"].as_f64().unwrap_or(0.0) as f32);
                 Value::Null
             }
             "ipv6_lost" => json!(proxy::ways().ipv6_lost().await),

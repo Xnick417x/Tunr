@@ -69,7 +69,7 @@ object Picture {
     // The episode whose picture was asked for. Others stay with their sound.
     private var episode by mutableStateOf<String?>(null)
 
-    fun wanted(t: Track?) = !Playback.live && t != null && t.id != failed && if (t.episode) t.id == episode else Prefs.pictures && t.moves
+    fun wanted(t: Track?) = !Now.live && !Now.away && t != null && t.id != failed && if (t.episode) t.id == episode else Prefs.pictures && t.moves
 
     fun ask(t: Track) {
         failed = null

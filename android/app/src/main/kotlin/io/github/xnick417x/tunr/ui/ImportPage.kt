@@ -53,7 +53,7 @@ import io.github.xnick417x.tunr.App
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.play.Imports
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.transfer.Decision
 import io.github.xnick417x.tunr.transfer.Doubt
 import io.github.xnick417x.tunr.transfer.ImportProblem
@@ -257,7 +257,7 @@ private fun DoubtSheet(d: Doubt) = Sheet(stringResource(R.string.transfer_pick_y
     d.answer.candidates.forEach { c ->
         val on = d.answer.track?.id == c.track.id
         TrackRow(c.track, Modifier.padding(horizontal = 8.dp), current = on, time = true, menu = {}, dim = false, trailing = {
-            IconButton(Glyph.Play, stringResource(R.string.transfer_play_match), icon = 17.dp, color = Ink.dim) { Playback.playSong(c.track) }
+            IconButton(Glyph.Play, stringResource(R.string.transfer_play_match), icon = 17.dp, color = Ink.dim) { Now.playSong(c.track) }
         }) { pick(Decision.Use(c.track)) }
     }
     MenuRow(Glyph.X, stringResource(R.string.transfer_leave_out)) { pick(Decision.LeaveOut) }

@@ -26,6 +26,7 @@ import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.engine.Engine
+import io.github.xnick417x.tunr.link.Computers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,21 +43,38 @@ class PlayerService : MediaLibraryService() {
         super.onCreate()
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_note) })
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).putExtra(MainActivity.PLAYER, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val made = MediaLibrarySession.Builder(this, Playback.exo, Calls()).setSessionActivity(open).setMediaButtonPreferences(buttons()).build()
+        val made = MediaLibrarySession.Builder(this, shown(), Calls()).setSessionActivity(open).setMediaButtonPreferences(buttons()).build()
         session = made
-        Playback.onSwap = { made.player = it }
+        Playback.onSwap = { if (computer == null) made.player = shown() }
+        scope.launch {
+            snapshotFlow { Computers.picked?.takeIf { Now.track != null } to Computers.view(Computers.picked)?.playing }.collect { (id, _) ->
+                if (id == shownId) return@collect computer?.told() ?: Unit
+                shownId = id
+                val before = computer
+                computer = id?.let(::ComputerPlayer)
+                made.player = shown()
+                before?.release()
+            }
+        }
+        scope.launch { snapshotFlow { Cast.volume }.collect { (made.player as? TvPlayer)?.told() } }
         scope.launch(Dispatchers.IO) { Covers.trim(this@PlayerService) }
-        scope.launch { snapshotFlow { Triple(Playback.track?.let(Likes::liked), Prefs.shuffle, Prefs.repeat) }.collect { made.setMediaButtonPreferences(buttons()) } }
+        scope.launch { snapshotFlow { Triple(Now.track?.let(Now::liked), Now.shuffle, Now.repeat) }.collect { made.setMediaButtonPreferences(buttons()) } }
     }
 
+    // The computer that's picked is controlled in the phone's place.
+    private var computer: ComputerPlayer? = null
+    private var shownId: String? = null
+
+    private fun shown(): Player = computer ?: if (Cast.on) TvPlayer(Playback.exo, scope) else Playback.exo
+
     private fun buttons(): List<CommandButton> {
-        val liked = Playback.track?.let(Likes::liked) == true
+        val liked = Now.track?.let(Now::liked) == true
         return listOf(
             CommandButton.Builder(if (liked) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
                 .setDisplayName(getString(if (liked) R.string.ui_unlike else R.string.ui_like))
                 .setSessionCommand(SessionCommand(LIKE, Bundle.EMPTY))
                 .build(),
-            CommandButton.Builder(if (Prefs.shuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
+            CommandButton.Builder(if (Now.shuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
                 .setDisplayName(getString(R.string.ui_shuffle))
                 .setSessionCommand(SessionCommand(SHUFFLE, Bundle.EMPTY))
                 .build(),
@@ -78,6 +96,7 @@ class PlayerService : MediaLibraryService() {
         scope.cancel()
         session?.release()
         session = null
+        computer?.release()
         super.onDestroy()
     }
 
@@ -127,8 +146,8 @@ class PlayerService : MediaLibraryService() {
 
         override fun onCustomCommand(session: MediaSession, controller: MediaSession.ControllerInfo, command: SessionCommand, args: Bundle): ListenableFuture<SessionResult> {
             when (command.customAction) {
-                LIKE -> Playback.like()
-                SHUFFLE -> Playback.toggleShuffle()
+                LIKE -> Now.like()
+                SHUFFLE -> Now.toggleShuffle()
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }

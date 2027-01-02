@@ -173,7 +173,7 @@ object Lyric {
             store.edit().putString("pick $song", "own").apply()
             release(song)
             withContext(disk) { }
-            if (song == id) load(Playback.track, again = true)
+            if (song == id) load(Now.track, again = true)
         }
     }
 
@@ -184,7 +184,7 @@ object Lyric {
         release()
         scope.launch {
             withContext(disk) { }
-            if (song == id) load(Playback.track, again = true)
+            if (song == id) load(Now.track, again = true)
         }
     }
 
@@ -238,7 +238,7 @@ object Lyric {
     suspend fun find(t: Track, song: String, artist: String): List<Lyrics> =
         Engine.ask<List<Lyrics>>("find_lyrics", "id" to t.id, "song" to song, "artist" to artist, "duration" to (t.duration ?: 0), "netease" to ("NetEase Cloud Music" !in Prefs.sourcesOff)).without(Prefs.sourcesOff)
 
-    suspend fun read(text: String): Lyrics? = Engine.ask("read_lyrics", "text" to text, "ms" to Playback.duration)
+    suspend fun read(text: String): Lyrics? = Engine.ask("read_lyrics", "text" to text, "ms" to Now.duration)
 
     // The lines nobody translated, by which lyrics they're of.
     var translated by mutableStateOf<Pair<String, List<String?>>?>(null)
@@ -402,10 +402,10 @@ object Lyric {
     // Songs from Home come without their length, and most sources can't be asked without it.
     private suspend fun measured(t: Track): Track {
         if ((t.duration ?: 0) > 0) return t
-        fun played() = if (Playback.track?.id == t.id && !Playback.live) (Playback.exo.duration / 1000).toInt().takeIf { it > 0 } else null
+        fun played() = if (Now.track?.id == t.id && !Now.live) ((if (Now.away) Now.duration else Playback.exo.duration) / 1000).toInt().takeIf { it > 0 } else null
         var long = played() ?: told(t)
         var tries = 0
-        while (long == null && tries++ < 20 && !Playback.live && Playback.track?.id == t.id) {
+        while (long == null && tries++ < 20 && !Now.live && Now.track?.id == t.id) {
             delay(200)
             long = played()
         }

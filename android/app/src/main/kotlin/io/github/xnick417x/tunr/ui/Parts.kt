@@ -127,7 +127,7 @@ import io.github.xnick417x.tunr.data.clock
 import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.play.Downloads
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.Unwanted
 import kotlin.math.abs
@@ -212,7 +212,7 @@ fun WideCover(thumbs: List<Thumb>, id: String?, ratio: Float, from: Float = 0.46
 // Three bars moving on the row that plays.
 @Composable
 fun Playing(modifier: Modifier = Modifier, color: Color = Color.White) {
-    val on = Playback.playing
+    val on = Now.playing
     val move = rememberInfiniteTransition(label = "bars")
     val a by move.animateFloat(0.3f, 1f, infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Reverse), label = "a")
     val b by move.animateFloat(1f, 0.25f, infiniteRepeatable(tween(560, easing = LinearEasing), RepeatMode.Reverse), label = "b")
@@ -260,7 +260,7 @@ fun TrackRow(
     modifier: Modifier = Modifier,
     number: Int? = null,
     place: Pair<Int, Int>? = null,
-    current: Boolean = Playback.track?.id == t.id,
+    current: Boolean = Now.track?.id == t.id,
     time: Boolean = false,
     menu: () -> Unit = { Sheets.show { TrackMenu(t) } },
     trailing: (@Composable () -> Unit)? = null,
@@ -277,7 +277,7 @@ fun TrackRow(
         (if (pull != null) Modifier.pullsNext(t, pull) else Modifier).arrive().alpha(if (dim) 0.4f else 1f).squeeze(touch, 0.95f).fillMaxWidth().height(60.dp).clip(CardShape).background(if (current || picked == true) Ink.fill else Color.Transparent).tap(hold = if (picked == null) menu else onTap, touch = touch) {
             // In the queue the song itself can be there twice.
             if (picked == null) {
-                if (trailing == null && Playback.reopen(t)) return@tap
+                if (trailing == null && Now.reopen(t)) return@tap
                 Fly.ready(t, spot.rect)
             }
             onTap()
@@ -331,7 +331,7 @@ private fun Modifier.pullsNext(t: Track, pull: MutableFloatState): Modifier {
     }
     return draggable(drag, Orientation.Horizontal, onDragStarted = { back?.cancel() }, onDragStopped = {
         if (pull.floatValue >= far) {
-            Playback.playNext(listOf(t))
+            Now.playNext(listOf(t))
             Toasts.show(told)
         }
         back = scope.launch { animate(pull.floatValue, 0f, animationSpec = Motion.settle()) { v, _ -> pull.floatValue = v } }
@@ -387,7 +387,7 @@ fun CardItem(c: Card, width: Dp, modifier: Modifier = Modifier) {
     Column(modifier.arrive().squeeze(touch).width(width).clip(CardShape).tap(hold = menu, touch = touch, onTap = open), horizontalAlignment = if (c.round) Alignment.CenterHorizontally else Alignment.Start) {
         Box(contentAlignment = Alignment.Center) {
             Cover(c.thumbs, width, Modifier.fillMaxWidth().aspectRatio(1f).at(place), if (c.round) CircleShape else CardShape, song?.id)
-            Shows(song != null && Playback.track?.id == song.id) { Box(Modifier.size(width).clip(CardShape).background(Color.Black.copy(alpha = 0.5f)), Alignment.Center) { Playing(Modifier.size(26.dp)) } }
+            Shows(song != null && Now.track?.id == song.id) { Box(Modifier.size(width).clip(CardShape).background(Color.Black.copy(alpha = 0.5f)), Alignment.Center) { Playing(Modifier.size(26.dp)) } }
         }
         T(c.title, Modifier.padding(top = 8.dp), size = 13.5.sp, weight = FontWeight.SemiBold, lines = if (c.round) 1 else 2, align = if (c.round) TextAlign.Center else TextAlign.Start, height = 17.sp)
         if (c.subtitle.isNotEmpty()) About(c.explicit, Modifier.padding(top = 2.dp, bottom = 4.dp)) { T(c.subtitle, size = 12.sp, color = Ink.dim, lines = if (c.round) 1 else 2, align = if (c.round) TextAlign.Center else TextAlign.Start, height = 15.sp) }
@@ -460,8 +460,8 @@ fun PlayShape(pause: Boolean, modifier: Modifier, color: Color) = Canvas(modifie
 }
 
 @Composable
-fun PlayButton(size: Dp, modifier: Modifier = Modifier, white: Boolean = false, onTap: () -> Unit = Playback::toggle) {
-    val on = Playback.playing || Playback.loading
+fun PlayButton(size: Dp, modifier: Modifier = Modifier, white: Boolean = false, onTap: () -> Unit = Now::toggle) {
+    val on = Now.playing || Now.loading
     val label = stringResource(if (on) R.string.ui_pause else R.string.ui_play)
     val look = Themes.now.play
     val back = if (white) Color.White else if (look == "disc") Ink.bright else if (look == "ghost") Ink.fillStrong else Color.Transparent
@@ -469,7 +469,7 @@ fun PlayButton(size: Dp, modifier: Modifier = Modifier, white: Boolean = false, 
     val touch = rememberTouch()
     Box(modifier.squeeze(touch, 0.88f).size(size).clip(CircleShape).background(back).semantics { contentDescription = label }.tap(touch = touch, onTap = onTap), Alignment.Center) {
         // One shape shrinks away while the next one grows in.
-        AnimatedContent(if (Playback.loading) null else on, transitionSpec = { (fadeIn(tween(160)) + scaleIn(Motion.bounce(), 0.4f)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(140), 0.4f)) using null }, contentAlignment = Alignment.Center, label = "play") { shown ->
+        AnimatedContent(if (Now.loading) null else on, transitionSpec = { (fadeIn(tween(160)) + scaleIn(Motion.bounce(), 0.4f)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(140), 0.4f)) using null }, contentAlignment = Alignment.Center, label = "play") { shown ->
             if (shown == null) Spinner(Modifier.size(size * 0.5f), ink) else PlayShape(shown, Modifier.size(size * if (look == "bare") 0.52f else 0.36f), ink)
         }
     }
@@ -574,11 +574,11 @@ fun ShelfView(s: Shelf) = Column {
         else -> null
     }
     if (tracks.isNotEmpty()) {
-        Heading(s.title, over = s.strapline, action = stringResource(R.string.ui_play_all)) { Playback.play(tracks, from = s.title) }
+        Heading(s.title, over = s.strapline, action = stringResource(R.string.ui_play_all)) { Now.play(tracks, from = s.title) }
         SongColumns(tracks, songs?.rows ?: 4, s.title, more = { Further.addSongs(s, tracks) })
     } else if (cards.isNotEmpty()) {
         val again = if (s.again) cards.mapNotNull { (it.target as? Target.Song)?.track }.shown() else emptyList()
-        val shuffle = { Playback.play(again, from = s.title, shuffle = true) }
+        val shuffle = { Now.play(again, from = s.title, shuffle = true) }
         Heading(s.title, over = s.strapline, action = more?.let { stringResource(R.string.player_more) }, onShuffle = shuffle.takeIf { again.isNotEmpty() }) { more?.invoke() }
         // Rows with a longer list of their own open it. The others get related ones.
         val whole = more?.takeIf { s.more?.id == "FEmusic_new_releases_albums" || s.again || s.more?.id == "FEmusic_listen_again" }
@@ -703,7 +703,7 @@ fun SongColumns(tracks: List<Track>, rows: Int = 4, from: String = "", radio: Bo
         contentPadding = PaddingValues(horizontal = 8.dp),
         flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start),
     ) {
-        itemsIndexed(tracks) { i, t -> TrackRow(t, Modifier.width(wide)) { if (radio) Playback.playSong(t) else Playback.play(tracks, i, from) } }
+        itemsIndexed(tracks) { i, t -> TrackRow(t, Modifier.width(wide)) { if (radio) Now.playSong(t) else Now.play(tracks, i, from) } }
     }
     Onward(state, more) { state.layoutInfo.let { l -> ahead(l.viewportSize.width, l.visibleItemsInfo.firstOrNull()?.size?.width ?: 0, state.firstVisibleItemScrollOffset) } }
 }
