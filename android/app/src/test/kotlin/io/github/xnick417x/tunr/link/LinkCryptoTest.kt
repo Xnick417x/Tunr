@@ -5,13 +5,13 @@ import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /** The numbers both apps test against, worked out outside either of them, and the published ones. */
 class LinkCryptoTest {
@@ -52,7 +52,7 @@ class LinkCryptoTest {
         val (a, m1) = client(server, of(0x11), "123456")
         assertEquals("554d1db9c9d367c73c139993a6aec6bc5f4d7ab233f954bb85067f7fdee8c4b2", sha(a))
         assertEquals("eb4f4e5fee9e7a138610df6520672548a5aee37c293923397d6298ffff5a84a6", hex(m1).take(64))
-        val proven = assertNotNull(server.prove(a, m1))
+        val proven = server.prove(a, m1)!!
         assertEquals("7b645c2a1bcbd67265c3f6139c197d7b621092d6b1302047627694d41b6aa64a", hex(proven.key).take(64))
         assertEquals("77daea6c7a090b32481bdf7a02be37b29d5b0c8419efdff2164d10558c10863b", hex(proven.answer).take(64))
         assertEquals(pairKey, hex(LinkCrypto.pairKey(proven.key, phone, desktop)))
@@ -64,9 +64,9 @@ class LinkCryptoTest {
         val theirs = OneTime(of(0x66))
         assertEquals("c7ac69fd376724c8b5be30200a591214821fcf205b32f11efd219a6b8fad658a", sha(mine.public))
         assertEquals("8fb0520db914542a1febb9e0b2d93efdd4e96777d7b90260d71cc71bb730c291", sha(theirs.public))
-        val dh = assertNotNull(mine.agree(theirs.public))
+        val dh = mine.agree(theirs.public)!!
         assertEquals("547672820450b3ece94457880bf94eba3e984af5956a06e582516eaa278666b1", sha(dh))
-        assertContentEquals(dh, theirs.agree(mine.public))
+        assertArrayEquals(dh, theirs.agree(mine.public))
         val keys = LinkCrypto.sessionKeys(hex(pairKey), dh, of(0x33), of(0x44), mine.public, theirs.public)
         assertEquals("2de1e1b60143289d2b32426a06a19f834a2a29271eed2560490cb06cc1040583", hex(keys.toDesktop))
         assertEquals("fcc4c927693e988b5784fdb5a16281f3ea983d2dfc995af7bead11fbd012732b", hex(keys.toPhone))
@@ -126,7 +126,7 @@ class LinkCryptoTest {
         assertNull(OneTime().agree(ByteArray(383) { 7 }))
         val once = OneTime()
         assertNotNull(once.agree(OneTime().public))
-        assertNull(once.agree(OneTime().public), "it works once")
+        assertNull("it works once", once.agree(OneTime().public))
     }
 
     @Test
@@ -142,12 +142,12 @@ class LinkCryptoTest {
         val sealed = BlockCipher(key).run { listOf(seal(byteArrayOf(1)), seal(byteArrayOf(2)), seal(byteArrayOf(3))) }
         fun BlockCipher.open(b: ByteArray) = open(b.copyOf(2), b.copyOfRange(2, b.size))
         val reads = BlockCipher(key)
-        assertContentEquals(byteArrayOf(1), reads.open(sealed[0]))
-        assertNull(reads.open(sealed[0]), "a repeated block")
-        assertNull(reads.open(sealed[2]), "a skipped block")
-        assertNull(reads.open(sealed[1].copyOf().also { it[2] = (it[2] + 1).toByte() }), "a changed block")
-        assertContentEquals(byteArrayOf(2), reads.open(sealed[1]))
-        assertNull(BlockCipher(LinkCrypto.random(32)).open(sealed[0]), "another key")
+        assertArrayEquals(byteArrayOf(1), reads.open(sealed[0]))
+        assertNull("a repeated block", reads.open(sealed[0]))
+        assertNull("a skipped block", reads.open(sealed[2]))
+        assertNull("a changed block", reads.open(sealed[1].copyOf().also { it[2] = (it[2] + 1).toByte() }))
+        assertArrayEquals(byteArrayOf(2), reads.open(sealed[1]))
+        assertNull("another key", BlockCipher(LinkCrypto.random(32)).open(sealed[0]))
     }
 
     @Test
