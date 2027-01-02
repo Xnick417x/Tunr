@@ -202,8 +202,14 @@ pub fn plays_at(at: f64, step: f64, started: Instant, sent: u64) {
     lock(&DELAY).hear(at, step, head, Instant::now());
 }
 
-pub fn says(time: &str) {
-    *lock(&SAID) = seconds(time);
+// Whether it counts at all. What it says is told once a stream.
+pub fn says(time: &str) -> bool {
+    let at = seconds(time);
+    if lock(&DELAY).times == 0 {
+        log::info!("cast: the TV says it's at {time:?}");
+    }
+    *lock(&SAID) = at;
+    at.is_some_and(|(at, _)| at > 0.0)
 }
 
 pub fn said() -> Option<(f64, f64)> {
