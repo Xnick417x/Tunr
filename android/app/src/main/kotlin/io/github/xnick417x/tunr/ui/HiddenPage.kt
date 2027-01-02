@@ -21,6 +21,7 @@ import io.github.xnick417x.tunr.data.Hidden
 import io.github.xnick417x.tunr.data.HiddenArtist
 import io.github.xnick417x.tunr.data.HiddenList
 import io.github.xnick417x.tunr.data.Track
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Unwanted
 
@@ -85,7 +86,7 @@ fun HiddenScreen() {
         items(list.songs, key = { it.id }) { t ->
             TrackRow(t, Modifier.animateItem().padding(start = 8.dp, end = 12.dp), dim = false, trailing = {
                 Pill(stringResource(R.string.settings_hidden_home_show), small = true) { unhide(t) }
-            }) { Playback.playSong(t) }
+            }) { Now.playSong(t) }
         }
     }
 }

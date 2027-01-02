@@ -21,7 +21,7 @@ import coil3.toBitmap
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.at
 import io.github.xnick417x.tunr.play.Downloads
-import io.github.xnick417x.tunr.play.Likes
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.PlayerService
 import io.github.xnick417x.tunr.ui.Art
@@ -56,12 +56,12 @@ open class PlayerWidget : AppWidgetProvider() {
             val link = MediaController.Builder(app, SessionToken(app, ComponentName(app, PlayerService::class.java))).buildAsync()
             withTimeoutOrNull(3_000) { while (!link.isDone) delay(20) }
             when (what) {
-                "play" -> Playback.toggle()
-                "next" -> Playback.next()
-                "back" -> Playback.previous()
-                "like" -> Playback.like()
+                "play" -> Now.toggle()
+                "next" -> Now.next()
+                "back" -> Now.previous()
+                "like" -> Now.like()
             }
-            withTimeoutOrNull(5_000) { snapshotFlow { Playback.playing || !Playback.exo.playWhenReady }.first { it } }
+            withTimeoutOrNull(5_000) { snapshotFlow { Now.playing || !Playback.exo.playWhenReady }.first { it } }
             delay(300)
             MediaController.releaseFuture(link)
             wait.finish()
@@ -72,9 +72,9 @@ open class PlayerWidget : AppWidgetProvider() {
         private const val ACT = "io.github.xnick417x.tunr.widget."
         private var shown: Triple<String, Bitmap?, Bitmap>? = null
 
-        private data class Now(val track: Track?, val playing: Boolean, val liked: Boolean)
+        private data class Shown(val track: Track?, val playing: Boolean, val liked: Boolean)
 
-        private fun now() = Playback.track.let { Now(it, Playback.playing || Playback.loading, it != null && Likes.liked(it)) }
+        private fun now() = Now.track.let { Shown(it, Now.playing || Now.loading, it != null && Now.liked(it)) }
 
         fun press(context: Context, what: String): Intent = Intent(context, PlayerWidget::class.java).setAction(ACT + what)
 
@@ -97,7 +97,7 @@ open class PlayerWidget : AppWidgetProvider() {
             if (n.track != null && quick?.first == null) pictures(context, n.track).let { if (it.first != null && now().track?.id == n.track.id) show(context, manager, wide, square, now(), it) }
         }
 
-        private fun show(context: Context, manager: AppWidgetManager, wide: ComponentName?, square: ComponentName?, n: Now, art: Pair<Bitmap?, Bitmap>?) {
+        private fun show(context: Context, manager: AppWidgetManager, wide: ComponentName?, square: ComponentName?, n: Shown, art: Pair<Bitmap?, Bitmap>?) {
             fun made(layout: Int) = RemoteViews(context.packageName, layout).apply { fill(context, n, art) }
             if (square != null) manager.updateAppWidget(square, made(R.layout.widget_square))
             if (wide == null) return
@@ -116,7 +116,7 @@ open class PlayerWidget : AppWidgetProvider() {
             return cover to behind
         }
 
-        private fun RemoteViews.fill(context: Context, n: Now, art: Pair<Bitmap?, Bitmap>?) {
+        private fun RemoteViews.fill(context: Context, n: Shown, art: Pair<Bitmap?, Bitmap>?) {
             val t = n.track
             setTextViewText(R.id.title, t?.title ?: context.getString(R.string.player_nothing_playing))
             setTextViewText(R.id.artist, t?.artist ?: context.getString(R.string.app_name))

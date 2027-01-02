@@ -62,7 +62,7 @@ import io.github.xnick417x.tunr.data.LYRIC_SOURCES
 import io.github.xnick417x.tunr.data.Local
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.play.Lyric
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import kotlin.math.roundToInt
 
 private val WEIGHTS = listOf(0 to R.string.ui_theme, 400 to R.string.settings_weight_regular, 500 to R.string.settings_weight_medium, 600 to R.string.settings_weight_semibold, 800 to R.string.settings_weight_bold)
@@ -136,7 +136,7 @@ private fun Shown(part: Part, page: Boolean = false, back: () -> Unit) = when (p
 @Composable
 private fun SettlesSources() {
     val before = remember { Prefs.sources to Prefs.sourcesOff }
-    DisposableEffect(Unit) { onDispose { if (before != Prefs.sources to Prefs.sourcesOff) Lyric.load(Playback.track, again = true) } }
+    DisposableEffect(Unit) { onDispose { if (before != Prefs.sources to Prefs.sourcesOff) Lyric.load(Now.track, again = true) } }
 }
 
 // Side by side in one row, whatever the language: longer words get more of it, and all get smaller if they must.
@@ -197,7 +197,7 @@ private fun ThisSong() {
 
 @Composable
 private fun Times() {
-    if (Lyric.now?.synced == true) Stepper(stringResource(R.string.ui_song), Lyric.shift, Playback.track?.title) { Lyric.nudge(it - Lyric.shift) }
+    if (Lyric.now?.synced == true) Stepper(stringResource(R.string.ui_song), Lyric.shift, Now.track?.title) { Lyric.nudge(it - Lyric.shift) }
     Stepper(stringResource(R.string.settings_timing_offset), Prefs.lyricShift, stringResource(R.string.settings_timing_offset_desc)) { Prefs.lyricShift = it.coerceIn(-3_000, 3_000) }
     Stepper(stringResource(R.string.settings_word_synced_trim), Prefs.wordShift, stringResource(R.string.settings_word_synced_trim_desc), idle = Lyric.now?.sync == "Line") { Prefs.wordShift = it.coerceIn(-3_000, 3_000) }
     Stepper(stringResource(R.string.settings_line_synced_trim), Prefs.lineShift, stringResource(R.string.settings_line_synced_trim_desc), idle = Lyric.now?.sync == "Word") { Prefs.lineShift = it.coerceIn(-3_000, 3_000) }

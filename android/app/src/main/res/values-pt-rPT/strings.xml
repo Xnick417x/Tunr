@@ -288,4 +288,7 @@
     <string name="pc_unreachable">Não foi possível aceder ao computador. Verifique se o Aeri está aberto e na mesma rede.</string>
     <string name="pc_not_paired">Não foi possível emparelhar com o computador. Tente novamente.</string>
     <string name="tv_asks">Se %1$s perguntar no ecrã, escolha Permitir.</string>
+    <string name="pc_desc">Escreva o código que o Aeri mostra para reproduzir lá e controlar a partir daqui</string>
+    <string name="pc_leave">Deixar de controlar %1$s</string>
+    <string name="pc_send">Enviar a fila deste telemóvel para lá</string>
 </resources>

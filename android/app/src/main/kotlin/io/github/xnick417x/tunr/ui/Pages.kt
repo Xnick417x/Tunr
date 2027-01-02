@@ -53,7 +53,7 @@ import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.play.Downloads
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Plays
 import io.github.xnick417x.tunr.play.mostPlayed
 import kotlinx.coroutines.delay
@@ -125,7 +125,7 @@ fun CollectionScreen(id: String, album: Boolean) {
                 val i = order[at]
                 TrackRow(t, Modifier.padding(horizontal = 8.dp), number = if (album) t.number ?: (i + 1) else null, place = if (Prefs.playlistNumbers && !album && !id.startsWith("MPSP")) at + 1 to c.tracks.size else null, time = true, picked = if (picks.on) i in picks.keys else null, swipe = true, menu = {
                     Sheets.show { TrackMenu(t, playlist = c.takeIf { it.owned }, setId = c.setIds.getOrNull(i), load = load, select = { picks.start(i) }) }
-                }) { if (picks.on) picks.tap(i) else Playback.playAll(sorted, at) }
+                }) { if (picks.on) picks.tap(i) else Now.playAll(sorted, at) }
             }
             if (c.continuation != null) item(key = "more") { Waiting(Modifier.height(80.dp)) }
             if (c.tracks.isEmpty()) item(key = "none") { Note(stringResource(R.string.nav_empty)) }
@@ -227,8 +227,8 @@ private fun CollectionAbout(c: Collection) = Column(Modifier.fillMaxWidth().padd
     if (c.subtitle.isNotEmpty()) About(c.explicit, Modifier.padding(top = 4.dp)) { T(c.subtitle, size = 13.sp, color = Ink.dim, lines = 2, align = TextAlign.Center, height = 17.sp) }
     if (c.tracks.isNotEmpty()) Row(Modifier.padding(top = 18.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         SaveButton(c)
-        Plain(stringResource(R.string.ui_play), glyph = Glyph.Play, tall = true, color = Ink.text) { Playback.playAll(c) }
-        Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true) { Playback.playAll(c, shuffle = true) }
+        Plain(stringResource(R.string.ui_play), glyph = Glyph.Play, tall = true, color = Ink.text) { Now.playAll(c) }
+        Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true) { Now.playAll(c, shuffle = true) }
         DownloadButton(c)
     }
 }
@@ -302,7 +302,7 @@ fun ArtistScreen(id: String) {
             item { ArtistHead(a, top, load, state) }
             if (a.top.isNotEmpty()) {
                 item { Heading(stringResource(R.string.nav_top_songs), action = a.topPlaylist?.let { stringResource(R.string.player_more) }) { a.topPlaylist?.let { Nav.open(Page.Playlist(it)) } } }
-                itemsIndexed(top.take(5)) { i, t -> TrackRow(t, Modifier.padding(horizontal = 8.dp), swipe = true) { Playback.play(top, i, a.name) } }
+                itemsIndexed(top.take(5)) { i, t -> TrackRow(t, Modifier.padding(horizontal = 8.dp), swipe = true) { Now.play(top, i, a.name) } }
             }
             items(a.releases.filter { it.cards.isNotEmpty() }) { r ->
                 val more = r.more?.takeIf { it !is JsonNull }
@@ -336,11 +336,11 @@ private fun ArtistHead(a: ArtistPage, top: List<Track>, load: Load<ArtistPage>, 
         Row(Modifier.padding(top = 14.dp).offset(x = (-8).dp), Arrangement.spacedBy(8.dp)) {
             if (a.top.isNotEmpty()) Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true, color = Ink.text) {
                 val list = a.topPlaylist
-                if (list == null) Playback.play(top, from = a.name, shuffle = true, origin = "artist/${a.id}")
-                else act { Playback.playAll(Engine.ask<Collection>("playlist", "id" to list).copy(title = a.name), shuffle = true) }
+                if (list == null) Now.play(top, from = a.name, shuffle = true, origin = "artist/${a.id}")
+                else act { Now.playAll(Engine.ask<Collection>("playlist", "id" to list).copy(title = a.name), shuffle = true) }
             }
             val first = top.firstOrNull()
-            if (a.mix != null || first != null) Plain(stringResource(R.string.ui_radio), glyph = Glyph.Radio, tall = true) { if (a.mix != null) Playback.playMix(a.mix, a.name) else Playback.startRadio(first!!) }
+            if (a.mix != null || first != null) Plain(stringResource(R.string.ui_radio), glyph = Glyph.Radio, tall = true) { if (a.mix != null) Now.playMix(a.mix, a.name) else Now.startRadio(first!!) }
             val channel = a.channelId
             if (channel != null && Prefs.signedIn) Plain(stringResource(if (a.subscribed) R.string.ui_subscribed else R.string.ui_subscribe), tall = true) {
                 act {
@@ -392,8 +392,8 @@ private fun SongList(title: String, origin: String, given: List<Track>, empty: S
         }
         item(key = "play") {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
-                Plain(stringResource(R.string.ui_play), glyph = Glyph.Play, tall = true, color = Ink.text) { Playback.play(tracks, from = title, origin = origin) }
-                Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true) { Playback.play(tracks, from = title, shuffle = true, origin = origin) }
+                Plain(stringResource(R.string.ui_play), glyph = Glyph.Play, tall = true, color = Ink.text) { Now.play(tracks, from = title, origin = origin) }
+                Plain(stringResource(R.string.ui_shuffle), glyph = Glyph.Shuffle, tall = true) { Now.play(tracks, from = title, shuffle = true, origin = origin) }
             }
         }
         if (tracks.size > 15) item(key = "find") { FindRow(find, picks) { find = it } }
@@ -401,7 +401,7 @@ private fun SongList(title: String, origin: String, given: List<Track>, empty: S
         items(rows, key = { "${it.index}/${it.value.id}" }) { (i, t) ->
             TrackRow(t, Modifier.animateItem().padding(horizontal = 8.dp), place = if (Prefs.playlistNumbers && origin == "liked") i + 1 to tracks.size else null, time = true, picked = if (picks.on) t.id in picks.keys else null, swipe = true, menu = {
                 Sheets.show { TrackMenu(t, forget = forget?.let { f -> { f(t) } }, select = { picks.start(t.id) }) }
-            }) { if (picks.on) picks.tap(t.id) else Playback.play(tracks, i, title, origin = origin) }
+            }) { if (picks.on) picks.tap(t.id) else Now.play(tracks, i, title, origin = origin) }
         }
         if (next != null && find.isBlank()) item(key = "more") { Waiting(Modifier.height(70.dp)) }
         if (picks.on) item(key = "bar") { Spacer(Modifier.height(116.dp)) }
@@ -457,7 +457,7 @@ private suspend fun recent(): TrackPage {
 @Composable
 fun CachedScreen() {
     var found by remember { mutableStateOf<Pair<List<Track>, Long>?>(null) }
-    LaunchedEffect(Playback.track?.id) {
+    LaunchedEffect(Now.track?.id) {
         val history = Local.history.toList()
         found = withContext(Dispatchers.IO) { Streams.played(history) }
     }

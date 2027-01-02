@@ -33,7 +33,7 @@ import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.play.Fetch
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.recognize.Heard
 import io.github.xnick417x.tunr.recognize.Microphone
 import io.github.xnick417x.tunr.recognize.Phase
@@ -84,10 +84,10 @@ object Recognizing {
     fun start() {
         job?.cancel()
         // Tunr's own song would be all it hears.
-        val own = Playback.playing
+        val own = Now.playing
         if (own) {
-            paused = Playback.track?.id
-            Playback.toggle()
+            paused = Now.track?.id
+            Now.toggle()
         }
         bars = FloatArray(SoundMeter.BARS)
         job = ui.launch {
@@ -117,7 +117,7 @@ object Recognizing {
     fun close(goOn: Boolean) {
         stop()
         phase = Phase.Idle
-        if (goOn && paused != null && Playback.track?.id == paused && !Playback.playing) Playback.toggle()
+        if (goOn && paused != null && Now.track?.id == paused && !Now.playing) Now.toggle()
         paused = null
     }
 }
@@ -136,7 +136,7 @@ fun RecognizeSheet() = Sheet(stringResource(R.string.recognize)) {
     fun play(t: Track) {
         Recognizing.close(goOn = false)
         Sheets.close()
-        Playback.playSong(t)
+        Now.playSong(t)
     }
     fun search(title: String, artist: String) {
         Sheets.close()

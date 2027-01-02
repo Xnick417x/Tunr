@@ -44,10 +44,10 @@ object Unwanted {
     // A song of the queue leaves it. Without YouTube Music's own offer it's a dislike.
     fun song(t: Track, queued: Long?) {
         val key = key(t)
-        val at = Playback.queue.indexOfFirst { it.key == queued }
-        val entry = Playback.queue.getOrNull(at)
-        if (entry != null && Playback.queue.size > 1) Playback.remove(entry.key)
-        val back = { if (entry != null) Playback.putBack(entry, at) }
+        val at = Now.queue.indexOfFirst { it.key == queued }
+        val entry = Now.queue.getOrNull(at)
+        if (entry != null && Now.queue.size > 1) Now.remove(entry.key)
+        val back = { if (entry != null) Now.putBack(entry, at) }
         if (can(key)) return say(key, back)
         val before = Likes.of(t)
         Likes.rate(t, "dislike")

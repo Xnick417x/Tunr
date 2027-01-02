@@ -288,4 +288,7 @@
     <string name="pc_unreachable">Không kết nối được với máy tính. Hãy kiểm tra xem Aeri có đang mở và ở cùng mạng không.</string>
     <string name="pc_not_paired">Không ghép nối được với máy tính. Hãy thử lại.</string>
     <string name="tv_asks">Nếu %1$s hỏi trên màn hình, hãy chọn Cho phép ở đó.</string>
+    <string name="pc_desc">Nhập mã Aeri hiển thị để phát ở đó và điều khiển từ đây</string>
+    <string name="pc_leave">Ngừng điều khiển %1$s</string>
+    <string name="pc_send">Gửi hàng chờ của điện thoại này sang đó</string>
 </resources>

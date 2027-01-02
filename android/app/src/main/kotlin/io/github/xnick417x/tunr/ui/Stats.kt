@@ -53,7 +53,7 @@ import io.github.xnick417x.tunr.listens.Play
 import io.github.xnick417x.tunr.listens.Recaps
 import io.github.xnick417x.tunr.listens.StatsMath
 import io.github.xnick417x.tunr.listens.StatsPeriod
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Plays
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -142,7 +142,7 @@ fun StatsScreen() {
                         change { remove(setOf(p.key)) }
                         Toasts.show(gone, back) { change { restore(p) } }
                     }
-                }) { Playback.playSong(p.song) }
+                }) { Now.playSong(p.song) }
             }
         }
     }
@@ -156,7 +156,7 @@ fun RecapScreen(year: Int) {
         item(key = "top") { TopLine(title) }
         recap?.let { s ->
             item(key = "play") {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { Pill(stringResource(R.string.stats_play_top), glyph = Glyph.Play, bright = true) { Playback.play(s.topSongs.map { it.item }, 0, title) } }
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { Pill(stringResource(R.string.stats_play_top), glyph = Glyph.Play, bright = true) { Now.play(s.topSongs.map { it.item }, 0, title) } }
             }
             shown(s, true)
         } ?: item(key = "wait") { Waiting() }
@@ -203,7 +203,7 @@ private fun LazyListScope.shown(s: ListenStats, months: Boolean) {
         Heading(stringResource(R.string.stats_stood_out))
         Panel { s.insights.take(8).forEach { Found(it) } }
     }
-    top(R.string.nav_top_songs, s.topSongs.take(10)) { i, r -> TrackRow(r.item, Modifier.padding(horizontal = 8.dp), number = i + 1, trailing = { T(Said.many(r.plays, r.heardMs), size = 12.sp, color = Ink.dim) }) { Playback.playSong(r.item) } }
+    top(R.string.nav_top_songs, s.topSongs.take(10)) { i, r -> TrackRow(r.item, Modifier.padding(horizontal = 8.dp), number = i + 1, trailing = { T(Said.many(r.plays, r.heardMs), size = 12.sp, color = Ink.dim) }) { Now.playSong(r.item) } }
     top(R.string.nav_artists, s.topArtists.take(10)) { i, r -> Place(i, r.item.link.name, null, Said.many(r.plays, r.heardMs), r.item.thumbs, true) { r.item.link.id?.let { Nav.open(Page.Artist(it)) } } }
     top(R.string.nav_albums, s.topAlbums.take(10)) { i, r -> Place(i, r.item.link.name, r.item.artist?.name, Said.many(r.plays, r.heardMs), r.item.thumbs, false) { r.item.link.id?.let { Nav.open(Page.Album(it)) } } }
 }
@@ -270,7 +270,7 @@ private fun Modifier.wrapsOver() = layout { m, room ->
 private fun Found(i: Insight) {
     @Composable
     fun row(glyph: String, title: Int, text: String, song: Track? = null, artist: String? = null) = Action(glyph, stringResource(title), text) {
-        if (song != null) Playback.playSong(song) else if (artist != null) Nav.open(Page.Artist(artist))
+        if (song != null) Now.playSong(song) else if (artist != null) Nav.open(Page.Artist(artist))
     }
     val days = stringResource(R.string.stats_days)
     when (i) {

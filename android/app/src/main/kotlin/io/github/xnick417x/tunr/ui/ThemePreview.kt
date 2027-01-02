@@ -50,7 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 
 // A theme in small: its player and lyrics side by side on its page, over its bar.
 @Composable
@@ -69,7 +69,7 @@ fun ThemePreview(t: Theme, modifier: Modifier) = Box(modifier.background(t.bgCol
 // What the theme has behind a page or the player.
 @Composable
 private fun BoxScope.Backdrop(t: Theme, kind: String, dim: Float, glow: Float, accent: Color) {
-    val song = Playback.track
+    val song = Now.track
     val art = Look.art
     when (kind) {
         "moving", "still" -> {
@@ -105,7 +105,7 @@ private fun RowScope.Phone(t: Theme, accent: Color, content: @Composable ColumnS
 
 @Composable
 private fun ColumnScope.SmallPlayer(t: Theme, accent: Color) {
-    val song = Playback.track
+    val song = Now.track
     val record = t.cover == "record"
     // The cover runs into the background, or turns as a record.
     val melts = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
@@ -179,7 +179,7 @@ private fun ColumnScope.Lyric(text: String, style: TextStyle, step: List<Float>?
 @Composable
 private fun SmallBar(t: Theme, accent: Color) {
     val shape = RoundedCornerShape((t.barRadius * 0.55f).dp)
-    val song = Playback.track
+    val song = Now.track
     Row(
         Modifier.fillMaxWidth().height(28.dp).clip(shape).background(t.barColor.copy(alpha = t.barAlpha.coerceAtLeast(0.6f))).border(0.7.dp, t.edgeBrush, shape).padding(horizontal = 7.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,

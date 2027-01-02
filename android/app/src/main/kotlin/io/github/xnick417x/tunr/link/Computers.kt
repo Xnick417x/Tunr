@@ -3,10 +3,14 @@ package io.github.xnick417x.tunr.link
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.Settings
+import android.system.Os
+import android.system.OsConstants
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -17,6 +21,8 @@ import io.github.xnick417x.tunr.data.Safe
 import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.ui.Toasts
+import java.net.Inet4Address
+import java.net.NetworkInterface
 import java.net.Socket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +31,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -45,7 +52,7 @@ object Computers {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val caps = setOf(LinkCaps.REMOTE, LinkCaps.PLAY, LinkCaps.COME, LinkCaps.SPEED, LinkCaps.CONTROL, LinkCaps.EFFECTS)
     private var saved = Saved("")
-    private val lines = HashMap<String, Line>()
+    private val lines = mutableStateMapOf<String, Line>()
     private val moves = LinkMoves(SystemClock::elapsedRealtime)
 
     var all by mutableStateOf<List<Computer>>(emptyList())
@@ -59,6 +66,8 @@ object Computers {
     var moving by mutableStateOf<String?>(null)
         private set
     private var front by mutableStateOf(false)
+    private var lively by mutableStateOf(false)
+    private var handing: Job? = null
     private var watching by mutableStateOf<Set<String>>(emptySet())
 
     private val file get() = App.folder("computers")
@@ -69,10 +78,18 @@ object Computers {
         if (!LinkCrypto.isId(saved.phone)) saved = Saved(LinkCrypto.newId())
         all = saved.computers
         scope.launch {
-            snapshotFlow { Triple(front || Playback.playing || moving != null, picked, all) }.distinctUntilChanged().collect { (wanted, _, all) ->
-                all.forEach { c -> lines.getOrPut(c.id) { Line(c) }.keep(wanted) }
+            snapshotFlow { Triple(front || Playback.playing || moving != null, picked.takeIf { lively }, all) }.distinctUntilChanged().collect { (wanted, held, all) ->
+                all.forEach { c -> lines.getOrPut(c.id) { Line(c) }.keep(wanted || c.id == held) }
             }
         }
+        // With the app away, the notification controls the picked one while it plays and for a while after.
+        scope.launch {
+            snapshotFlow { picked != null && view(picked)?.playing?.state?.let { it.playing || it.loading } == true }.collectLatest {
+                if (!it) delay(10 * 60_000)
+                lively = it
+            }
+        }
+        scope.launch { snapshotFlow { picked }.collect { id -> lines.forEach { (k, l) -> l.remote?.wantsQueue = k == id } } }
         // What plays here, for a computer that shows it.
         scope.launch {
             combine(snapshotFlow { listOf(Playback.playing, Playback.loading, Playback.queue, Playback.index, Playback.duration) }, snapshotFlow { Playback.position }) { _, _ -> }
@@ -104,18 +121,31 @@ object Computers {
 
     private val phoneName get() = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
 
-    // Past a VPN when the computer is on the phone's own Wi-Fi.
+    // Past a VPN when the computer is on the phone's own Wi-Fi, or on the network the phone shares by cable or hotspot.
     private val sockets = SocketMaker { to ->
         Socket().also { socket ->
             val net = app.getSystemService(ConnectivityManager::class.java)
             @Suppress("DEPRECATION")
             val near = net.allNetworks.firstOrNull { n ->
                 net.getNetworkCapabilities(n)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == false &&
-                    net.getLinkProperties(n)?.linkAddresses.orEmpty().any { a -> a.address is java.net.Inet4Address && to.within(a.address.hostAddress.orEmpty(), a.prefixLength) }
+                    net.getLinkProperties(n)?.linkAddresses.orEmpty().any { a -> a.address is Inet4Address && to.within(a.address.hostAddress.orEmpty(), a.prefixLength) }
             }
-            runCatching { near?.bindSocket(socket) }
+            runCatching { if (near != null) near.bindSocket(socket) else shared(to)?.let { bind(socket, it) } }.onFailure { Log.w("Tunr", "a computer's network wasn't picked", it) }
         }
     }
+
+    // A network the phone itself shares isn't among Android's own.
+    private fun shared(to: LinkAddress): NetworkInterface? = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().firstOrNull { n ->
+        n.isUp && !n.isLoopback && !n.isPointToPoint && n.interfaceAddresses.any { a -> a.address is Inet4Address && a.networkPrefixLength < 32 && to.within(a.address.hostAddress.orEmpty(), a.networkPrefixLength.toInt()) }
+    }
+
+    private fun bind(socket: Socket, on: NetworkInterface) {
+        // There's nothing to set it on before this.
+        socket.reuseAddress
+        ParcelFileDescriptor.fromSocket(socket).use { Os.setsockoptInt(it.fileDescriptor, OsConstants.SOL_SOCKET, SO_BINDTOIFINDEX, on.index) }
+    }
+
+    private const val SO_BINDTOIFINDEX = 62
 
     // Null once paired, or why not.
     internal suspend fun pair(computer: FoundComputer?, typed: LinkAddress?, code: String): LinkFail? {
@@ -144,13 +174,56 @@ object Computers {
 
     fun view(id: String?) = lines[id]?.view
 
-    fun ask(cmd: LinkCmd) {
-        val remote = lines[picked]?.remote ?: return
+    // The ones to be controlled now.
+    val up get() = all.filter { on(it.id) }
+
+    fun ask(id: String, cmd: LinkCmd) {
+        val line = lines[id] ?: return
+        val remote = line.remote
+        if (remote == null) {
+            // Pressed while the connection is gone: it's made again, and this is the first thing asked then.
+            if (cmd == LinkCmd.Play || cmd == LinkCmd.Pause) line.later = cmd
+            line.keep(true)
+            return line.retry()
+        }
         if (cmd is LinkCmd.Volume) remote.volume(cmd.value) else remote.ask(cmd)
     }
 
-    fun wantQueue(on: Boolean) {
-        lines[picked]?.remote?.wantsQueue = on
+    fun wantQueue(id: String, on: Boolean) {
+        lines[id]?.remote?.wantsQueue = on || id == picked
+    }
+
+    internal fun effects(cmd: LinkCmd.Effects) {
+        lines[picked]?.remote?.effects(cmd)
+    }
+
+    // Has the picked one play something else.
+    internal fun give(queue: LinkQueue) {
+        val line = lines[picked] ?: return
+        val remote = line.remote ?: return line.retry()
+        handing?.cancel()
+        handing = scope.launch {
+            when (moves.give(queue, remote)) {
+                MoveEnd.Jam -> Toasts.show(app.getString(R.string.pc_in_jam, line.computer.name))
+                MoveEnd.Failed -> Toasts.show(app.getString(R.string.tv_failed, line.computer.name))
+                else -> {}
+            }
+        }
+    }
+
+    // What is paused here goes on there, in the place of what it has.
+    fun sendThere() {
+        val id = picked ?: return
+        val line = lines[id] ?: return
+        val remote = line.remote ?: return line.retry()
+        if (moving != null) return
+        move(id) {
+            when (moves.toComputer(Host, remote)) {
+                MoveEnd.Done -> remote.ask(LinkCmd.Play)
+                MoveEnd.Jam -> Toasts.show(app.getString(R.string.pc_in_jam, line.computer.name))
+                else -> Toasts.show(app.getString(R.string.tv_failed, line.computer.name))
+            }
+        }
     }
 
     // Shows a computer. What plays on the phone goes on there, unless something plays there already.
@@ -215,6 +288,7 @@ object Computers {
         var view by mutableStateOf(RemoteView())
         var remote: LinkRemote? = null
         var answers: LinkAnswers? = null
+        var later: LinkCmd? = null
         private var job: Job? = null
         private var wait: Job? = null
         private var leaving: Job? = null
@@ -274,6 +348,7 @@ object Computers {
                 val r = LinkRemote(this, SystemClock::elapsedRealtime, view.jumps, c::send, computer.id, say != null, { say?.arrived() }) { view = it }
                 remote = r
                 answers = say
+                r.wantsQueue = picked == computer.id
                 trouble = null
                 up = true
                 Log.i("Tunr", "connected to a computer, Aeri ${c.hello.version}")
@@ -284,7 +359,11 @@ object Computers {
                         LinkIn.Come -> if (moving == null) move(computer.id) { if (moves.come(Host, r) == MoveEnd.Done) picked = null } else r.stay()
                         else -> {
                             r.hear(m)
-                            if (m is LinkIn.State) moves.heard(r, m.state)
+                            if (m is LinkIn.State) {
+                                moves.heard(r, m.state)
+                                later?.let(r::ask)
+                                later = null
+                            }
                         }
                     }
                 }

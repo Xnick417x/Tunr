@@ -288,4 +288,7 @@
     <string name="pc_unreachable">Computer non raggiungibile. Controlla che Aeri sia aperto e sulla stessa rete.</string>
     <string name="pc_not_paired">Impossibile associare il computer. Riprova.</string>
     <string name="tv_asks">Se %1$s lo chiede sullo schermo, scegli Consenti.</string>
+    <string name="pc_desc">Scrivi il codice mostrato da Aeri per riprodurre lì e controllarlo da qui</string>
+    <string name="pc_leave">Smetti di controllare %1$s</string>
+    <string name="pc_send">Invia lì la coda di questo telefono</string>
 </resources>

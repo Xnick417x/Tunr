@@ -143,6 +143,7 @@ import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Picture
 import io.github.xnick417x.tunr.link.Computers
 import io.github.xnick417x.tunr.play.Cast
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
 import kotlin.math.PI
@@ -185,20 +186,20 @@ private fun Modifier.opensLyrics(tap: Boolean, small: Animatable<Float, Animatio
 
 // The covers of the queue side by side, and which of them is in the middle.
 private class Deck {
-    var at by mutableFloatStateOf(Playback.index.toFloat())
-    private var index = Playback.index
-    private var entry = Playback.entry
+    var at by mutableFloatStateOf(Now.index.toFloat())
+    private var index = Now.index
+    private var entry = Now.entry
 
     // The cover of the queue before this one, on its way out.
     private var old by mutableStateOf<Pair<Int, Track>?>(null)
 
-    fun track(i: Int) = old?.takeIf { it.first == i }?.second ?: Playback.queue.getOrNull(i)?.track
+    fun track(i: Int) = old?.takeIf { it.first == i }?.second ?: Now.queue.getOrNull(i)?.track
 
-    fun slots() = (listOfNotNull(old?.first) + (Playback.index - 1..Playback.index + 1)).distinct().filter { track(it) != null }
+    fun slots() = (listOfNotNull(old?.first) + (Now.index - 1..Now.index + 1)).distinct().filter { track(it) != null }
 
     // Called before anything is drawn, so a changed queue never shows for a moment what isn't meant.
     fun sync() {
-        val (e, i) = (Playback.entry ?: return) to Playback.index
+        val (e, i) = (Now.entry ?: return) to Now.index
         val (was, from) = entry to index
         if (e.key == was?.key && i == from) return
         entry = e
@@ -209,7 +210,7 @@ private class Deck {
             return
         }
         val step = if (i < from) -1 else 1
-        if (i == from + step && Playback.queue.getOrNull(from)?.key == was.key) return
+        if (i == from + step && Now.queue.getOrNull(from)?.key == was.key) return
         old = i - step to was.track
         at += i - step - from
     }
@@ -230,7 +231,7 @@ private class Deck {
         val out = at - index
         val to = if (out > 0 && (out > 0.25f || v > 1.6f)) index + 1 else if (out < 0 && (out < -0.25f || v < -1.6f)) index - 1 else index
         if (to != index && track(to) != null) {
-            Playback.jump(to)
+            Now.jump(to)
             // The new song takes it from here; without one the cover comes back.
             delay(400)
             return settle()
@@ -256,7 +257,7 @@ private class Swipe {
 private fun Modifier.swipes(s: Swipe) = pointerInput(s) {
     detectHorizontalDragGestures({ s.held = true }, {
         s.held = false
-        if (abs(s.x) > size.width * 0.22f) if (s.x < 0) Playback.next() else if (Playback.index > 0) Playback.jump(Playback.index - 1)
+        if (abs(s.x) > size.width * 0.22f) if (s.x < 0) Now.next() else if (Now.index > 0) Now.jump(Now.index - 1)
         s.x = 0f
     }, {
         s.held = false
@@ -285,9 +286,9 @@ private fun Modifier.swipeSongs(): Modifier {
 // Which way the songs just went, for what is new to come in from there.
 @Composable
 private fun songWay(): Int {
-    var last by remember { mutableIntStateOf(Playback.index) }
-    val way = if (Playback.index >= last) 1 else -1
-    LaunchedEffect(Playback.index) { last = Playback.index }
+    var last by remember { mutableIntStateOf(Now.index) }
+    val way = if (Now.index >= last) 1 else -1
+    LaunchedEffect(Now.index) { last = Now.index }
     return way
 }
 
@@ -314,7 +315,7 @@ fun MiniPlayer(t: Track, tuck: () -> Float) {
     Row(
         Modifier.fillMaxSize().tap(label, touch = touch) { Nav.player = true }.squeeze(touch, 0.94f).drawWithContent {
             drawContent()
-            val part = if (Playback.duration > 0) Playback.position / Playback.duration.toFloat() else 0f
+            val part = if (Now.duration > 0) Now.position / Now.duration.toFloat() else 0f
             val h = 2.dp.toPx()
             drawRect(Ink.veil(0.10f), androidx.compose.ui.geometry.Offset(0f, size.height - h), Size(size.width, h))
             drawRect(accent, androidx.compose.ui.geometry.Offset(0f, size.height - h), Size(size.width * part.coerceIn(0f, 1f), h))
@@ -330,7 +331,7 @@ fun MiniPlayer(t: Track, tuck: () -> Float) {
                     (scaleIn(spring(0.42f, 380f), if (initialState == null) 1.3f else 0.4f) + fadeIn(tween(if (initialState == null) 1 else 160))) togetherWith (scaleOut(tween(200), 0.4f) + fadeOut(tween(180))) using null
                 }, contentKey = { it?.id }, label = "mini") { c ->
                     if (c == null) Box(Modifier.size(46.dp))
-                    else if (vinyl > 0) Cover(c.thumbs, 46.dp, Modifier.size(46.dp).turning(vinyl, Playback.playing), CircleShape, c.id)
+                    else if (vinyl > 0) Cover(c.thumbs, 46.dp, Modifier.size(46.dp).turning(vinyl, Now.playing), CircleShape, c.id)
                     else Cover(c.thumbs, 46.dp, Modifier.size(46.dp), CardShape, c.id)
                 }
             }
@@ -340,11 +341,12 @@ fun MiniPlayer(t: Track, tuck: () -> Float) {
                         T(s.title, Modifier.weight(1f, fill = false), weight = FontWeight.SemiBold)
                         if (s.explicit) Explicit()
                     }
-                    T(Playback.problem?.message ?: s.artist, Modifier.padding(top = 2.dp), size = 12.5.sp, color = Ink.dim)
+                    T(Now.problem?.message ?: s.artist, Modifier.padding(top = 2.dp), size = 12.5.sp, color = Ink.dim)
                 }
             }
         }
-        Box(Modifier.leaves(tuck)) { Heart(Likes.liked(t), size = 40.dp, icon = 20.dp) { Playback.like() } }
+        Box(Modifier.leaves(tuck)) { Heart(Now.liked(t), size = 40.dp, icon = 20.dp) { Now.like() } }
+        Computers.up.firstOrNull()?.let { c -> Box(Modifier.leaves(tuck)) { IconButton(Glyph.Computer, c.name, size = 40.dp, icon = 20.dp, color = if (Computers.picked == c.id) accent else Ink.dim) { Sheets.show { if (Computers.picked == c.id) PlayOnSheet() else ComputerSheet(c) } } } }
         PlayButton(38.dp, Modifier.padding(horizontal = 4.dp))
         SkipButton(true, 40.dp, 20.dp)
     }
@@ -427,7 +429,7 @@ private fun Tools(d: Drawer, a: Alone, now: Panel?, modifier: Modifier, onPick: 
     val scope = rememberCoroutineScope()
     val label = stringResource(R.string.player_tools)
     // Colored while one of the tools it hides is on.
-    val on = Prefs.speed != 1f || Prefs.pitch != 0f || Prefs.reverb > 0 || Prefs.eqOn || Playback.sleepAt > 0 || Playback.sleepAtEnd
+    val on = soundChanged() || !Now.away && (Prefs.eqOn || Playback.sleepAt > 0 || Playback.sleepAtEnd)
     val accent = LocalAccent.current
     // Nor do they leave while lines are picked, as that would move the lines under the finger.
     LaunchedEffect(d.open, d.touched, Sheets.now == null, Picking.on) {
@@ -452,10 +454,10 @@ fun NowPlaying(open: Boolean, grown: () -> Float) = CompositionLocalProvider(Loc
 
 @Composable
 private fun Player(open: Boolean, grown: () -> Float) {
-    val t = Playback.track ?: return
+    val t = Now.track ?: return
     var panel by remember { mutableStateOf<Panel?>(null) }
     androidx.activity.compose.BackHandler(open && Sheets.now == null) { if (panel != null) panel = null else Nav.player = false }
-    KeepOn(open && panel == Panel.Lyrics && Playback.playing && Prefs.keepScreenOn)
+    KeepOn(open && panel == Panel.Lyrics && Now.playing && Prefs.keepScreenOn)
     val room = LocalWindowInfo.current.containerSize
     val sideways = room.width > room.height
     // Sideways the cover has one side for itself, and the words have the other.
@@ -467,10 +469,10 @@ private fun Player(open: Boolean, grown: () -> Float) {
     val stage = LocalStage.current
     // Everything else fades where it is, and only the cover goes down.
     Box(Modifier.fillMaxSize().then(if (fills) Modifier else Modifier.graphicsLayer { grow(grown()) })) {
-        Box(Modifier.fillMaxSize().then(if (fills) Modifier.graphicsLayer { alpha = ((grown() - 0.6f) / 0.4f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) } } else Modifier).then(if (panel == Panel.Queue && stage != null) Modifier.behindGlass(stage) else Modifier).background(Ink.bg)) { PlayerBackground(t, open && Playback.playing) }
+        Box(Modifier.fillMaxSize().then(if (fills) Modifier.graphicsLayer { alpha = ((grown() - 0.6f) / 0.4f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) } } else Modifier).then(if (panel == Panel.Queue && stage != null) Modifier.behindGlass(stage) else Modifier).background(Ink.bg)) { PlayerBackground(t, open && Now.playing) }
         val deck = remember { Deck() }
         deck.sync()
-        LaunchedEffect(Playback.entry?.key) { deck.settle() }
+        LaunchedEffect(Now.entry?.key) { deck.settle() }
         val small = remember { Animatable(0f) }
         LaunchedEffect(panel != null) { small.animateTo(if (panel != null) 1f else 0f, if (panel != null) Motion.page() else Motion.back()) }
         if (fills) Covers(deck, panel == null, grown) { small.value }
@@ -782,11 +784,13 @@ private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 12
     // As wide as the button on the other side, so that the middle stays there.
     Box(Modifier.size(44.dp))
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        val e = Playback.entry
-        if (e != null && !Playback.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
+        val e = Now.entry
+        val pc = Now.computer
+        if (pc != null) T(stringResource(R.string.pc_playing_on, pc.name), Modifier.clip(CircleShape).tap { Sheets.show { PlayOnSheet() } }.padding(horizontal = 10.dp, vertical = 6.dp), size = 13.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+        else if (e != null && !Now.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
         if (e?.queued == true) T(stringResource(R.string.added_by_you), Modifier.padding(top = 4.dp, bottom = 2.dp).offset(y = 2.dp), size = 11.5.sp, color = Ink.dim)
         else if (e?.mixed == true) T(stringResource(R.string.settings_smart_shuffle), Modifier.padding(top = 4.dp, bottom = 2.dp).offset(y = 2.dp), size = 11.5.sp, color = Ink.dim)
-        else if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 2.dp).offset(y = 2.dp).clip(CircleShape).then(if (Playback.origin.isNotEmpty()) Modifier.tap { Nav.source(Playback.origin, t.id) } else Modifier).padding(horizontal = 8.dp, vertical = 2.dp), size = 11.5.sp, color = Ink.dim)
+        else if (Now.from.isNotEmpty()) T(Now.from, Modifier.padding(top = 2.dp).offset(y = 2.dp).clip(CircleShape).then(if (Now.origin.isNotEmpty()) Modifier.tap { Nav.source(Now.origin, t.id) } else Modifier).padding(horizontal = 8.dp, vertical = 2.dp), size = 11.5.sp, color = Ink.dim)
     }
     IconButton(Glyph.Cast, stringResource(R.string.play_on), color = if (Cast.to != null || Computers.picked != null) LocalAccent.current else Ink.text) { Sheets.show { PlayOnSheet() } }
     IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { TrackMenu(t, playing = true) } }
@@ -800,7 +804,7 @@ private fun BigCover(t: Track, modifier: Modifier = Modifier, deck: Deck? = null
     if (Picture.wanted(t)) return BigPicture(t, modifier, onLyrics)
     val look = Themes.now
     val turn = if (look.cover == "record") Modifier.turning(60, true) else Modifier
-    val size by animateFloatAsState(if (Playback.playing || Playback.loading) 1f else 0.88f, spring(0.7f, 320f), label = "size")
+    val size by animateFloatAsState(if (Now.playing || Now.loading) 1f else 0.88f, spring(0.7f, 320f), label = "size")
     val way = songWay()
     AnimatedContent(t, modifier.swipeSongs().opensLyrics(true, onOpen = onLyrics), transitionSpec = {
         (slideInHorizontally(spring(0.86f, 130f)) { it * way } + scaleIn(spring(0.86f, 130f), 0.7f) + fadeIn(tween(300))) togetherWith (slideOutHorizontally(spring(0.86f, 130f)) { -it * way } + scaleOut(spring(0.86f, 130f), 0.7f) + fadeOut(tween(400))) using null
@@ -907,10 +911,10 @@ private fun Modifier.onTop(grown: () -> Float, small: () -> Float): Modifier {
 // The playing song's cover or video between those next to it, which come in with a finger or a button.
 @Composable
 private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, ratio: Float = COVER, small: () -> Float) {
-    val now = Playback.index
-    val video = Picture.wanted(Playback.track)
+    val now = Now.index
+    val video = Picture.wanted(Now.track)
     // Comes a little closer while it plays.
-    val near = animateFloatAsState(if (Playback.playing || Playback.loading) 1.05f else 1f, spring(0.62f, 130f), label = "near")
+    val near = animateFloatAsState(if (Now.playing || Now.loading) 1.05f else 1f, spring(0.62f, 130f), label = "near")
     fun Modifier.slot(i: Int) = graphicsLayer {
         val d = i - deck.at
         val far = abs(d).coerceAtMost(1f)
@@ -938,7 +942,7 @@ private fun Covers(deck: Deck, open: Boolean, grown: () -> Float, ratio: Float =
                         else WideCover(
                             t.thumbs, t.id, ratio, 0.66f,
                             solid = { maxOf(small().coerceIn(0f, 1f), square(grown())) },
-                            scale = { if (i == Playback.index) near.value else 1f },
+                            scale = { if (i == Now.index) near.value else 1f },
                             firm = { maxOf(soft(small() / 0.3f), square(grown())) },
                             glow = false,
                         )
@@ -981,16 +985,16 @@ private fun SmallHead(t: Track, shown: () -> Float, onCover: () -> Unit) = Row(M
             T(s.artist, Modifier.padding(top = 2.dp), size = 13.5.sp, color = Ink.dim)
         }
     }
-    Heart(Likes.liked(t)) { Playback.like() }
+    Heart(Now.liked(t)) { Now.like() }
 }
 
 @Composable
 private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, title: Boolean = !compact) = Column(modifier.widthIn(max = 560.dp).fillMaxWidth()) {
     // Comes and goes with the cover, so nothing under it jumps.
     AnimatedVisibility(title, enter = expandVertically(Motion.back()) + fadeIn(tween(340, 180)), exit = shrinkVertically(Motion.settle()) + fadeOut(tween(140))) {
-        val down = Likes.of(t) == "dislike"
+        val down = Now.disliked(t)
         val dislike = @Composable {
-            if (Prefs.signedIn) IconButton(Glyph.ThumbsDown, stringResource(if (down) R.string.ui_remove_dislike else R.string.ui_dislike_song), color = if (down) LocalAccent.current else Ink.text) { Likes.rate(t, if (down) "none" else "dislike") }
+            if (Prefs.signedIn) IconButton(Glyph.ThumbsDown, stringResource(if (down) R.string.ui_remove_dislike else R.string.ui_dislike_song), color = if (down) LocalAccent.current else Ink.text) { Now.dislike(t) }
         }
         val middle = Themes.now.title == "center"
         Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1006,7 +1010,7 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
             } }
             if (!middle) dislike()
             Box(contentAlignment = Alignment.BottomCenter) {
-                Heart(Likes.liked(t), icon = 25.dp) { Playback.like() }
+                Heart(Now.liked(t), icon = 25.dp) { Now.like() }
                 // Drawn below the heart without taking room, so nothing moves when it comes.
                 rememberLikes(t)?.let { n ->
                     val told = stringResource(R.string.player_likes, count(n))
@@ -1020,17 +1024,17 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
     val gap by animateDpAsState(if (compact) 0.dp else 6.dp, if (compact) Motion.settle() else Motion.back(), label = "gap")
     Row(Modifier.fillMaxWidth().padding(top = gap.coerceAtLeast(0.dp)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         val accent = LocalAccent.current
-        val shuffle = Prefs.shuffle
-        val repeat = Prefs.repeat
-        if (t.episode) Hop("10", stringResource(R.string.back_10)) { Playback.skip(-10_000) }
+        val shuffle = Now.shuffle
+        val repeat = Now.repeat
+        if (t.episode) Hop("10", stringResource(R.string.back_10)) { Now.skip(-10_000) }
         else Box {
             LaunchedEffect(t.id, Nav.player, Prefs.smart) {
-                if (!Nav.player || Prefs.smart || Prefs.dataSaver) return@LaunchedEffect
+                if (!Nav.player || Now.away || Prefs.smart || Prefs.dataSaver) return@LaunchedEffect
                 delay(700)
                 Playback.warmMix()
             }
-            IconButton(Glyph.Shuffle, stringResource(if (Prefs.smart) R.string.settings_smart_shuffle else if (shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (shuffle) accent else Ink.text) { Playback.cycleShuffle() }
-            if (Prefs.smart) Icon(Glyph.Sparkles, Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 3.dp), 12.dp, accent)
+            IconButton(Glyph.Shuffle, stringResource(if (Now.smart) R.string.settings_smart_shuffle else if (shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (shuffle) accent else Ink.text) { Now.cycleShuffle() }
+            if (Now.smart) Icon(Glyph.Sparkles, Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 3.dp), 12.dp, accent)
         }
         SkipButton(false, 56.dp, 28.dp)
         PlayButton(play)
@@ -1040,8 +1044,8 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
             Player.REPEAT_MODE_ALL -> R.string.player_repeat_all
             else -> R.string.player_repeat_off
         }
-        if (t.episode) Hop("30", stringResource(R.string.ahead_30), ahead = true) { Playback.skip(30_000) }
-        else IconButton(if (repeat == Player.REPEAT_MODE_ONE) Glyph.Repeat1 else Glyph.Repeat, stringResource(name), color = if (repeat != Player.REPEAT_MODE_OFF || Playback.part != null) accent else Ink.text, hold = { Sheets.show { PartSheet() } }) { Playback.cycleRepeat() }
+        if (t.episode) Hop("30", stringResource(R.string.ahead_30), ahead = true) { Now.skip(30_000) }
+        else IconButton(if (repeat == Player.REPEAT_MODE_ONE) Glyph.Repeat1 else Glyph.Repeat, stringResource(name), color = if (repeat != Player.REPEAT_MODE_OFF || !Now.away && Playback.part != null) accent else Ink.text, hold = if (Now.away) null else ({ Sheets.show { PartSheet() } })) { Now.cycleRepeat() }
     }
 }
 
@@ -1054,28 +1058,31 @@ private fun Hop(secs: String, label: String, ahead: Boolean = false, onTap: () -
 
 @Composable
 private fun Seek() {
-    if (Playback.live) return Row(Modifier.fillMaxWidth().height(52.dp), Arrangement.Center, Alignment.CenterVertically) {
+    if (Now.live) return Row(Modifier.fillMaxWidth().height(52.dp), Arrangement.Center, Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(LocalAccent.current))
-        T(stringResource(if (Playback.track?.live == "station") R.string.station else R.string.live), Modifier.padding(start = 8.dp), size = 14.sp, weight = FontWeight.SemiBold)
+        T(stringResource(if (Now.track?.live == "station") R.string.station else R.string.live), Modifier.padding(start = 8.dp), size = 14.sp, weight = FontWeight.SemiBold)
     }
     var held by remember { mutableStateOf<Float?>(null) }
-    val long = Playback.duration.coerceAtLeast(1).toFloat()
-    val at = held ?: Playback.position.toFloat().coerceIn(0f, long)
+    val long = Now.duration.coerceAtLeast(1).toFloat()
+    val at = held ?: Now.position.toFloat().coerceIn(0f, long)
     val look = Themes.now
     Box {
         PartMarks(Modifier.matchParentSize())
         Slider(at, 0f..long, stringResource(R.string.ui_seek), color = look.seekColor ?: LocalAccent.current, thick = look.seekPx.dp, thumb = look.seekThumb, band = look.seekColors, onEnd = {
-            Playback.seek(it.toLong())
+            Now.seek(it.toLong())
             held = null
         }) { held = it }
     }
     // Up into the bar's own space, away from the large button below.
     Row(Modifier.fillMaxWidth().offset(y = (-6).dp)) {
         T(clock((at / 1000).toLong()), Modifier.weight(1f), size = 12.sp, color = Ink.dim)
-        Playback.track?.let { Streams.known[it.id] }?.let { T(soundOf(it), size = 11.5.sp, color = Ink.faint) }
-        T(clock(Playback.duration / 1000), Modifier.weight(1f), size = 12.sp, color = Ink.dim, align = TextAlign.End)
+        Now.track?.takeIf { !Now.away }?.let { Streams.known[it.id] }?.let { T(soundOf(it), size = 11.5.sp, color = Ink.faint) }
+        T(clock(Now.duration / 1000), Modifier.weight(1f), size = 12.sp, color = Ink.dim, align = TextAlign.End)
     }
 }
+
+// Whether the speed or an effect is set, here or on the computer that's picked.
+private fun soundChanged() = if (Now.away) Now.there?.effects?.let { it.speed != 1f || it.transpose != 0 || it.bass > 0 || it.reverb > 0 } == true else Prefs.speed != 1f || Prefs.pitch != 0f || Prefs.reverb > 0
 
 @Composable
 private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -1083,8 +1090,8 @@ private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> 
     val wide = 48.dp
     // Tapped again or held, the lyrics' button brings up everything there is to set about them.
     Panel.entries.forEach { p -> IconButton(p.glyph, stringResource(p.label), size = wide, color = if (now == p) accent else Ink.dim, hold = if (p == Panel.Lyrics) ::openLyricsTools else null) { if (p == Panel.Lyrics && now == p) openLyricsTools() else onPick(p) } }
-    val changed = Prefs.speed != 1f || Prefs.pitch != 0f || Prefs.reverb > 0
-    IconButton(Glyph.Gauge, stringResource(R.string.settings_speed), size = wide, color = if (changed) accent else Ink.dim) { Sheets.show { SpeedSheet() } }
+    IconButton(Glyph.Gauge, stringResource(R.string.settings_speed), size = wide, color = if (soundChanged()) accent else Ink.dim) { Sheets.show { if (Now.away) ComputerSpeedSheet() else SpeedSheet() } }
+    if (Now.away) return@Row
     IconButton(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), size = wide, color = if (Prefs.eqOn) accent else Ink.dim) { Sheets.show { EqualizerSheet() } }
     val asleep = Playback.sleepAt > 0 || Playback.sleepAtEnd
     IconButton(Glyph.Timer, stringResource(R.string.player_sleep_timer), size = wide, color = if (asleep) accent else Ink.dim) { Sheets.show { SleepSheet() } }
@@ -1104,13 +1111,13 @@ private fun RelatedView(t: Track) {
 @Composable
 private fun QueueView() {
     // Shown from here while a row is dragged, and handed to the player when it's dropped.
-    var rows by remember { mutableStateOf(Playback.queue) }
+    var rows by remember { mutableStateOf(Now.queue) }
     var held by remember { mutableStateOf<Long?>(null) }
     var down by remember { mutableStateOf(false) }
     // Where the finger has the row's top, in the list.
     var top by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Playback.queue, held) { if (held == null) rows = Playback.queue }
-    val state = rememberLazyListState((Playback.index - 1).coerceAtLeast(0))
+    LaunchedEffect(Now.queue, held) { if (held == null) rows = Now.queue }
+    val state = rememberLazyListState((Now.index - 1).coerceAtLeast(0))
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var landing by remember { mutableStateOf<Job?>(null) }
@@ -1148,14 +1155,14 @@ private fun QueueView() {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 T(stringResource(R.string.ui_up_next), size = 17.sp, weight = FontWeight.ExtraBold)
-                val left = rows.drop(Playback.index).sumOf { (it.track.duration ?: 0).toLong() }
-                T("${(rows.size - Playback.index).coerceAtLeast(0)} • ${clock(left)}", size = 12.sp, color = Ink.dim)
+                val left = rows.drop(Now.index).sumOf { (it.track.duration ?: 0).toLong() }
+                T("${(rows.size - Now.index).coerceAtLeast(0)} • ${clock(left)}", size = 12.sp, color = Ink.dim)
             }
-            if (Prefs.shuffle && rows.size - Playback.index > 2) IconButton(Glyph.Shuffle, stringResource(R.string.reshuffle), icon = 18.dp, color = Ink.dim) { Playback.mixUp() }
+            if (!Now.away && Prefs.shuffle && rows.size - Now.index > 2) IconButton(Glyph.Shuffle, stringResource(R.string.reshuffle), icon = 18.dp, color = Ink.dim) { Playback.mixUp() }
             if (Prefs.signedIn) IconButton(Glyph.ListPlus, stringResource(R.string.ui_save_queue), icon = 19.dp, color = Ink.dim) { Sheets.show { NewPlaylist(rows.map { it.track }) } }
-            IconButton(Glyph.Trash2, stringResource(R.string.ui_clear_queue), icon = 18.dp, color = Ink.dim) { Playback.clearUpcoming() }
+            if (!Now.away) IconButton(Glyph.Trash2, stringResource(R.string.ui_clear_queue), icon = 18.dp, color = Ink.dim) { Playback.clearUpcoming() }
         }
-        val chips = Playback.chips
+        val chips = Now.chips
         if (chips.size > 1) Chips(chips.map { it.title to (Playback.choosing?.equals(it.mix) ?: it.selected) }, Modifier.padding(top = 4.dp, bottom = 8.dp)) { Playback.pick(chips[it]) }
         CompositionLocalProvider(LocalBackdrop provides LocalStage.current) { LazyColumn(Modifier.weight(1f), state, PaddingValues(horizontal = 10.dp)) {
             items(rows, key = { it.key }) { e ->
@@ -1163,7 +1170,7 @@ private fun QueueView() {
                 QueueRow(
                     e,
                     if (mine) Modifier.zIndex(1f).graphicsLayer { slot()?.let { translationY = shown(it.size) - it.offset } }.veiled(CardShape) else Modifier.animateItem(),
-                    current = e.key == Playback.entry?.key,
+                    current = e.key == Now.entry?.key,
                     onHold = {
                         landing?.cancel()
                         held = e.key
@@ -1177,7 +1184,7 @@ private fun QueueView() {
                     },
                     onDrop = {
                         down = false
-                        held?.let { k -> Playback.move(k, rows.indexOfFirst { it.key == k }) }
+                        held?.let { k -> Now.move(k, rows.indexOfFirst { it.key == k }) }
                         // It glides into its place, and only then the player's own list is shown again.
                         landing = scope.launch {
                             withFrameNanos {}
@@ -1185,7 +1192,7 @@ private fun QueueView() {
                             held = null
                         }
                     },
-                ) { Playback.jump(Playback.queue.indexOfFirst { it.key == e.key }) }
+                ) { Now.jump(Now.queue.indexOfFirst { it.key == e.key }) }
             }
         } }
     }
@@ -1198,7 +1205,7 @@ private fun QueueRow(e: Entry, modifier: Modifier, current: Boolean, onHold: () 
     val hold by rememberUpdatedState(onHold)
     TrackRow(e.track, modifier, current = current, menu = { Sheets.show { TrackMenu(e.track, queueKey = e.key) } }, trailing = {
         if (e.mixed) Icon(Glyph.Sparkles, Modifier.padding(start = 8.dp), 13.dp, LocalAccent.current)
-        IconButton(Glyph.X, stringResource(R.string.ui_remove_queue), size = 38.dp, icon = 15.dp, color = Ink.faint) { Playback.remove(e.key) }
+        IconButton(Glyph.X, stringResource(R.string.ui_remove_queue), size = 38.dp, icon = 15.dp, color = Ink.faint) { Now.remove(e.key) }
         Box(
             Modifier.size(40.dp).pointerInput(e.key) {
                 awaitEachGesture {

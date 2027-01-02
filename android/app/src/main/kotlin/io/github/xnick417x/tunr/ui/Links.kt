@@ -6,7 +6,7 @@ import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.engine.Engine
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -22,8 +22,8 @@ fun openLink(url: String) {
             song != null -> {
                 val list = found.list?.takeIf { !it.startsWith("RD") }?.let { runCatching { Engine.ask<Collection>("playlist", "id" to it) }.getOrNull() }
                 val at = list?.tracks?.indexOfFirst { it.id == song.id } ?: -1
-                if (list != null && at >= 0) Playback.playAll(list, at) else Playback.playSong(song)
-                found.start?.let { Playback.seek(it * 1000L) }
+                if (list != null && at >= 0) Now.playAll(list, at) else Now.playSong(song)
+                found.start?.let { Now.seek(it * 1000L) }
                 Nav.player = true
             }
             else -> Toasts.show(App.text(R.string.link_not_found))

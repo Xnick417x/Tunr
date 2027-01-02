@@ -23,6 +23,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.xnick417x.tunr.play.Imports
 import io.github.xnick417x.tunr.link.Computers
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.PlayerService
 import io.github.xnick417x.tunr.play.Streams
@@ -55,11 +56,11 @@ class MainActivity : ComponentActivity() {
             news()
         }
         setContent {
-            LaunchedEffect(Playback.track?.id) { Look.follow(application as App, Playback.track) }
+            LaunchedEffect(Now.track?.id) { Look.follow(application as App, Now.track) }
             // Asked for with the first song, when it's clear what it's for.
-            LaunchedEffect(Playback.playing) {
+            LaunchedEffect(Now.playing) {
                 val missing = android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                if (Playback.playing && missing) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                if (Now.playing && missing) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             CompositionLocalProvider(LocalPlain provides LocalDensity.current, LocalDensity provides roomy()) { Tunr() }
         }
@@ -109,7 +110,7 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_SEND -> Regex("https?://[^\\s)]+").find(i.getStringExtra(Intent.EXTRA_TEXT).orEmpty())?.let { openLink(it.value) }
             "android.media.action.MEDIA_PLAY_FROM_SEARCH" -> {
                 val words = i.getStringExtra(SearchManager.QUERY).orEmpty()
-                if (words.isEmpty()) Playback.toggle() else act { PlayerService.find(words).firstOrNull()?.let(Playback::playSong) }
+                if (words.isEmpty()) Now.toggle() else act { PlayerService.find(words).firstOrNull()?.let(Now::playSong) }
             }
         }
     }

@@ -63,7 +63,7 @@ import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -330,12 +330,12 @@ private fun CommentRow(s: Comments, c: Comment, top: Comment) {
     val inner = c.id != top.id
     var whole by remember(c.id) { mutableStateOf(false) }
     val accent = LocalAccent.current
-    val here = Playback.track?.id == s.song.id && s.timesFit
+    val here = Now.track?.id == s.song.id && s.timesFit
     val text = remember(c.text, accent, here) {
         buildAnnotatedString {
             append(c.text)
             if (here) TextTimes.find(c.text, s.song.duration).forEach { at ->
-                addLink(LinkAnnotation.Clickable("time", TextLinkStyles(SpanStyle(accent, fontWeight = FontWeight.SemiBold))) { Playback.seek(at.seconds * 1000L) }, at.range.first, at.range.last + 1)
+                addLink(LinkAnnotation.Clickable("time", TextLinkStyles(SpanStyle(accent, fontWeight = FontWeight.SemiBold))) { Now.seek(at.seconds * 1000L) }, at.range.first, at.range.last + 1)
             }
         }
     }

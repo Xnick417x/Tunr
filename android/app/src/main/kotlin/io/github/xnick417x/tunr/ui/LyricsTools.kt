@@ -42,7 +42,7 @@ import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.play.Lyric
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +72,7 @@ private fun start(from: java.io.InputStream): ByteArray {
 
 @Composable
 fun FindLyrics() = Sheet(stringResource(R.string.dialog_lyrics_title)) {
-    val t = Playback.track ?: return@Sheet
+    val t = Now.track ?: return@Sheet
     val (context, resources, scope) = Triple(LocalContext.current, LocalResources.current, rememberCoroutineScope())
     var song by remember { mutableStateOf(t.title) }
     var artist by remember { mutableStateOf(t.artists.firstOrNull()?.name.orEmpty()) }
@@ -80,7 +80,7 @@ fun FindLyrics() = Sheet(stringResource(R.string.dialog_lyrics_title)) {
     var busy by remember { mutableStateOf(false) }
     fun take(l: Lyrics) {
         Sheets.close()
-        if (Playback.track?.id == t.id) Lyric.use(l)
+        if (Now.track?.id == t.id) Lyric.use(l)
     }
     fun search() {
         if (busy || song.isBlank()) return
@@ -132,7 +132,7 @@ fun PickBar(modifier: Modifier, lines: List<String>) = Row(modifier.padding(bott
             Picking.stop()
             Toasts.show(copied)
         }
-        Pill(stringResource(R.string.ui_share), glyph = Glyph.Share2, small = true) { Playback.track?.let { t -> Sheets.show { SharedLines(t, lines) } } }
+        Pill(stringResource(R.string.ui_share), glyph = Glyph.Share2, small = true) { Now.track?.let { t -> Sheets.show { SharedLines(t, lines) } } }
     }
     Pill(stringResource(R.string.ui_cancel), small = true) { Picking.stop() }
 }

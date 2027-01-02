@@ -82,6 +82,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -103,6 +104,7 @@ import io.github.xnick417x.tunr.play.CROSSFEEDS
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Cast
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.ROOMS
 import io.github.xnick417x.tunr.play.Sources
@@ -234,11 +236,11 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     val queued = stringResource(R.string.added_to_queue)
     val next = stringResource(R.string.plays_next)
     SongHead(t)
-    MenuRow(Glyph.Radio, stringResource(R.string.player_start_radio)) { pick { Playback.startRadio(t) } }
-    MenuRow(Glyph.ListStart, stringResource(R.string.player_play_next)) { pick { Playback.playNext(listOf(t)).also { Toasts.show(next) } } }
-    MenuRow(Glyph.ListEnd, stringResource(R.string.ui_add_queue)) { pick { Playback.enqueue(listOf(t)).also { Toasts.show(queued) } } }
-    if (playing && !t.episode && !Playback.live) MenuRow(Glyph.Repeat, stringResource(R.string.repeat_part)) { Sheets.show { PartSheet() } }
-    if (queueKey != null) MenuRow(Glyph.ListMinus, stringResource(R.string.ui_remove_queue)) { pick { Playback.remove(queueKey) } }
+    MenuRow(Glyph.Radio, stringResource(R.string.player_start_radio)) { pick { Now.startRadio(t) } }
+    MenuRow(Glyph.ListStart, stringResource(R.string.player_play_next)) { pick { Now.playNext(listOf(t)).also { Toasts.show(next) } } }
+    MenuRow(Glyph.ListEnd, stringResource(R.string.ui_add_queue)) { pick { Now.enqueue(listOf(t)).also { Toasts.show(queued) } } }
+    if (playing && !t.episode && !Now.live && !Now.away) MenuRow(Glyph.Repeat, stringResource(R.string.repeat_part)) { Sheets.show { PartSheet() } }
+    if (queueKey != null) MenuRow(Glyph.ListMinus, stringResource(R.string.ui_remove_queue)) { pick { Now.remove(queueKey) } }
     if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { Sheets.show { AddToPlaylist(listOf(t)) } }
     if (playlist != null && setId != null) MenuRow(Glyph.Trash2, stringResource(R.string.ui_remove_playlist)) {
         pick {
@@ -255,7 +257,7 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
     t.artists.filter { it.id != null }.let { all ->
         all.forEach { a -> MenuRow(Glyph.User, if (all.size == 1 && !t.episode) stringResource(R.string.player_go_to_artist) else a.name) { Nav.open(Page.Artist(a.id!!)) } }
     }
-    val inQueue = queueKey ?: if (playing) Playback.entry?.key else null
+    val inQueue = queueKey ?: if (playing) Now.entry?.key else null
     MenuRow(Glyph.Users, stringResource(R.string.player_comments)) { Sheets.show { CommentsSheet(t) } }
     if (Unwanted.can(Unwanted.key(t)) || (Prefs.signedIn && inQueue != null && !t.episode)) MenuRow(Glyph.Ban, stringResource(R.string.not_interested)) { pick { Unwanted.song(t, inQueue) } }
     if (!t.episode) MenuRow(Glyph.X, stringResource(R.string.hide_what)) { Sheets.show { HideSheet(t) } }
@@ -303,12 +305,12 @@ private fun Fact(name: String, value: String) {
 fun playCard(c: Card, shuffle: Boolean = false) {
     act {
         when (val t = c.target) {
-            is Target.Song -> Playback.playSong(t.track)
-            is Target.Album -> Playback.playAll(Engine.ask("album", "id" to t.id), shuffle = shuffle)
-            is Target.Playlist -> Playback.playAll(Engine.ask("playlist", "id" to t.id), shuffle = shuffle)
+            is Target.Song -> Now.playSong(t.track)
+            is Target.Album -> Now.playAll(Engine.ask("album", "id" to t.id), shuffle = shuffle)
+            is Target.Playlist -> Now.playAll(Engine.ask("playlist", "id" to t.id), shuffle = shuffle)
             is Target.Artist -> {
                 val a = Engine.ask<io.github.xnick417x.tunr.data.ArtistPage>("artist", "id" to t.id)
-                if (a.mix != null && !shuffle) Playback.playMix(a.mix, a.name, "artist/${a.id}") else Playback.play(a.top.shown(Hidden.list.artist(a.id)), from = a.name, shuffle = shuffle, origin = "artist/${a.id}")
+                if (a.mix != null && !shuffle) Now.playMix(a.mix, a.name, "artist/${a.id}") else Now.play(a.top.shown(Hidden.list.artist(a.id)), from = a.name, shuffle = shuffle, origin = "artist/${a.id}")
             }
         }
     }
@@ -347,8 +349,8 @@ fun CardMenu(c: Card) = Menu {
     MenuRow(Glyph.Play, stringResource(R.string.ui_play)) { pick { playCard(c) } }
     MenuRow(Glyph.Shuffle, stringResource(R.string.ui_shuffle_play)) { pick { playCard(c, shuffle = true) } }
     if (c.target !is Target.Artist) {
-        MenuRow(Glyph.ListStart, stringResource(R.string.player_play_next)) { pick { act { Playback.playNext(songsOf(c)).also { Toasts.show(next) } } } }
-        MenuRow(Glyph.ListEnd, stringResource(R.string.ui_add_queue)) { pick { act { Playback.enqueue(songsOf(c)).also { Toasts.show(queued) } } } }
+        MenuRow(Glyph.ListStart, stringResource(R.string.player_play_next)) { pick { act { Now.playNext(songsOf(c)).also { Toasts.show(next) } } } }
+        MenuRow(Glyph.ListEnd, stringResource(R.string.ui_add_queue)) { pick { act { Now.enqueue(songsOf(c)).also { Toasts.show(queued) } } } }
         if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { act { songsOf(c).let { s -> Sheets.show { AddToPlaylist(s) } } } }
         MenuRow(Glyph.Download, stringResource(R.string.settings_download)) { pick { act { Downloads.add(songsOf(c)) } } }
     }
@@ -406,9 +408,9 @@ fun CollectionMenu(c: Collection, load: Load<Collection>) = Menu(c.title) {
     }
     val queued = stringResource(R.string.added_to_queue)
     val next = stringResource(R.string.plays_next)
-    MenuRow(Glyph.ListStart, stringResource(R.string.player_play_next)) { pick { act { Playback.playNext(allOf(c)).also { Toasts.show(next) } } } }
-    MenuRow(Glyph.ListEnd, stringResource(R.string.ui_add_queue)) { pick { act { Playback.enqueue(allOf(c)).also { Toasts.show(queued) } } } }
-    c.mix?.let { mix -> MenuRow(Glyph.Radio, stringResource(R.string.player_start_radio)) { pick { Playback.playMix(mix, c.title) } } }
+    MenuRow(Glyph.ListStart, stringResource(R.string.player_play_next)) { pick { act { Now.playNext(allOf(c)).also { Toasts.show(next) } } } }
+    MenuRow(Glyph.ListEnd, stringResource(R.string.ui_add_queue)) { pick { act { Now.enqueue(allOf(c)).also { Toasts.show(queued) } } } }
+    c.mix?.let { mix -> MenuRow(Glyph.Radio, stringResource(R.string.player_start_radio)) { pick { Now.playMix(mix, c.title) } } }
     if (Prefs.signedIn) MenuRow(Glyph.ListPlus, stringResource(R.string.ui_add_playlist)) { act { allOf(c).let { s -> Sheets.show { AddToPlaylist(s) } } } }
     val list = "playlist/${c.id}"
     if (!c.album && !c.id.startsWith("MPSP")) MenuRow(Glyph.ArrowUpDown, stringResource(R.string.ui_sort), detail = if (list in Prefs.byPlays) stringResource(R.string.ui_most_played) else c.sorts.find { it.on }?.name) {
@@ -456,7 +458,7 @@ private fun Buttons(yes: String, onYes: () -> Unit) = Row(Modifier.fillMaxWidth(
 }
 
 @Composable
-fun Field(text: String, hint: String, glyph: String? = null, focus: Boolean = false, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
+fun Field(text: String, hint: String, glyph: String? = null, focus: Boolean = false, digits: Boolean = false, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
     val here = remember { FocusRequester() }
     if (focus) LaunchedEffect(Unit) { here.requestFocus() }
     Row(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(Ink.fill).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -470,7 +472,7 @@ fun Field(text: String, hint: String, glyph: String? = null, focus: Boolean = fa
                 textStyle = TextStyle(color = Ink.text, fontSize = 14.5.sp, fontFamily = Fonts.text),
                 cursorBrush = SolidColor(LocalAccent.current),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(keyboardType = if (digits) KeyboardType.Number else KeyboardType.Text, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = {
                     defaultKeyboardAction(ImeAction.Done)
                     onDone()
@@ -576,7 +578,7 @@ fun soundOf(s: Stream): String {
 
 // A slider with its name and value beside it, so that all of them fit on one page.
 @Composable
-private fun Knob(name: String, value: Float, range: ClosedFloatingPointRange<Float>, shown: String, step: Float, onChange: (Float) -> Unit) = Row(Modifier.height(34.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+internal fun Knob(name: String, value: Float, range: ClosedFloatingPointRange<Float>, shown: String, step: Float, onChange: (Float) -> Unit) = Row(Modifier.height(34.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
     T(name, Modifier.width(88.dp), size = 13.sp, color = Ink.dim)
     Slider(value, range, name, Modifier.weight(1f), step = step, onChange = onChange)
     T(shown, Modifier.width(46.dp), size = 13.sp, weight = FontWeight.SemiBold, align = TextAlign.End)

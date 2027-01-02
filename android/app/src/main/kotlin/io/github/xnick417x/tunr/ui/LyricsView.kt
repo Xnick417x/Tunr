@@ -71,7 +71,7 @@ import io.github.xnick417x.tunr.data.Lyrics
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.romanized
 import io.github.xnick417x.tunr.play.Lyric
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -90,10 +90,10 @@ fun LyricsView(modifier: Modifier = Modifier) {
     val now = Lyric.now
     val problem = Lyric.problem
     when {
-        now != null -> androidx.compose.runtime.key(Playback.track?.id, now.provider) { Lines(now, modifier) }
+        now != null -> androidx.compose.runtime.key(Now.track?.id, now.provider) { Lines(now, modifier) }
         Lyric.loading -> Box(modifier.fillMaxSize(), Alignment.Center) { Spinner() }
-        problem != null -> Box(modifier.fillMaxSize(), Alignment.Center) { Problem(problem) { Lyric.load(Playback.track, again = true) } }
-        else -> Box(modifier.fillMaxSize(), Alignment.Center) { Note(stringResource(R.string.player_no_lyrics), glyph = Glyph.MicVocal, action = Playback.track?.takeIf { !it.episode }?.let { stringResource(R.string.player_search_lyrics) }) { Sheets.show { FindLyrics() } } }
+        problem != null -> Box(modifier.fillMaxSize(), Alignment.Center) { Problem(problem) { Lyric.load(Now.track, again = true) } }
+        else -> Box(modifier.fillMaxSize(), Alignment.Center) { Note(stringResource(R.string.player_no_lyrics), glyph = Glyph.MicVocal, action = Now.track?.takeIf { !it.episode }?.let { stringResource(R.string.player_search_lyrics) }) { Sheets.show { FindLyrics() } } }
     }
 }
 
@@ -210,12 +210,12 @@ private fun Modifier.aboveThePlayer() = graphicsLayer { translationY = -Hidden.b
 @Composable
 private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxSize()) {
     val state = rememberLazyListState()
-    var time by remember { mutableLongStateOf(Playback.exo.currentPosition) }
+    var time by remember { mutableLongStateOf(Now.place) }
     LaunchedEffect(l) {
         if (!l.synced) return@LaunchedEffect
         val clock = Clock()
         try {
-            while (true) withFrameNanos { time = clock.at(it, Playback.exo.currentPosition, Playback.exo.isPlaying, Playback.exo.playbackParameters.speed) + LEAD - Lyric.late(l) }
+            while (true) withFrameNanos { time = clock.at(it, Now.place, Now.playing, Now.speed) + LEAD - Lyric.late(l) }
         } finally {
             if (clock.frames > 300) Log.i("Tunr", "lyrics moved for ${clock.frames} frames; the player's clock went back ${clock.backward} times and was off by up to ${clock.worst.toInt()} ms")
         }
@@ -283,7 +283,7 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
     LaunchedEffect(l, reading, height) {
         if (reading || l.synced) return@LaunchedEffect
         fun at(): Float = state.layoutInfo.visibleItemsInfo.lastOrNull { it.offset <= anchor }?.let { it.index + (anchor - it.offset) / it.size.coerceAtLeast(1).toFloat() } ?: 0f
-        fun due() = ((Playback.exo.currentPosition / Playback.duration.coerceAtLeast(1).toFloat() - 0.05f) / 0.9f).coerceIn(0f, 1f) * l.lines.size
+        fun due() = ((Now.place / Now.duration.coerceAtLeast(1).toFloat() - 0.05f) / 0.9f).coerceIn(0f, 1f) * l.lines.size
         var moved = 0f
         if (placed) moved = at() - due() else state.scrollToItem(due().toInt(), -anchor)
         placed = true
@@ -296,7 +296,7 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
                 state.scrollToItem(due().toInt(), -anchor)
             }
             last = due()
-            if (!Playback.playing) continue
+            if (!Now.playing) continue
             val line = state.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: continue
             val step = (due() + moved - at()) * line * 0.03f
             if (step > 0.05f) state.scrollBy(step.coerceAtMost(line * 0.2f))
@@ -318,9 +318,9 @@ private fun Lines(l: Lyrics, modifier: Modifier) = BoxWithConstraints(modifier.f
                 if (Picking.on) {
                     if (line.text.isNotBlank()) Picking.tap(i)
                 } else if (l.synced) {
-                    Playback.seek((line.start + Lyric.late(l)).toLong())
+                    Now.seek((line.start + Lyric.late(l)).toLong())
                     scrolled = false
-                    if (!Playback.playing) Playback.toggle()
+                    if (!Now.playing) Now.toggle()
                 }
             }
         }

@@ -288,4 +288,7 @@
     <string name="pc_unreachable">パソコンに接続できませんでした。Aeriが開いていて同じネットワークにあるか確認してください。</string>
     <string name="pc_not_paired">パソコンとペア設定できませんでした。もう一度お試しください。</string>
     <string name="tv_asks">%1$sの画面に確認が出たら、そこで許可を選んでください。</string>
+    <string name="pc_desc">Aeriに表示されたコードを入力すると、そこで再生し、ここから操作できます</string>
+    <string name="pc_leave">%1$s の操作をやめる</string>
+    <string name="pc_send">このスマホのキューをそちらに送る</string>
 </resources>

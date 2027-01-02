@@ -8,7 +8,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.compose.runtime.snapshotFlow
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.ui.ui
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -19,7 +19,7 @@ class PlayTile : TileService() {
 
     override fun onStartListening() {
         watching?.cancel()
-        watching = ui.launch { snapshotFlow { Playback.track to Playback.playing }.collect { (t, on) -> show(t?.title, on) } }
+        watching = ui.launch { snapshotFlow { Now.track to Now.playing }.collect { (t, on) -> show(t?.title, on) } }
     }
 
     override fun onStopListening() {
@@ -33,7 +33,7 @@ class PlayTile : TileService() {
     }
 
     override fun onClick() {
-        if (Playback.track == null) unlockAndRun { open(Intent(this, MainActivity::class.java), 3) } else sendBroadcast(PlayerWidget.press(this, "play"))
+        if (Now.track == null) unlockAndRun { open(Intent(this, MainActivity::class.java), 3) } else sendBroadcast(PlayerWidget.press(this, "play"))
     }
 
     private fun show(title: String?, on: Boolean) {
