@@ -779,6 +779,8 @@ private fun Shown(p: Panel, t: Track) = when (p) {
 @Composable
 private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
     IconButton(Glyph.ChevronDown, stringResource(R.string.ui_close_now_playing), icon = 24.dp) { Nav.player = false }
+    // As wide as the button on the other side, so that the middle stays there.
+    Box(Modifier.size(44.dp))
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         val e = Playback.entry
         if (e != null && !Playback.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
@@ -786,6 +788,7 @@ private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 12
         else if (e?.mixed == true) T(stringResource(R.string.settings_smart_shuffle), Modifier.padding(top = 4.dp, bottom = 2.dp).offset(y = 2.dp), size = 11.5.sp, color = Ink.dim)
         else if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 2.dp).offset(y = 2.dp).clip(CircleShape).then(if (Playback.origin.isNotEmpty()) Modifier.tap { Nav.source(Playback.origin, t.id) } else Modifier).padding(horizontal = 8.dp, vertical = 2.dp), size = 11.5.sp, color = Ink.dim)
     }
+    IconButton(Glyph.Cast, stringResource(R.string.play_on), color = if (Cast.to != null || Computers.picked != null) LocalAccent.current else Ink.text) { Sheets.show { PlayOnSheet() } }
     IconButton(Glyph.EllipsisVertical, stringResource(R.string.ui_more_options)) { Sheets.show { TrackMenu(t, playing = true) } }
 }
 
@@ -1075,7 +1078,7 @@ private fun Seek() {
 }
 
 @Composable
-private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     val accent = LocalAccent.current
     val wide = 48.dp
     // Tapped again or held, the lyrics' button brings up everything there is to set about them.
@@ -1085,7 +1088,6 @@ private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> 
     IconButton(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), size = wide, color = if (Prefs.eqOn) accent else Ink.dim) { Sheets.show { EqualizerSheet() } }
     val asleep = Playback.sleepAt > 0 || Playback.sleepAtEnd
     IconButton(Glyph.Timer, stringResource(R.string.player_sleep_timer), size = wide, color = if (asleep) accent else Ink.dim) { Sheets.show { SleepSheet() } }
-    IconButton(Glyph.Cast, stringResource(R.string.play_on), size = wide, color = if (Cast.to != null || Computers.picked != null) accent else Ink.dim) { Sheets.show { PlayOnSheet() } }
 }
 
 @Composable
