@@ -16,6 +16,9 @@ mod chromecast {
 #[path = "../../../src/covers.rs"]
 mod covers;
 mod dash {
+    include!(concat!(env!("OUT_DIR"), "/DEPTH.rs"));
+    include!(concat!(env!("OUT_DIR"), "/ATTRIBUTES.rs"));
+    include!(concat!(env!("OUT_DIR"), "/NAMESPACES.rs"));
     include!(concat!(env!("OUT_DIR"), "/plain.rs"));
 }
 #[path = "shim/deeplink.rs"]

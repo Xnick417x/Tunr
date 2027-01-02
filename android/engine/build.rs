@@ -46,5 +46,8 @@ fn speakers() {
     cut("dlna.rs", "", "\n#[cfg(test)]\nmod tests", "dlna.rs");
     cut("chromecast.rs", "", "\n#[cfg(test)]\nmod tests", "chromecast.rs");
     cut("dash.rs", "pub fn plain(", "\n}\n", "plain.rs");
+    for name in ["DEPTH", "ATTRIBUTES", "NAMESPACES"] {
+        cut("dash.rs", &format!("const {name}: "), "\n", &format!("{name}.rs"));
+    }
     cut("notify.rs", "pub fn xml_escape(", "\n}\n", "xml_escape.rs");
 }

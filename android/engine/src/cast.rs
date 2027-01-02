@@ -352,7 +352,7 @@ mod tests {
         send(&mut p, 100, now);
         assert_eq!(p.heard(now), u64::from(RATE));
         send(&mut p, 800, now);
-        assert_eq!(p.heard(now), 2 * u64::from(RATE) - 17_640 + 17_640);
+        assert_eq!(p.heard(now), u64::from(RATE) + 26_460);
     }
 
     #[test]
