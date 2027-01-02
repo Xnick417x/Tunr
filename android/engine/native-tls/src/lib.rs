@@ -1,4 +1,6 @@
 //! For Cast devices, whose certificates are signed by Google's device CA for no name.
+// Marked so for lacking post-quantum key exchange, which no Cast device has.
+#![allow(deprecated)]
 
 use std::io::{Error, Read, Result, Write};
 use std::sync::Arc;
