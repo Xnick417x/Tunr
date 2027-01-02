@@ -288,4 +288,5 @@
     <string name="pc_unreachable">Tidak dapat menjangkau komputer. Pastikan Aeri terbuka di sana dan di jaringan yang sama.</string>
     <string name="pc_not_paired">Tidak dapat menyandingkan komputer. Coba lagi.</string>
     <string name="tv_asks">Jika %1$s bertanya di layarnya, pilih Izinkan di sana.</string>
+    <string name="pc_desc">Ketik kode yang ditampilkan Aeri untuk memutar di sana dan mengontrolnya dari sini</string>
 </resources>

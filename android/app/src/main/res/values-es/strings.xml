@@ -288,4 +288,5 @@
     <string name="pc_unreachable">No se pudo contactar con el ordenador. Comprueba que Aeri esté abierto y en la misma red.</string>
     <string name="pc_not_paired">No se pudo vincular con el ordenador. Inténtalo de nuevo.</string>
     <string name="tv_asks">Si %1$s pregunta en su pantalla, elige Permitir allí.</string>
+    <string name="pc_desc">Escribe el código que muestra Aeri para reproducir allí y controlarlo desde aquí</string>
 </resources>

@@ -288,4 +288,5 @@
     <string name="pc_unreachable">Computerul nu a putut fi accesat. Verifică dacă Aeri este deschis și în aceeași rețea.</string>
     <string name="pc_not_paired">Computerul nu a putut fi asociat. Încearcă din nou.</string>
     <string name="tv_asks">Dacă %1$s întreabă pe ecran, alege Permite acolo.</string>
+    <string name="pc_desc">Scrie codul afișat de Aeri ca să redai acolo și să controlezi de aici</string>
 </resources>

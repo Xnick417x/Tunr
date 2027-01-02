@@ -288,4 +288,5 @@
     <string name="pc_unreachable">Bilgisayara ulaşılamadı. Aeri\'nin açık ve aynı ağda olduğunu kontrol edin.</string>
     <string name="pc_not_paired">Bilgisayarla eşlenemedi. Yeniden deneyin.</string>
     <string name="tv_asks">%1$s ekranında sorarsa oradan İzin ver\'i seçin.</string>
+    <string name="pc_desc">Orada çalmak ve buradan kontrol etmek için Aeri\'nin gösterdiği kodu yazın</string>
 </resources>

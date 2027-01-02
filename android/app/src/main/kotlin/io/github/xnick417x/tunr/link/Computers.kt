@@ -3,8 +3,11 @@ package io.github.xnick417x.tunr.link
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.Settings
+import android.system.Os
+import android.system.OsConstants
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +20,8 @@ import io.github.xnick417x.tunr.data.Safe
 import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.ui.Toasts
+import java.net.Inet4Address
+import java.net.NetworkInterface
 import java.net.Socket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,18 +109,31 @@ object Computers {
 
     private val phoneName get() = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
 
-    // Past a VPN when the computer is on the phone's own Wi-Fi.
+    // Past a VPN when the computer is on the phone's own Wi-Fi, or on the network the phone shares by cable or hotspot.
     private val sockets = SocketMaker { to ->
         Socket().also { socket ->
             val net = app.getSystemService(ConnectivityManager::class.java)
             @Suppress("DEPRECATION")
             val near = net.allNetworks.firstOrNull { n ->
                 net.getNetworkCapabilities(n)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == false &&
-                    net.getLinkProperties(n)?.linkAddresses.orEmpty().any { a -> a.address is java.net.Inet4Address && to.within(a.address.hostAddress.orEmpty(), a.prefixLength) }
+                    net.getLinkProperties(n)?.linkAddresses.orEmpty().any { a -> a.address is Inet4Address && to.within(a.address.hostAddress.orEmpty(), a.prefixLength) }
             }
-            runCatching { near?.bindSocket(socket) }
+            runCatching { if (near != null) near.bindSocket(socket) else shared(to)?.let { bind(socket, it) } }.onFailure { Log.w("Tunr", "a computer's network wasn't picked", it) }
         }
     }
+
+    // A network the phone itself shares isn't among Android's own.
+    private fun shared(to: LinkAddress): NetworkInterface? = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().firstOrNull { n ->
+        n.isUp && !n.isLoopback && !n.isPointToPoint && n.interfaceAddresses.any { a -> a.address is Inet4Address && a.networkPrefixLength < 32 && to.within(a.address.hostAddress.orEmpty(), a.networkPrefixLength.toInt()) }
+    }
+
+    private fun bind(socket: Socket, on: NetworkInterface) {
+        // There's nothing to set it on before this.
+        socket.reuseAddress
+        ParcelFileDescriptor.fromSocket(socket).use { Os.setsockoptInt(it.fileDescriptor, OsConstants.SOL_SOCKET, SO_BINDTOIFINDEX, on.index) }
+    }
+
+    private const val SO_BINDTOIFINDEX = 62
 
     // Null once paired, or why not.
     internal suspend fun pair(computer: FoundComputer?, typed: LinkAddress?, code: String): LinkFail? {

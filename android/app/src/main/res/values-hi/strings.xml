@@ -288,4 +288,5 @@
     <string name="pc_unreachable">कंप्यूटर तक नहीं पहुँच सके। देखें कि वहाँ Aeri खुला है और उसी नेटवर्क पर है।</string>
     <string name="pc_not_paired">कंप्यूटर से नहीं जुड़ सका। फिर कोशिश करें।</string>
     <string name="tv_asks">अगर %1$s की स्क्रीन पर पूछा जाए, तो वहाँ अनुमति दें चुनें।</string>
+    <string name="pc_desc">वहाँ चलाने और यहाँ से नियंत्रित करने के लिए Aeri में दिख रहा कोड लिखें</string>
 </resources>

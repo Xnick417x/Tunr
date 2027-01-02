@@ -77,6 +77,16 @@ fun PlayOnSheet(): Unit = Sheet(stringResource(R.string.play_on)) {
     MenuRow(Glyph.ListPlus, stringResource(R.string.pc_pair), Ink.dim) { Sheets.show { PairSheet() } }
 }
 
+// In Settings, where a computer is paired and forgotten.
+@Composable
+fun ComputerRows() {
+    Computers.all.forEach { c ->
+        val about = if (Computers.on(c.id)) R.string.pc_ready else if (Computers.trouble(c.id) == LinkFail.Unpaired) R.string.pc_unpaired else R.string.pc_off
+        Action(Glyph.Computer, c.name, stringResource(about)) { Sheets.show { PairSheet(c, Sheets::close) } }
+    }
+    Action(Glyph.Computer, stringResource(R.string.pc_pair), stringResource(R.string.pc_desc)) { Sheets.show { PairSheet(after = Sheets::close) } }
+}
+
 @Composable
 private fun Looking(text: String) = Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
     Spinner(Modifier.size(19.dp), Ink.dim)
@@ -150,7 +160,7 @@ private fun Remote(c: Computer) = Column(Modifier.fillMaxWidth().padding(horizon
 
 // Pairs with a computer that shows a code, or looks after one that's paired.
 @Composable
-fun PairSheet(known: Computer? = null): Unit = Sheet(known?.name ?: stringResource(R.string.pc_pair)) {
+fun PairSheet(known: Computer? = null, after: () -> Unit = { Sheets.show { PlayOnSheet() } }): Unit = Sheet(known?.name ?: stringResource(R.string.pc_pair)) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { Computers.look(context) }
@@ -163,12 +173,12 @@ fun PairSheet(known: Computer? = null): Unit = Sheet(known?.name ?: stringResour
     LaunchedEffect(found) { if (chosen == null) chosen = found.singleOrNull() }
     Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp)) {
         T(stringResource(R.string.pc_how), size = 13.sp, color = Ink.dim, lines = 5)
+        Field(code, stringResource(R.string.pc_code), Glyph.Lock, digits = true) { s -> code = s.filter { it.isDigit() }.take(6) }
         found.forEach { f -> MenuRow(if (f == chosen) Glyph.Check else Glyph.Computer, f.name) { chosen = f } }
         if (found.isEmpty()) {
             Looking(stringResource(R.string.pc_looking))
             Field(address, stringResource(R.string.pc_address)) { address = it }
         }
-        Field(code, stringResource(R.string.pc_code)) { s -> code = s.filter { it.isDigit() }.take(6) }
         why?.let { T(stringResource(told(it)), size = 13.sp, color = LocalAccent.current, lines = 4) }
         val typed = LinkAddress.parse(address)
         if (busy) Spinner(Modifier.size(26.dp)) else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -178,12 +188,12 @@ fun PairSheet(known: Computer? = null): Unit = Sheet(known?.name ?: stringResour
                 scope.launch {
                     why = Computers.pair(chosen, typed, code)
                     busy = false
-                    if (why == null) Sheets.show { PlayOnSheet() }
+                    if (why == null) after()
                 }
             }
             if (known != null) Pill(stringResource(R.string.pc_forget)) {
                 Computers.forget(known.id)
-                Sheets.show { PlayOnSheet() }
+                after()
             }
         }
     }

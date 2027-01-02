@@ -288,4 +288,5 @@
     <string name="pc_unreachable">تعذر الوصول إلى الكمبيوتر. تأكد من أن Aeri مفتوح عليه وعلى الشبكة نفسها.</string>
     <string name="pc_not_paired">تعذر الإقران مع الكمبيوتر. حاول مرة أخرى.</string>
     <string name="tv_asks">إذا ظهر سؤال على شاشة %1$s، فاختر السماح هناك.</string>
+    <string name="pc_desc">اكتب الرمز الذي يعرضه Aeri للتشغيل هناك والتحكم به من هنا</string>
 </resources>

@@ -288,4 +288,5 @@
     <string name="pc_unreachable">Computer niet bereikbaar. Controleer of Aeri daar open is en op hetzelfde netwerk zit.</string>
     <string name="pc_not_paired">Koppelen met de computer lukt niet. Probeer het opnieuw.</string>
     <string name="tv_asks">Als %1$s het op het scherm vraagt, kies daar Toestaan.</string>
+    <string name="pc_desc">Typ de code die Aeri toont om daar af te spelen en het vanaf hier te bedienen</string>
 </resources>

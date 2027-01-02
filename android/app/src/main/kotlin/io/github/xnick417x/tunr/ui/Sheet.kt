@@ -82,6 +82,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -456,7 +457,7 @@ private fun Buttons(yes: String, onYes: () -> Unit) = Row(Modifier.fillMaxWidth(
 }
 
 @Composable
-fun Field(text: String, hint: String, glyph: String? = null, focus: Boolean = false, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
+fun Field(text: String, hint: String, glyph: String? = null, focus: Boolean = false, digits: Boolean = false, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
     val here = remember { FocusRequester() }
     if (focus) LaunchedEffect(Unit) { here.requestFocus() }
     Row(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(Ink.fill).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -470,7 +471,7 @@ fun Field(text: String, hint: String, glyph: String? = null, focus: Boolean = fa
                 textStyle = TextStyle(color = Ink.text, fontSize = 14.5.sp, fontFamily = Fonts.text),
                 cursorBrush = SolidColor(LocalAccent.current),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(keyboardType = if (digits) KeyboardType.Number else KeyboardType.Text, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = {
                     defaultKeyboardAction(ImeAction.Done)
                     onDone()
