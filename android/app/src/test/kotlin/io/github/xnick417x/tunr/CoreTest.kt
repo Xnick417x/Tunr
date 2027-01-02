@@ -894,6 +894,39 @@ class CoreTest {
         }
     }
 
+    @Test
+    fun `a theme brings its own icons`() {
+        val icons = ported("""{"app":{"icons":{
+            "home":{"view":[48,24],"d":"M0 0h24v24h-24z M6 6v12h12v-12z M30 6h12v12h-12z","moves":[{"pieces":[2],"how":"turn","keys":[0,90,0],"secs":1}]},
+            "next":{"view":[24,24],"origin":[0,0],"d":"M2 2L10 12","flip":true,"stroke":2},
+            "like":{"view":[24,24],"d":"M2 2h9z","burst":true},
+            "lyrics":{"view":[0,24],"d":"M0 0h9z"},"search":{"view":[24,24],"d":"nothing"},"play":7}}}""").icons
+        assertEquals(setOf("home", "next", "like"), icons.keys)
+        val home = icons.getValue("home")
+        // The hole stays with the square it's in, so it isn't a piece of its own.
+        assertEquals(listOf(0, 2), home.shapes.indices.filter { io.github.xnick417x.tunr.ui.holeIn(home.shapes, it) == null })
+        // A wide one is centered in its box.
+        assertEquals(listOf(0f to 6f, 12f to 6f, 12f to 18f, 0f to 18f), home.shapes[0].map { it.x to it.y })
+        assertEquals(listOf(0f, 45f, 90f, 0f, 0f), listOf(0f, 0.25f, 0.5f, 1f, 9f).map { home.moves[0].at(it) })
+        assertEquals(1f, home.lasts)
+        assertEquals(listOf(22f, 14f), icons.getValue("next").shapes[0].map { it.x })
+        assertTrue(icons.getValue("like").burst && !home.burst)
+        assertTrue(ported("""{"app":{"icons":[1]}}""").icons.isEmpty())
+    }
+
+    @Test
+    fun `icon paths are read as SVG writes them`() {
+        fun ends(d: String) = io.github.xnick417x.tunr.ui.flatten(d).map { s -> s.last().let { it.x to it.y } }
+        assertEquals(listOf(3.5f to 2.5f), ends("M1 2l2.5.5"))
+        assertEquals(listOf(4f to -1f, 6f to 5f), ends("M1-1H4ZM6,2V5"))
+        assertEquals(listOf(9f to 6f), ends("M1 1C2 2 3 3 4 4S8 5 9 6"))
+        assertEquals(listOf(8f to 0f), ends("M0 0Q2 4 4 0T8 0"))
+        // The two flags of an arc may stand right before the next number.
+        val arc = io.github.xnick417x.tunr.ui.flatten("M0 0a5 5 0 0110 0")[0]
+        assertEquals(-5f, arc.minOf { it.y }, 0.05f)
+        assertEquals(10f, arc.last().x, 0.01f)
+    }
+
     private companion object {
         val FONTS = setOf("inter", "google", "figtree", "dm", "instrument")
     }

@@ -214,7 +214,7 @@ private fun SongHead(t: Track) = Row(Modifier.fillMaxWidth().padding(start = 16.
         T(t.line(), Modifier.padding(top = 3.dp), size = 12.5.sp, color = Ink.dim)
     }
     val rating = Likes.of(t)
-    if (Prefs.signedIn) IconButton(Glyph.ThumbsDown, stringResource(if (rating == "dislike") R.string.ui_remove_dislike else R.string.ui_dislike_song), color = if (rating == "dislike") LocalAccent.current else Ink.text) {
+    if (Prefs.signedIn) Dislike(rating == "dislike") {
         Likes.rate(t, if (rating == "dislike") "none" else "dislike")
     }
     Heart(rating == "like") { Likes.rate(t, if (rating == "like") "none" else "like") }

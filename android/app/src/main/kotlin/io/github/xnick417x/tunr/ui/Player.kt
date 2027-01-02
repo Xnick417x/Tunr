@@ -994,7 +994,7 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
     AnimatedVisibility(title, enter = expandVertically(Motion.back()) + fadeIn(tween(340, 180)), exit = shrinkVertically(Motion.settle()) + fadeOut(tween(140))) {
         val down = Now.disliked(t)
         val dislike = @Composable {
-            if (Prefs.signedIn) IconButton(Glyph.ThumbsDown, stringResource(if (down) R.string.ui_remove_dislike else R.string.ui_dislike_song), color = if (down) LocalAccent.current else Ink.text) { Now.dislike(t) }
+            if (Prefs.signedIn) Dislike(down) { Now.dislike(t) }
         }
         val middle = Themes.now.title == "center"
         Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -98,6 +98,8 @@ data class Theme(
     val link: String? = null,
     // Which version on Aeri's theme site this look was made from. 0 is one of Tunr's own.
     val version: Int = 0,
+    // Its own icons by Aeri's names for them. The others stay Tunr's.
+    val icons: Map<String, Drawn> = emptyMap(),
     val bg: String = "#0c0a0e",
     val text: String = "#f2f0f5",
     val dim: String = "#b2acba",

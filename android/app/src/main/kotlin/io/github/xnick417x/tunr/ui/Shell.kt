@@ -1,5 +1,6 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -505,9 +506,11 @@ private fun TabItem(t: Tab, tuck: () -> Float) {
     }
     val touch = rememberTouch()
     val hop = remember { Animatable(0f) }
+    var taps by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     Column(
         Modifier.semantics { selected = on }.clickable(touch, null, role = Role.Tab) {
+            taps++
             // Every tap hops, also on the tab that is open.
             scope.launch {
                 hop.animateTo(1f, tween(110))
@@ -518,11 +521,13 @@ private fun TabItem(t: Tab, tuck: () -> Float) {
         androidx.compose.foundation.layout.Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {
-        Icon(glyph, Modifier.graphicsLayer {
-            translationY = 9.dp.toPx() * tuck() - 5.dp.toPx() * hop.value
-            scaleX = 1f + 0.16f * hop.value
-            scaleY = scaleX
-        }, size = 21.dp, color = color)
+        CompositionLocalProvider(LocalTaps provides taps) {
+            Icon(glyph, Modifier.graphicsLayer {
+                translationY = 9.dp.toPx() * tuck() - 5.dp.toPx() * hop.value
+                scaleX = 1f + 0.16f * hop.value
+                scaleY = scaleX
+            }, size = 21.dp, color = color)
+        }
         T(stringResource(name), Modifier.padding(top = 4.dp).graphicsLayer { alpha = (1f - tuck() * 2).coerceIn(0f, 1f) }, size = 11.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = color)
     }
 }

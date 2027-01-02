@@ -65,6 +65,9 @@ object ThemeSite {
     private val testing = BuildConfig.APPLICATION_ID.endsWith(".debug")
 
     private lateinit var dir: File
+
+    // Those kept without their file, so without their own icons. The page's answer has both.
+    private val bare = HashSet<String>()
     private var askedAt = 0L
     var offered by mutableStateOf<List<Theme>>(emptyList())
         private set
@@ -92,7 +95,10 @@ object ThemeSite {
 
     // For the tests: a look that comes with Tunr can be put on without a download.
     fun lend(id: String) {
-        Themes.made.find { it.id == id && it.version > 0 && !has(it) }?.let { here += it }
+        Themes.made.find { it.id == id && it.version > 0 && !has(it) }?.let {
+            bare += id
+            here += it
+        }
     }
 
     fun page(id: String) = "$SITE/theme/$id"
@@ -105,7 +111,7 @@ object ThemeSite {
         val used = Themes.made.find { it.id == Prefs.theme && it.version > 0 }
         if (used != null && !file(used.id).exists()) runCatching { keep(Kept(used.id, used.name, used.by, used.about, used.version)) }.onFailure { Log.w("Tunr", "theme ${used.id} wasn't kept", it) }
         val kept = dir.listFiles().orEmpty().filter { it.extension == "json" }.sortedBy { it.lastModified() }
-        here.addAll(kept.mapNotNull { f -> runCatching { look(json.decodeFromString<Kept>(f.readText())) }.onFailure { Log.w("Tunr", "theme ${f.name} can't be read", it) }.getOrNull() })
+        here.addAll(kept.mapNotNull { f -> runCatching { json.decodeFromString<Kept>(f.readText()).also { if (it.body == null) bare += it.id }.let(::look) }.onFailure { Log.w("Tunr", "theme ${f.name} can't be read", it) }.getOrNull() })
         if (used != null && !has(used)) here += used
     }
 
@@ -120,7 +126,7 @@ object ThemeSite {
     // Tunr's own version of a theme is finer than a converted one, so it goes first.
     private fun look(k: Kept): Theme {
         val made = Themes.made.find { it.id == k.id && it.version > 0 }
-        if (made != null && (k.body == null || made.version == k.version)) return made
+        if (made != null && (k.body == null || made.version == k.version)) return if (k.body == null) made else made.copy(icons = ThemePort.icons(k.body))
         return ThemePort.port(k.body ?: throw IOException("no theme inside"), k.id, k.name, k.by, k.about, page(k.id)).copy(version = k.version)
     }
 
@@ -154,8 +160,14 @@ object ThemeSite {
                 val own = Themes.made.filter { it.version == 0 }.mapTo(HashSet()) { it.id }
                 // Someone else's theme can have the name of one that comes with Tunr.
                 val many = all.filter { it.downloads >= 0 && (it.slug !in own || it.owner.login == OWNER) }.associate { it.slug to it.downloads }
-                all.filter { ID.matches(it.slug) && it.slug !in own && it.body != null }.distinctBy { it.slug }.mapNotNull { o -> runCatching { look(kept(o)) }.getOrNull() }.let { Triple(it, many, all.mapNotNull { o -> o.publishedAt?.longOrNull?.let { at -> o.slug to at } }.toMap()) }
+                all.filter { ID.matches(it.slug) && it.slug !in own && it.body != null }.distinctBy { it.slug }.mapNotNull { o -> runCatching { kept(o).let { k -> look(k).also { t -> if (here.any { it.id == t.id && it.version == t.version && it.id in bare }) keep(k) } } }.getOrNull() }.let { Triple(it, many, all.mapNotNull { o -> o.publishedAt?.longOrNull?.let { at -> o.slug to at } }.toMap()) }
             }.onFailure { Log.w("Tunr", "no answer from the theme site: ${it.javaClass.simpleName}") }.getOrNull()
+        }
+        found?.first?.filter { it.id in bare }?.forEach { t ->
+            val at = here.indexOfFirst { it.id == t.id && it.version == t.version }
+            if (at < 0) return@forEach
+            here[at] = t
+            bare -= t.id
         }
         silent = found == null || found.first.isEmpty()
         if (found == null || found.first.isEmpty()) return
