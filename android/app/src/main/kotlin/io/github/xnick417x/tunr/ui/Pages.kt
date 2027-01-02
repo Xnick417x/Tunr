@@ -129,6 +129,12 @@ fun CollectionScreen(id: String, album: Boolean) {
             }
             if (c.continuation != null) item(key = "more") { Waiting(Modifier.height(80.dp)) }
             if (c.tracks.isEmpty()) item(key = "none") { Note(stringResource(R.string.nav_empty)) }
+            if (c.versions.isNotEmpty() && find.isBlank()) item(key = "versions") {
+                Column {
+                    Heading(stringResource(R.string.other_versions))
+                    CardRow(c.versions)
+                }
+            }
             c.description?.takeIf { album && it.isNotBlank() }?.let { d -> item(key = "about") { Fold(d) } }
             if (picks.on) item(key = "bar") { Spacer(Modifier.height(116.dp)) }
         }

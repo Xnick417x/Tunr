@@ -256,4 +256,6 @@
     <string name="autoplay_from_desc">Radio plays songs in the same style. Related adds one song at a time from \"You might also like\", so the music varies more.</string>
     <string name="personal_search">Personalized search results</string>
     <string name="personal_search_desc">YouTube Music orders songs, videos and the top result for your account. Off, they come as they do signed out, which often finds exact titles better.</string>
+    <string name="other_versions">Other versions</string>
+    <string name="station">Station</string>
 </resources>

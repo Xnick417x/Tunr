@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">Đài phát thanh phát các bài hát cùng phong cách. Liên quan thêm từng bài tương tự một, nên nhạc đa dạng hơn.</string>
     <string name="personal_search">Kết quả tìm kiếm được cá nhân hóa</string>
     <string name="personal_search_desc">YouTube Music sắp xếp bài hát, video và kết quả hàng đầu theo tài khoản của bạn. Khi tắt, chúng hiện như khi chưa đăng nhập, thường tìm đúng tên bài hát tốt hơn.</string>
+    <string name="other_versions">Phiên bản khác</string>
+    <string name="station">Đài phát</string>
 </resources>

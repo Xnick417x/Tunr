@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">Radio joue des titres du même style. Similaires ajoute un seul titre proche à la fois, pour une musique plus variée.</string>
     <string name="personal_search">Résultats de recherche personnalisés</string>
     <string name="personal_search_desc">YouTube Music classe les titres, les vidéos et le meilleur résultat selon votre compte. Désactivé, ils s’affichent comme sans connexion, ce qui trouve souvent mieux les titres exacts.</string>
+    <string name="other_versions">Autres versions</string>
+    <string name="station">Station</string>
 </resources>

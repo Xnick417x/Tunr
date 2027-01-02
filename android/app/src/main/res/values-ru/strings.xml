@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">Радио играет треки в том же стиле. «Похожие» добавляют по одному похожему треку, поэтому музыка разнообразнее.</string>
     <string name="personal_search">Персональные результаты поиска</string>
     <string name="personal_search_desc">YouTube Music упорядочивает треки, видео и лучший результат под ваш аккаунт. Если выключить, они идут как без входа в аккаунт: так точные названия часто находятся лучше.</string>
+    <string name="other_versions">Другие версии</string>
+    <string name="station">Станция</string>
 </resources>

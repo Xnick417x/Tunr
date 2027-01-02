@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">रेडियो उसी शैली के गाने बजाता है। संबंधित हर बार एक मिलता-जुलता गाना जोड़ता है, इसलिए संगीत में ज़्यादा विविधता रहती है।</string>
     <string name="personal_search">आपके हिसाब से खोज परिणाम</string>
     <string name="personal_search_desc">YouTube Music आपके खाते के हिसाब से गाने, वीडियो और शीर्ष परिणाम का क्रम तय करता है। बंद होने पर वे वैसे ही आते हैं जैसे साइन इन किए बिना, जिससे सटीक शीर्षक अक्सर बेहतर मिलते हैं।</string>
+    <string name="other_versions">अन्य संस्करण</string>
+    <string name="station">स्टेशन</string>
 </resources>

@@ -34,6 +34,8 @@ data class Track(
     val video: Boolean = false,
     val explicit: Boolean = false,
     @SerialName("stands_for") val standsFor: String? = null,
+    // "live", or "station" for an artist's own.
+    val live: String? = null,
 ) {
     val artist get() = artists.joinToString(", ") { it.name }
     // An episode's show stands where a song's artist does.
@@ -172,6 +174,8 @@ data class Collection(
     val description: String? = null,
     val thumbs: List<Thumb> = emptyList(),
     @SerialName("album_explicit") val explicit: Boolean = false,
+    // An album's other editions, such as deluxe or clean ones.
+    @SerialName("other_versions") val versions: List<Card> = emptyList(),
     val tracks: List<Track> = emptyList(),
     @SerialName("set_ids") val setIds: List<String?> = emptyList(),
     val count: Int? = null,

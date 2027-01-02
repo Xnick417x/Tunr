@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">“收音机”播放风格相同的歌曲。“相关推荐”每次添加一首相似的歌曲，音乐更多变。</string>
     <string name="personal_search">个性化搜索结果</string>
     <string name="personal_search_desc">YouTube Music 会按你的账号排列歌曲、视频和最高结果。关闭后，顺序与未登录时相同，通常更容易找到完全匹配的歌名。</string>
+    <string name="other_versions">其他版本</string>
+    <string name="station">电台</string>
 </resources>

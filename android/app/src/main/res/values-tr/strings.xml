@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">Radyo aynı tarzda şarkılar çalar. İlgili, her seferinde benzer bir şarkı ekler, böylece müzik daha çeşitli olur.</string>
     <string name="personal_search">Kişiselleştirilmiş arama sonuçları</string>
     <string name="personal_search_desc">YouTube Music şarkıları, videoları ve en iyi sonucu hesabınıza göre sıralar. Kapalıyken oturum açılmamış gibi sıralanır; bu, tam adları genellikle daha iyi bulur.</string>
+    <string name="other_versions">Diğer sürümler</string>
+    <string name="station">İstasyon</string>
 </resources>

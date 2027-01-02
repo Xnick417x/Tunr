@@ -73,6 +73,7 @@ data class Paired(val track: Track? = null, val offset: Long = 0)
 
 // The song each video took the place of, to go back to it.
 private val songs = HashMap<String, Pair<Track, Long>>()
+private val videos = HashMap<String, Track>()
 
 // Loads the picture only while it can be seen, so it costs no data otherwise.
 @Composable
@@ -80,10 +81,16 @@ fun PictureKeeper() {
     val t = Playback.track
     val context = LocalContext.current
     val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val on = t != null && Picture.wanted(t) && Nav.player && (Picture.shown || Picture.full) && state.isAtLeast(Lifecycle.State.STARTED)
-    DisposableEffect(t?.id, on) {
-        if (on) Picture.open(context, t) else if (!Picture.wanted(t) || !Nav.player) Picture.full = false
-        onDispose { Picture.close() }
+    val here = Nav.player && state.isAtLeast(Lifecycle.State.STARTED)
+    val on = t != null && Picture.wanted(t) && (Picture.shown || Picture.full) && here
+    DisposableEffect(Unit) { onDispose { Picture.close() } }
+    DisposableEffect(t?.id, on, here) {
+        if (on) Picture.open(context, t) else {
+            if (!Picture.wanted(t) || !Nav.player) Picture.full = false
+            // While its song plays, it waits to be switched back to.
+            if (!here || !Picture.rests { it == t?.id || songs[it]?.first?.id == t?.id }) Picture.close()
+        }
+        onDispose { Picture.rest() }
     }
 }
 
@@ -99,12 +106,16 @@ fun VersionSwitch(e: Entry) {
     val video = Picture.wanted(e.track)
     fun song() {
         val s = songs[e.track.id]
-        if (s != null) Playback.swap(e.key, s.first, -s.second) else Prefs.pictures = false
+        if (s != null) Playback.swap(e.key, s.first, -s.second) else Picture.leave(e.track)
     }
     fun video() {
-        if (e.track.moves) {
-            Picture.ask()
-            return
+        // An episode's sound and picture are one upload.
+        if (e.track.moves || e.track.episode) return Picture.ask(e.track)
+        songs.entries.find { it.value.first.id == e.track.id }?.let { (id, s) ->
+            videos[id]?.let { v ->
+                Picture.ask(v)
+                return Playback.swap(e.key, v, s.second)
+            }
         }
         looking = true
         scope.launch {
@@ -113,7 +124,8 @@ fun VersionSwitch(e: Entry) {
                 val v = found.track
                 if (v == null) Toasts.show(none) else {
                     songs[v.id] = e.track to found.offset
-                    Picture.ask()
+                    videos[v.id] = v
+                    Picture.ask(v)
                     Playback.swap(e.key, v, found.offset)
                 }
             } catch (x: EngineError) {

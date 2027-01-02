@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">Radio redă piese în același stil. Similare adaugă câte o piesă asemănătoare pe rând, astfel că muzica variază mai mult.</string>
     <string name="personal_search">Rezultate de căutare personalizate</string>
     <string name="personal_search_desc">YouTube Music ordonează piesele, videoclipurile și cel mai relevant rezultat pentru contul tău. Când e oprit, apar ca fără conectare, ceea ce găsește adesea mai bine titlurile exacte.</string>
+    <string name="other_versions">Alte versiuni</string>
+    <string name="station">Post</string>
 </resources>

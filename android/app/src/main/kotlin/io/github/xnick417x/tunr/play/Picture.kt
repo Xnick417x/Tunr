@@ -57,16 +57,46 @@ object Picture {
     private var view: TextureView? = null
     private var job: Job? = null
 
-    fun wanted(t: Track?) = Prefs.pictures && !Playback.live && t != null && t.moves && t.id != failed
+    // What the player has open, and since when it rests.
+    private class Held(val id: String, val segments: Boolean, val slow: Boolean)
+    private var held: Held? = null
+    private var resting = 0L
+    private var asked = 0L
 
-    fun ask() {
+    // After a rest the picture from before comes first, until the player is where the song is.
+    private var old = false
+
+    // The episode whose picture was asked for. Others stay with their sound.
+    private var episode by mutableStateOf<String?>(null)
+
+    fun wanted(t: Track?) = !Playback.live && t != null && t.id != failed && if (t.episode) t.id == episode else Prefs.pictures && t.moves
+
+    fun ask(t: Track) {
         failed = null
-        Prefs.pictures = true
+        if (t.episode) episode = t.id else Prefs.pictures = true
+    }
+
+    fun leave(t: Track) {
+        if (t.episode) episode = null else Prefs.pictures = false
     }
 
     fun open(context: Context, t: Track) {
-        close()
+        asked = SystemClock.elapsedRealtime()
         val app = context.applicationContext
+        val (made, had) = exo to held
+        if (made != null && had != null && had.id == t.id && resting > 0 && SystemClock.elapsedRealtime() - resting < LONGEST_REST) {
+            resting = 0
+            old = true
+            job = scope.launch {
+                try {
+                    play(app, t, made, had)
+                } catch (e: EngineError) {
+                    gone(app, t)
+                }
+            }
+            return
+        }
+        close()
         job = scope.launch {
             try {
                 show(app, t, false)
@@ -83,7 +113,28 @@ object Picture {
         ready = false
         exo?.release()
         exo = null
+        held = null
+        resting = 0
+        old = false
     }
+
+    private fun seen(t: Track) {
+        ready = true
+        if (asked > 0) Log.i("Tunr", "the picture of ${t.id} shows after ${SystemClock.elapsedRealtime() - asked} ms")
+        asked = 0
+    }
+
+    // Not seen for now: it stands still, and goes on where the song is then.
+    fun rest() {
+        job?.cancel()
+        job = null
+        ready = false
+        if (held == null) return close()
+        exo?.playWhenReady = false
+        resting = SystemClock.elapsedRealtime()
+    }
+
+    fun rests(of: (String) -> Boolean) = resting > 0 && held?.let { of(it.id) } == true
 
     fun attach(v: TextureView) {
         view = v
@@ -121,10 +172,17 @@ object Picture {
             }
 
             override fun onRenderedFirstFrame() {
-                ready = true
+                if (!old) seen(t)
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                if (!old || state != Player.STATE_READY || resting > 0) return
+                old = false
+                seen(t)
             }
 
             override fun onPlayerError(e: PlaybackException) {
+                if (resting > 0) return close()
                 val refused = generateSequence<Throwable>(e) { it.cause }.any { it is Refused }
                 Log.w("Tunr", "the picture of ${t.id} stopped: ${e.errorCodeName}")
                 if (!refused || segments) return gone(app, t)
@@ -135,13 +193,22 @@ object Picture {
         })
         view?.let(made::setVideoTextureView)
         made.setMediaSource(if (parts) HlsMediaSource.Factory(data).setAllowChunklessPreparation(false).createMediaSource(item) else ProgressiveMediaSource.Factory(data).createMediaSource(item))
-        made.seekTo(Playback.exo.currentPosition + if (Playback.exo.isPlaying) FIRST_LEAD else 0)
         made.prepare()
-        follow(made, slow)
+        play(app, t, made, Held(t.id, segments, slow).also { held = it })
+    }
+
+    private suspend fun play(app: Context, t: Track, made: ExoPlayer, how: Held) {
+        made.seekTo(Playback.exo.currentPosition + if (Playback.exo.isPlaying) FIRST_LEAD else 0)
+        follow(made, how.slow)
         // Too slow for this size: a smaller picture instead.
-        ready = false
-        made.release()
-        show(app, t, segments, true)
+        close()
+        job = scope.launch {
+            try {
+                show(app, t, how.segments, true)
+            } catch (e: EngineError) {
+                gone(app, t)
+            }
+        }
     }
 
     // Small gaps close by playing a touch faster or slower. After a large one the picture
@@ -196,6 +263,9 @@ object Picture {
     }
 
     private const val FIRST_LEAD = 1_000L
+
+    // Its address may have run out after longer.
+    private const val LONGEST_REST = 600_000L
 }
 
 // The list of a picture's parts, or its bytes from YouTube.

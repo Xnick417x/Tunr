@@ -779,7 +779,7 @@ private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 12
     IconButton(Glyph.ChevronDown, stringResource(R.string.ui_close_now_playing), icon = 24.dp) { Nav.player = false }
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         val e = Playback.entry
-        if (e != null && !t.episode && !Playback.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
+        if (e != null && !Playback.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
         if (e?.queued == true) T(stringResource(R.string.added_by_you), Modifier.padding(top = 4.dp, bottom = 2.dp).offset(y = 2.dp), size = 11.5.sp, color = Ink.dim)
         else if (e?.mixed == true) T(stringResource(R.string.settings_smart_shuffle), Modifier.padding(top = 4.dp, bottom = 2.dp).offset(y = 2.dp), size = 11.5.sp, color = Ink.dim)
         else if (Playback.from.isNotEmpty()) T(Playback.from, Modifier.padding(top = 2.dp).offset(y = 2.dp).clip(CircleShape).then(if (Playback.origin.isNotEmpty()) Modifier.tap { Nav.source(Playback.origin, t.id) } else Modifier).padding(horizontal = 8.dp, vertical = 2.dp), size = 11.5.sp, color = Ink.dim)
@@ -1051,7 +1051,7 @@ private fun Hop(secs: String, label: String, ahead: Boolean = false, onTap: () -
 private fun Seek() {
     if (Playback.live) return Row(Modifier.fillMaxWidth().height(52.dp), Arrangement.Center, Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(LocalAccent.current))
-        T(stringResource(R.string.live), Modifier.padding(start = 8.dp), size = 14.sp, weight = FontWeight.SemiBold)
+        T(stringResource(if (Playback.track?.live == "station") R.string.station else R.string.live), Modifier.padding(start = 8.dp), size = 14.sp, weight = FontWeight.SemiBold)
     }
     var held by remember { mutableStateOf<Float?>(null) }
     val long = Playback.duration.coerceAtLeast(1).toFloat()

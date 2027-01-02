@@ -617,6 +617,13 @@ class CoreTest {
     }
 
     @Test
+    fun `an album has its other versions, and a broadcast its badge`() {
+        val album = json.decodeFromString(io.github.xnick417x.tunr.data.Collection.serializer(), """{"id":"a","is_album":true,"other_versions":[{"title":"Deluxe","subtitle":"Album","thumbs":[],"target":{"Album":"b"}}],"tracks":[{"id":"s","title":"Radio","live":"station"},{"id":"t","title":"Song","duration":9}]}""")
+        assertEquals(listOf(io.github.xnick417x.tunr.data.Target.Album("b")), album.versions.map { it.target })
+        assertEquals(listOf("station", null), album.tracks.map { it.live })
+    }
+
+    @Test
     fun `a singer is known with and without the apostrophe`() {
         fun by(vararg names: String) = Track("a", "Hardaway", names.map { Link(it) })
         assertTrue(by("Derez Deshon").names(by("Derez De'Shon")))

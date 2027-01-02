@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">「ラジオ」は同じ雰囲気の曲を再生します。「関連コンテンツ」は似た曲を1曲ずつ追加するので、より変化に富みます。</string>
     <string name="personal_search">検索結果のパーソナライズ</string>
     <string name="personal_search_desc">YouTube Music がアカウントに合わせて曲、動画、最上位の結果を並べます。オフにするとログアウト時と同じ順番になり、正確なタイトルが見つかりやすくなります。</string>
+    <string name="other_versions">他のバージョン</string>
+    <string name="station">ステーション</string>
 </resources>

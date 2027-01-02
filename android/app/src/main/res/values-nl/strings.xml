@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">Radio speelt nummers in dezelfde stijl. Gerelateerd voegt steeds één vergelijkbaar nummer toe, zodat de muziek meer varieert.</string>
     <string name="personal_search">Gepersonaliseerde zoekresultaten</string>
     <string name="personal_search_desc">YouTube Music ordent nummers, video’s en het beste resultaat voor je account. Uitgeschakeld verschijnen ze zoals zonder inloggen, waardoor exacte titels vaak beter worden gevonden.</string>
+    <string name="other_versions">Andere versies</string>
+    <string name="station">Station</string>
 </resources>

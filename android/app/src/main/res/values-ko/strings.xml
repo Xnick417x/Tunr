@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">라디오는 같은 스타일의 노래를 재생합니다. 관련 항목은 비슷한 노래를 한 곡씩 추가해 음악이 더 다양해집니다.</string>
     <string name="personal_search">맞춤 검색결과</string>
     <string name="personal_search_desc">YouTube Music이 내 계정에 맞춰 노래, 동영상, 상위 결과의 순서를 정합니다. 끄면 로그아웃했을 때와 같은 순서로 표시되어 정확한 제목을 더 잘 찾는 경우가 많습니다.</string>
+    <string name="other_versions">다른 버전</string>
+    <string name="station">스테이션</string>
 </resources>

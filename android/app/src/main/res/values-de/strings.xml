@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">Radio spielt Titel im selben Stil. „Ähnliche Titel“ fügt immer nur einen verwandten Titel hinzu, so wird die Musik abwechslungsreicher.</string>
     <string name="personal_search">Personalisierte Suchergebnisse</string>
     <string name="personal_search_desc">YouTube Music ordnet Titel, Videos und das Top-Ergebnis nach deinem Konto. Ausgeschaltet kommen sie wie ohne Anmeldung, das findet genaue Titel oft besser.</string>
+    <string name="other_versions">Andere Versionen</string>
+    <string name="station">Sender</string>
 </resources>

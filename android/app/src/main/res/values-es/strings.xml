@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">Radio reproduce canciones del mismo estilo. Relacionado añade una canción similar cada vez, así la música varía más.</string>
     <string name="personal_search">Resultados de búsqueda personalizados</string>
     <string name="personal_search_desc">YouTube Music ordena las canciones, los vídeos y el mejor resultado según tu cuenta. Si lo desactivas, aparecen como sin iniciar sesión, lo que suele encontrar mejor los títulos exactos.</string>
+    <string name="other_versions">Otras versiones</string>
+    <string name="station">Emisora</string>
 </resources>

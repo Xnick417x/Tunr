@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">「電台」播放風格相同的歌曲。「相關內容」每次加入一首相似的歌曲，音樂變化更多。</string>
     <string name="personal_search">個人化搜尋結果</string>
     <string name="personal_search_desc">YouTube Music 會依你的帳號排列歌曲、影片和最相關的結果。關閉後，順序與未登入時相同，通常更容易找到完全相符的歌名。</string>
+    <string name="other_versions">其他版本</string>
+    <string name="station">電台</string>
 </resources>

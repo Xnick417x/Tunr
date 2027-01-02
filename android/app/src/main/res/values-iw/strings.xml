@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">רדיו משמיע שירים באותו סגנון. קשור מוסיף בכל פעם שיר דומה אחד, כך שהמוזיקה מגוונת יותר.</string>
     <string name="personal_search">תוצאות חיפוש מותאמות אישית</string>
     <string name="personal_search_desc">YouTube Music מסדר שירים, סרטונים ואת התוצאה המובילה לפי החשבון שלך. כשזה כבוי הם מופיעים כמו ללא כניסה לחשבון, וכך לרוב קל יותר למצוא שמות מדויקים.</string>
+    <string name="other_versions">גרסאות אחרות</string>
+    <string name="station">תחנה</string>
 </resources>

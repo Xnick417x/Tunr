@@ -309,6 +309,7 @@ private fun TopResult(c: Card) {
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 T(c.title, size = 18.sp, weight = FontWeight.ExtraBold, lines = 2, height = 22.sp)
                 About(c.explicit, Modifier.padding(top = 4.dp)) { T(c.subtitle, size = 13.sp, color = Ink.dim, lines = 2, height = 17.sp) }
+                if (song != null) OnAir(song, Modifier.padding(top = 5.dp))
             }
             Box(Modifier.size(44.dp).clip(CircleShape).background(Ink.bright).tap { playCard(c) }, Alignment.Center) { PlayShape(false, Modifier.size(16.dp), Ink.bg) }
         }

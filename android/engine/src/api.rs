@@ -123,7 +123,7 @@ fn filter(key: &str) -> anyhow::Result<Filter> {
 fn collection(c: &Collection, next: Option<String>) -> Value {
     json!({
         "id": c.id, "is_album": c.is_album, "save_id": c.save_id, "mix": c.mix, "title": c.title, "subtitle": c.subtitle, "artists": c.artists,
-        "description": c.description, "thumbs": c.thumbs, "album_explicit": c.album_explicit, "tracks": c.tracks, "set_ids": c.set_ids, "count": c.count, "owned": c.owned,
+        "description": c.description, "thumbs": c.thumbs, "album_explicit": c.album_explicit, "other_versions": c.other_versions, "tracks": c.tracks, "set_ids": c.set_ids, "count": c.count, "owned": c.owned,
         "continuation": next, "suggestions_token": c.suggestions_token,
         "sorts": c.sorts.iter().map(|s| json!({ "name": s.name, "on": s.on, "manual": s.manual, "actions": s.actions })).collect::<Vec<_>>(),
     })

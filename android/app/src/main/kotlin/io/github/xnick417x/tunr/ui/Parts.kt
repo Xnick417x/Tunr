@@ -128,6 +128,7 @@ import io.github.xnick417x.tunr.data.places
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Streams
 import io.github.xnick417x.tunr.play.Unwanted
 import kotlin.math.abs
 import kotlinx.coroutines.flow.first
@@ -229,6 +230,15 @@ fun Explicit(modifier: Modifier = Modifier.padding(start = 5.dp)) = Box(modifier
     T("E", size = 9.sp, weight = FontWeight.ExtraBold, color = Ink.bg, height = 11.sp)
 }
 
+// A broadcast, until playing it shows that it's over.
+@Composable
+fun OnAir(t: Track, modifier: Modifier = Modifier.padding(start = 6.dp)) {
+    if (t.live == null || t.duration != null || Streams.known[t.id]?.live == false) return
+    Box(modifier.clip(RoundedCornerShape(4.dp)).background(Ink.red).padding(horizontal = 5.dp, vertical = 1.dp), Alignment.Center) {
+        T(stringResource(if (t.live == "station") R.string.station else R.string.live), size = 9.5.sp, weight = FontWeight.ExtraBold, color = Color.White, height = 12.sp)
+    }
+}
+
 // What is said of an album, with its E in front.
 @Composable
 fun About(explicit: Boolean, modifier: Modifier = Modifier, text: @Composable () -> Unit) = Row(modifier) {
@@ -288,6 +298,7 @@ fun TrackRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 T(t.title, Modifier.weight(1f, fill = false), size = 14.5.sp, weight = FontWeight.SemiBold, color = if (current) LocalAccent.current else Ink.text)
                 if (t.explicit) Explicit()
+                OnAir(t)
             }
             Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Downloads.all[t.id]?.let { d ->

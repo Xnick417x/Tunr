@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">Radio riproduce brani dello stesso stile. Correlati aggiunge un brano simile alla volta, così la musica è più varia.</string>
     <string name="personal_search">Risultati di ricerca personalizzati</string>
     <string name="personal_search_desc">YouTube Music ordina brani, video e risultato principale in base al tuo account. Se disattivato, compaiono come senza accesso, e spesso i titoli esatti si trovano meglio.</string>
+    <string name="other_versions">Altre versioni</string>
+    <string name="station">Stazione</string>
 </resources>

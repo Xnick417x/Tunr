@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">วิทยุจะเล่นเพลงแนวเดียวกัน ส่วนที่เกี่ยวข้องจะเพิ่มเพลงที่คล้ายกันทีละเพลง เพลงจึงหลากหลายกว่า</string>
     <string name="personal_search">ผลการค้นหาที่ปรับตามคุณ</string>
     <string name="personal_search_desc">YouTube Music จัดเรียงเพลง วิดีโอ และผลลัพธ์สูงสุดตามบัญชีของคุณ เมื่อปิด ผลลัพธ์จะเรียงเหมือนตอนไม่ได้ลงชื่อเข้าใช้ ซึ่งมักหาชื่อเพลงที่ตรงกันได้ดีกว่า</string>
+    <string name="other_versions">เวอร์ชันอื่น</string>
+    <string name="station">สถานี</string>
 </resources>

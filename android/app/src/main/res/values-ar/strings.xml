@@ -255,4 +255,6 @@
     <string name="autoplay_from_desc">يشغّل الراديو أغاني من النمط نفسه. أما «ذات صلة» فيضيف أغنية واحدة في كل مرة من الأغاني المشابهة، فتتنوع الموسيقى أكثر.</string>
     <string name="personal_search">نتائج بحث مخصّصة</string>
     <string name="personal_search_desc">يرتّب YouTube Music الأغاني والفيديوهات وأفضل نتيجة حسب حسابك. عند الإيقاف تظهر كما لو لم تسجّل الدخول، وهذا يعثر غالبًا على العناوين الدقيقة بشكل أفضل.</string>
+    <string name="other_versions">إصدارات أخرى</string>
+    <string name="station">محطة</string>
 </resources>
