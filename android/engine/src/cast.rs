@@ -585,7 +585,7 @@ mod tests {
     #[test]
     fn a_tv_that_does_not_count_says_nothing() {
         let (now, mut d) = (Instant::now(), Delay::new());
-        for i in 0..20 {
+        for i in 0..20u32 {
             d.hear(0.0, 1.0, 8.0 + f64::from(i), now + Duration::from_secs(i.into()));
             d.hear(90.0, 0.0, 8.0 + f64::from(i), now + Duration::from_secs(i.into()));
         }
