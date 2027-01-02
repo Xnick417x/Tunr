@@ -345,6 +345,7 @@ fun MiniPlayer(t: Track, tuck: () -> Float) {
             }
         }
         Box(Modifier.leaves(tuck)) { Heart(Likes.liked(t), size = 40.dp, icon = 20.dp) { Playback.like() } }
+        Computers.up.firstOrNull()?.let { c -> Box(Modifier.leaves(tuck)) { IconButton(Glyph.Computer, c.name, size = 40.dp, icon = 20.dp, color = if (Computers.picked == c.id) accent else Ink.dim) { Sheets.show { ComputerSheet(c) } } } }
         PlayButton(38.dp, Modifier.padding(horizontal = 4.dp))
         SkipButton(true, 40.dp, 20.dp)
     }

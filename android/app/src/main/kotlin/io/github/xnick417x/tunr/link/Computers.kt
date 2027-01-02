@@ -10,6 +10,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -50,7 +51,7 @@ object Computers {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val caps = setOf(LinkCaps.REMOTE, LinkCaps.PLAY, LinkCaps.COME, LinkCaps.SPEED, LinkCaps.CONTROL, LinkCaps.EFFECTS)
     private var saved = Saved("")
-    private val lines = HashMap<String, Line>()
+    private val lines = mutableStateMapOf<String, Line>()
     private val moves = LinkMoves(SystemClock::elapsedRealtime)
 
     var all by mutableStateOf<List<Computer>>(emptyList())
@@ -162,13 +163,16 @@ object Computers {
 
     fun view(id: String?) = lines[id]?.view
 
-    fun ask(cmd: LinkCmd) {
-        val remote = lines[picked]?.remote ?: return
+    // The ones to be controlled now.
+    val up get() = all.filter { on(it.id) }
+
+    fun ask(id: String, cmd: LinkCmd) {
+        val remote = lines[id]?.remote ?: return
         if (cmd is LinkCmd.Volume) remote.volume(cmd.value) else remote.ask(cmd)
     }
 
-    fun wantQueue(on: Boolean) {
-        lines[picked]?.remote?.wantsQueue = on
+    fun wantQueue(id: String, on: Boolean) {
+        lines[id]?.remote?.wantsQueue = on
     }
 
     // Shows a computer. What plays on the phone goes on there, unless something plays there already.

@@ -77,12 +77,28 @@ fun PlayOnSheet(): Unit = Sheet(stringResource(R.string.play_on)) {
     MenuRow(Glyph.ListPlus, stringResource(R.string.pc_pair), Ink.dim) { Sheets.show { PairSheet() } }
 }
 
+// What a computer plays, from anywhere in the app. The phone's own music isn't touched.
+@Composable
+fun ComputerSheet(c: Computer): Unit = Sheet(c.name) {
+    Remote(c)
+    MenuRow(Glyph.Cast, stringResource(R.string.play_on)) { Sheets.show { PlayOnSheet() } }
+    MenuRow(Glyph.X, stringResource(R.string.pc_forget), Ink.dim) {
+        Computers.forget(c.id)
+        Sheets.close()
+    }
+}
+
 // In Settings, where a computer is paired and forgotten.
 @Composable
 fun ComputerRows() {
     Computers.all.forEach { c ->
-        val about = if (Computers.on(c.id)) R.string.pc_ready else if (Computers.trouble(c.id) == LinkFail.Unpaired) R.string.pc_unpaired else R.string.pc_off
-        Action(Glyph.Computer, c.name, stringResource(about)) { Sheets.show { PairSheet(c, Sheets::close) } }
+        val up = Computers.on(c.id)
+        val about = when {
+            up -> Computers.view(c.id)?.playing?.state?.track?.title ?: stringResource(R.string.pc_ready)
+            Computers.trouble(c.id) == LinkFail.Unpaired -> stringResource(R.string.pc_unpaired)
+            else -> stringResource(R.string.pc_off)
+        }
+        Action(Glyph.Computer, c.name, about) { Sheets.show { if (up) ComputerSheet(c) else PairSheet(c, Sheets::close) } }
     }
     Action(Glyph.Computer, stringResource(R.string.pc_pair), stringResource(R.string.pc_desc)) { Sheets.show { PairSheet(after = Sheets::close) } }
 }
@@ -106,8 +122,8 @@ private fun Remote(c: Computer) = Column(Modifier.fillMaxWidth().padding(horizon
     val s = view?.state
     val t = s?.track
     DisposableEffect(c.id) {
-        Computers.wantQueue(true)
-        onDispose { Computers.wantQueue(false) }
+        Computers.wantQueue(c.id, true)
+        onDispose { Computers.wantQueue(c.id, false) }
     }
     T(stringResource(R.string.pc_playing_on, c.name), size = 12.5.sp, color = Ink.dim)
     if (view == null || s == null || t == null) {
@@ -120,7 +136,7 @@ private fun Remote(c: Computer) = Column(Modifier.fillMaxWidth().padding(horizon
             T(t.title, size = 16.sp, weight = FontWeight.SemiBold)
             T(t.artist, Modifier.padding(top = 3.dp), size = 13.sp, color = Ink.dim)
         }
-        Heart(s.liked) { Computers.ask(LinkCmd.Like(!s.liked)) }
+        Heart(s.liked) { Computers.ask(c.id, LinkCmd.Like(!s.liked)) }
     }
     var at by remember { mutableLongStateOf(0L) }
     LaunchedEffect(view) {
@@ -132,7 +148,7 @@ private fun Remote(c: Computer) = Column(Modifier.fillMaxWidth().padding(horizon
     var held by remember { mutableStateOf<Float?>(null) }
     val long = s.dur.coerceAtLeast(1).toFloat()
     Slider(held ?: at.toFloat().coerceIn(0f, long), 0f..long, stringResource(R.string.ui_seek), onEnd = {
-        Computers.ask(LinkCmd.Seek(it.toLong()))
+        Computers.ask(c.id, LinkCmd.Seek(it.toLong()))
         held = null
     }) { held = it }
     Row {
@@ -141,20 +157,20 @@ private fun Remote(c: Computer) = Column(Modifier.fillMaxWidth().padding(horizon
     }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
         val accent = LocalAccent.current
-        IconButton(Glyph.Shuffle, stringResource(if (s.shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (s.shuffle) accent else Ink.dim) { Computers.ask(LinkCmd.Shuffle) }
-        IconButton(Glyph.SkipBack, stringResource(R.string.ui_previous), size = 52.dp, icon = 26.dp) { Computers.ask(LinkCmd.Prev) }
+        IconButton(Glyph.Shuffle, stringResource(if (s.shuffle) R.string.player_shuffle_on else R.string.player_shuffle_off), color = if (s.shuffle) accent else Ink.dim) { Computers.ask(c.id, LinkCmd.Shuffle) }
+        IconButton(Glyph.SkipBack, stringResource(R.string.ui_previous), size = 52.dp, icon = 26.dp) { Computers.ask(c.id, LinkCmd.Prev) }
         IconButton(if (s.playing || s.loading) Glyph.Pause else Glyph.Play, stringResource(if (s.playing) R.string.ui_pause else R.string.ui_play), size = 60.dp, icon = 32.dp) {
-            Computers.ask(if (s.playing || s.loading) LinkCmd.Pause else LinkCmd.Play)
+            Computers.ask(c.id, if (s.playing || s.loading) LinkCmd.Pause else LinkCmd.Play)
         }
-        IconButton(Glyph.SkipForward, stringResource(R.string.ui_next), size = 52.dp, icon = 26.dp) { Computers.ask(LinkCmd.Next) }
+        IconButton(Glyph.SkipForward, stringResource(R.string.ui_next), size = 52.dp, icon = 26.dp) { Computers.ask(c.id, LinkCmd.Next) }
         IconButton(if (s.repeat.wire == "one") Glyph.Repeat1 else Glyph.Repeat, stringResource(when (s.repeat.wire) { "one" -> R.string.player_repeat_one; "all" -> R.string.player_repeat_all; else -> R.string.player_repeat_off }), color = if (s.repeat.wire != "off") accent else Ink.dim) {
             val modes = io.github.xnick417x.tunr.link.LinkRepeat.entries
-            Computers.ask(LinkCmd.Repeat(modes[(s.repeat.ordinal + 1) % modes.size]))
+            Computers.ask(c.id, LinkCmd.Repeat(modes[(s.repeat.ordinal + 1) % modes.size]))
         }
     }
-    Volume(s.volume, stringResource(R.string.pc_volume)) { Computers.ask(LinkCmd.Volume(it)) }
+    Volume(s.volume, stringResource(R.string.pc_volume)) { Computers.ask(c.id, LinkCmd.Volume(it)) }
     Computers.view(c.id)?.queue?.after(s.index)?.take(30)?.forEach { (i, next) ->
-        TrackRow(next, current = false, menu = {}) { Computers.ask(LinkCmd.Jump(i, next.id)) }
+        TrackRow(next, current = false, menu = {}) { Computers.ask(c.id, LinkCmd.Jump(i, next.id)) }
     }
 }
 
