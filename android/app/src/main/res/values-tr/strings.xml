@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s bu telefondan çalmıyor. Ekranında sorarsa oradan izin verin.</string>
     <string name="tv_failed">%1$s üzerinde çalınamadı</string>
     <string name="tv_lost">%1$s çalmayı durdurdu</string>
+    <string name="pc_in_jam">%1$s kendi kuyruğu olan bir ortak dinlemede.</string>
+    <string name="pc_not_there">%1$s üzerinde çalınamadı. Burada çalmaya devam ediyor.</string>
+    <string name="pc_not_here">Burada çalınamadı. %1$s üzerinde çalmaya devam ediyor.</string>
+    <string name="pc_lost">%1$s ile bağlantı kesildi.</string>
+    <string name="pc_ready">Hazır</string>
+    <string name="pc_unpaired">Yeniden eşleyin</string>
+    <string name="pc_off">Bağlı değil</string>
+    <string name="pc_pair">Bilgisayar eşle</string>
+    <string name="pc_playing_on">%1$s üzerinde çalıyor</string>
+    <string name="pc_nothing">Hiçbir şey çalmıyor</string>
+    <string name="pc_volume">Bilgisayar ses düzeyi</string>
+    <string name="pc_how">Bilgisayarınızdaki Aeri\'de Settings › Connections bölümünü açın, “Aeri on your phone” seçeneğini etkinleştirin ve “Show code” öğesini seçin. İkisi de aynı ağda olmalıdır.</string>
+    <string name="pc_looking">Bilgisayarlar aranıyor…</string>
+    <string name="pc_address">Ya da adresini yazın, örneğin 192.168.1.20</string>
+    <string name="pc_code">6 haneli kod</string>
+    <string name="pc_pair_do">Eşle</string>
+    <string name="pc_forget">Unut</string>
+    <string name="pc_wrong_code">Bilgisayarın gösterdiği kod bu değil.</string>
+    <string name="pc_no_code">Bilgisayar kod göstermiyor veya kodun süresi doldu. Orada “Show code” öğesini seçin.</string>
+    <string name="pc_unreachable">Bilgisayara ulaşılamadı. Aeri\'nin açık ve aynı ağda olduğunu kontrol edin.</string>
+    <string name="pc_not_paired">Bilgisayarla eşlenemedi. Yeniden deneyin.</string>
+    <string name="tv_asks">%1$s ekranında sorarsa oradan İzin ver\'i seçin.</string>
 </resources>

@@ -28,6 +28,13 @@ fn pages() {
     std::fs::write(Path::new(&std::env::var("OUT_DIR").unwrap()).join("pages.rs"), &src[start..end]).unwrap();
 }
 
+const FIRST: (&str, &str) = ("let until = Instant::now() + TIMEOUT;", "let mut until = Instant::now() + TIMEOUT;");
+const ASKING: (&str, &str) = (
+    "if let Some((ns, p)) = self.poll()?\n                && want(&ns, &p)\n            {\n                return Ok(p);\n            }",
+    "let Some((ns, p)) = self.poll()? else { continue };\n            if want(&ns, &p) {\n                return Ok(p);\n            }\n            if p[\"status\"] == \"USER_PENDING_AUTHORIZATION\" {\n                until = Instant::now() + Duration::from_secs(60);\n            }",
+);
+const FETCH: (&str, &str) = ("const FETCH_WAIT: Duration = Duration::from_secs(12);", "const FETCH_WAIT: Duration = Duration::from_secs(45);");
+
 // What plays on TVs and speakers, without the tests, which need the desktop's own player.
 fn speakers() {
     let src = Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../src");
@@ -41,10 +48,16 @@ fn speakers() {
         let end = if end == "\n}\n" { to + 2 } else { to };
         let text = text[from..end].replace("\n//!", "\n//").replacen("//!", "//", usize::from(from == 0));
         let named = text.replace("<dc:title>Aeri</dc:title>", "<dc:title>Tunr</dc:title>").replace("\"title\": \"Aeri\"", "\"title\": \"Tunr\"");
+        // A TV asks on its screen whether this phone may play, and that takes its owner a while.
+        let named = named.replace(FIRST.0, FIRST.1).replace(ASKING.0, ASKING.1).replace(FETCH.0, FETCH.1);
         std::fs::write(Path::new(&std::env::var("OUT_DIR").unwrap()).join(name), named).unwrap();
     };
     cut("dlna.rs", "", "\n#[cfg(test)]\nmod tests", "dlna.rs");
     cut("chromecast.rs", "", "\n#[cfg(test)]\nmod tests", "chromecast.rs");
+    for (file, with) in [("chromecast.rs", ASKING.1), ("chromecast.rs", FIRST.1), ("dlna.rs", FETCH.1)] {
+        let made = std::fs::read_to_string(Path::new(&std::env::var("OUT_DIR").unwrap()).join(file)).unwrap();
+        assert!(made.contains(with), "how long a TV may take moved in src/{file}");
+    }
     cut("dash.rs", "pub fn plain(", "\n}\n", "plain.rs");
     for name in ["DEPTH", "ATTRIBUTES", "NAMESPACES"] {
         cut("dash.rs", &format!("const {name}: "), "\n", &format!("{name}.rs"));

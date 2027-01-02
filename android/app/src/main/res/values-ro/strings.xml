@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s nu redă de pe acest telefon. Dacă apare o cerere pe ecranul său, permite-o acolo.</string>
     <string name="tv_failed">Nu s-a putut reda pe %1$s</string>
     <string name="tv_lost">%1$s a oprit redarea</string>
+    <string name="pc_in_jam">%1$s este într-o sesiune comună cu propria coadă.</string>
+    <string name="pc_not_there">Nu s-a putut reda pe %1$s. Redarea continuă aici.</string>
+    <string name="pc_not_here">Nu s-a putut reda aici. Redarea continuă pe %1$s.</string>
+    <string name="pc_lost">Conexiunea cu %1$s s-a pierdut.</string>
+    <string name="pc_ready">Gata</string>
+    <string name="pc_unpaired">Asociază-l din nou</string>
+    <string name="pc_off">Neconectat</string>
+    <string name="pc_pair">Asociază un computer</string>
+    <string name="pc_playing_on">Se redă pe %1$s</string>
+    <string name="pc_nothing">Nu se redă nimic</string>
+    <string name="pc_volume">Volumul computerului</string>
+    <string name="pc_how">În Aeri pe computer, deschide Settings › Connections, activează „Aeri on your phone” și alege „Show code”. Ambele trebuie să fie în aceeași rețea.</string>
+    <string name="pc_looking">Se caută computere…</string>
+    <string name="pc_address">Sau scrie adresa, de exemplu 192.168.1.20</string>
+    <string name="pc_code">Cod din 6 cifre</string>
+    <string name="pc_pair_do">Asociază</string>
+    <string name="pc_forget">Uită</string>
+    <string name="pc_wrong_code">Acesta nu este codul afișat de computer.</string>
+    <string name="pc_no_code">Computerul nu afișează niciun cod sau acesta a expirat. Alege „Show code” acolo.</string>
+    <string name="pc_unreachable">Computerul nu a putut fi accesat. Verifică dacă Aeri este deschis și în aceeași rețea.</string>
+    <string name="pc_not_paired">Computerul nu a putut fi asociat. Încearcă din nou.</string>
+    <string name="tv_asks">Dacă %1$s întreabă pe ecran, alege Permite acolo.</string>
 </resources>

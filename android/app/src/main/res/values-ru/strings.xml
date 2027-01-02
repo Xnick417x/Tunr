@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s не воспроизводит с этого телефона. Если на экране появится запрос, разрешите его там.</string>
     <string name="tv_failed">Не удалось воспроизвести на %1$s</string>
     <string name="tv_lost">%1$s: воспроизведение прекратилось</string>
+    <string name="pc_in_jam">%1$s сейчас в джеме со своей очередью.</string>
+    <string name="pc_not_there">Не удалось воспроизвести на %1$s. Музыка продолжает играть здесь.</string>
+    <string name="pc_not_here">Не удалось воспроизвести здесь. Музыка продолжает играть на %1$s.</string>
+    <string name="pc_lost">Связь с %1$s потеряна.</string>
+    <string name="pc_ready">Готов</string>
+    <string name="pc_unpaired">Свяжите снова</string>
+    <string name="pc_off">Не подключён</string>
+    <string name="pc_pair">Связать с компьютером</string>
+    <string name="pc_playing_on">Играет на %1$s</string>
+    <string name="pc_nothing">Ничего не играет</string>
+    <string name="pc_volume">Громкость компьютера</string>
+    <string name="pc_how">В Aeri на компьютере откройте Settings › Connections, включите «Aeri on your phone» и выберите «Show code». Оба устройства должны быть в одной сети.</string>
+    <string name="pc_looking">Поиск компьютеров…</string>
+    <string name="pc_address">Или введите адрес, например 192.168.1.20</string>
+    <string name="pc_code">Код из 6 цифр</string>
+    <string name="pc_pair_do">Связать</string>
+    <string name="pc_forget">Забыть</string>
+    <string name="pc_wrong_code">Это не тот код, который показывает компьютер.</string>
+    <string name="pc_no_code">Компьютер не показывает код, или срок его действия истёк. Выберите там «Show code».</string>
+    <string name="pc_unreachable">Компьютер недоступен. Проверьте, что Aeri открыт на нём и в той же сети.</string>
+    <string name="pc_not_paired">Не удалось связать с компьютером. Попробуйте ещё раз.</string>
+    <string name="tv_asks">Если %1$s спросит на экране, выберите там «Разрешить».</string>
 </resources>

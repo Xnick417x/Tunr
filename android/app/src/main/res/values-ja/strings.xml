@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$sはこのスマートフォンからの再生を拒否しました。画面に確認が出たら許可してください。</string>
     <string name="tv_failed">%1$sで再生できませんでした</string>
     <string name="tv_lost">%1$sの再生が停止しました</string>
+    <string name="pc_in_jam">%1$sは独自のキューを持つジャムに参加中です。</string>
+    <string name="pc_not_there">%1$sで再生できませんでした。ここで再生を続けます。</string>
+    <string name="pc_not_here">ここで再生できませんでした。%1$sで再生を続けます。</string>
+    <string name="pc_lost">%1$sとの接続が切れました。</string>
+    <string name="pc_ready">準備完了</string>
+    <string name="pc_unpaired">もう一度ペア設定してください</string>
+    <string name="pc_off">未接続</string>
+    <string name="pc_pair">パソコンをペア設定</string>
+    <string name="pc_playing_on">%1$sで再生中</string>
+    <string name="pc_nothing">何も再生していません</string>
+    <string name="pc_volume">パソコンの音量</string>
+    <string name="pc_how">パソコンのAeriでSettings › Connectionsを開き、「Aeri on your phone」をオンにして「Show code」を選んでください。両方が同じネットワークにある必要があります。</string>
+    <string name="pc_looking">パソコンを探しています…</string>
+    <string name="pc_address">またはアドレスを入力（例: 192.168.1.20）</string>
+    <string name="pc_code">6桁のコード</string>
+    <string name="pc_pair_do">ペア設定</string>
+    <string name="pc_forget">削除</string>
+    <string name="pc_wrong_code">パソコンに表示されているコードと違います。</string>
+    <string name="pc_no_code">パソコンにコードが表示されていないか、期限が切れています。パソコンで「Show code」を選んでください。</string>
+    <string name="pc_unreachable">パソコンに接続できませんでした。Aeriが開いていて同じネットワークにあるか確認してください。</string>
+    <string name="pc_not_paired">パソコンとペア設定できませんでした。もう一度お試しください。</string>
+    <string name="tv_asks">%1$sの画面に確認が出たら、そこで許可を選んでください。</string>
 </resources>

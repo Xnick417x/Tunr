@@ -15,6 +15,7 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.Host
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Lyric
+import io.github.xnick417x.tunr.link.Computers
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Sources
 import io.github.xnick417x.tunr.play.Streams
@@ -63,6 +64,7 @@ class App : Application(), SingletonImageLoader.Factory {
             }
         }
         Playback.init(this)
+        Computers.init(this)
         PlayerWidget.follow(this, scope)
     }
 

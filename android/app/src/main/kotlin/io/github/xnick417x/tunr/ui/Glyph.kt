@@ -18,6 +18,7 @@ object Glyph {
     const val CircleUser = "\ue461"
     const val Clock = "\ue087"
     const val Compass = "\ue09b"
+    const val Computer = "\ue210"
     const val Copy = "\ue09e"
     const val Crown = "\ue1d6"
     const val Disc3 = "\ue494"

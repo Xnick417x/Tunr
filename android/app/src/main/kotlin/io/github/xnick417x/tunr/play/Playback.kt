@@ -51,6 +51,13 @@ import io.github.xnick417x.tunr.data.leveled
 import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
+import io.github.xnick417x.tunr.link.LinkAnswers
+import io.github.xnick417x.tunr.link.LinkCmd
+import io.github.xnick417x.tunr.link.LinkQueue
+import io.github.xnick417x.tunr.link.LinkRepeat
+import io.github.xnick417x.tunr.link.LinkState
+import io.github.xnick417x.tunr.link.places
+import io.github.xnick417x.tunr.link.queueNumber
 import io.github.xnick417x.tunr.ui.Nav
 import io.github.xnick417x.tunr.ui.Toasts
 import kotlin.math.pow
@@ -883,6 +890,92 @@ object Playback {
                 if (mine == round) choosing = null
             }
         }
+    }
+
+    // For a computer: what there is to play, in the order it plays.
+    internal fun handOver(): LinkQueue? {
+        if (track == null || live) return null
+        val order = if (Prefs.shuffle) queue.sortedBy { it.order }.map { it.track.id } else null
+        return LinkQueue(queue.map { it.track }, index, exo.currentPosition.coerceAtLeast(0), exo.playWhenReady, repeats, order, from.ifEmpty { null })
+    }
+
+    internal fun takeOver(q: LinkQueue, play: Boolean) {
+        renew()
+        problem = null
+        failures = 0
+        from = q.title.orEmpty()
+        origin = ""
+        val places = q.places()
+        // Emptied first, as switching shuffle would reorder the old queue.
+        exo.clearMediaItems()
+        exo.shuffleModeEnabled = places != null
+        exo.repeatMode = q.repeat.mode
+        exo.setMediaItems(q.items.mapIndexed { i, t -> Entry(t, ++keys, places?.get(i) ?: i) }.map(::item), q.index, q.pos)
+        exo.playWhenReady = play
+        exo.prepare()
+    }
+
+    private val repeats get() = LinkRepeat.entries.first { it.mode == exo.repeatMode }
+
+    private val LinkRepeat.mode get() = when (this) {
+        LinkRepeat.Off -> Player.REPEAT_MODE_OFF
+        LinkRepeat.One -> Player.REPEAT_MODE_ONE
+        LinkRepeat.All -> Player.REPEAT_MODE_ALL
+    }
+
+    private val audio get() = app.getSystemService(android.media.AudioManager::class.java)
+    private val loudest get() = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+    private var volumeAsked = -1 to 0f
+
+    // For a computer that shows this phone: what plays here.
+    internal fun told(): LinkState {
+        val step = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        // A slider there stays where it was put, though the phone has fewer steps.
+        val volume = if (Cast.on) Cast.volume else if (volumeAsked.first == step) volumeAsked.second else step / loudest.toFloat()
+        val t = track ?: return LinkState(volume = volume)
+        val waits = !exo.isPlaying && exo.playWhenReady && exo.playbackState == Player.STATE_BUFFERING
+        return LinkState(
+            t, index, queue.size, exo.isPlaying, waits, exo.currentPosition.coerceAtLeast(0), if (live) 0 else duration, Likes.liked(t), Likes.of(t) == "dislike", repeats,
+            Prefs.shuffle, volume, queue = queueNumber(queue.map { it.track.id }, index), speed = exo.playbackParameters.speed,
+        )
+    }
+
+    // What a computer asks of the phone. Null when it's done, or why not.
+    internal fun asked(cmd: LinkCmd, mayStart: Boolean): String? {
+        if (cmd is LinkCmd.Volume) {
+            if (Cast.on) {
+                tvVolume(cmd.value)
+                return null
+            }
+            val step = Math.round(cmd.value * loudest).coerceAtLeast(if (cmd.value > 0) 1 else 0)
+            runCatching { audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, step, 0) }
+            volumeAsked = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) to cmd.value
+            return null
+        }
+        val t = track ?: return LinkAnswers.EMPTY
+        fun there(i: Int, id: String) = queue.getOrNull(i)?.takeIf { it.track.id == id }
+        when (cmd) {
+            LinkCmd.Pause, LinkCmd.Moved -> exo.pause()
+            LinkCmd.Shuffle -> toggleShuffle()
+            is LinkCmd.Seek -> seek(if (duration > 0) cmd.pos.coerceAtMost(duration) else cmd.pos)
+            is LinkCmd.Repeat -> exo.repeatMode = cmd.mode.mode
+            is LinkCmd.Like -> Likes.rate(t, if (cmd.on) "like" else "none")
+            is LinkCmd.Dislike -> Likes.rate(t, if (cmd.on) "dislike" else "none")
+            is LinkCmd.Remove -> remove(there(cmd.index, cmd.id)?.takeIf { cmd.index != index }?.key ?: return LinkAnswers.MOVED)
+            is LinkCmd.Move -> move(there(cmd.from, cmd.id)?.key ?: return LinkAnswers.MOVED, cmd.to)
+            is LinkCmd.Add -> if (cmd.next) playNext(listOf(cmd.track)) else enqueue(listOf(cmd.track))
+            is LinkCmd.Effects -> return LinkAnswers.BAD
+            else -> {
+                if (!mayStart) return LinkAnswers.AWAY
+                when (cmd) {
+                    LinkCmd.Next -> next()
+                    LinkCmd.Prev -> previous()
+                    is LinkCmd.Jump -> if (there(cmd.index, cmd.id) == null) return LinkAnswers.MOVED else jump(cmd.index)
+                    else -> if (!exo.isPlaying) toggle()
+                }
+            }
+        }
+        return null
     }
 
     private fun restore() {

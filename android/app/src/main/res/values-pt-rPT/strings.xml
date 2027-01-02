@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s não reproduz a partir deste telemóvel. Se aparecer um pedido no ecrã, permita-o aí.</string>
     <string name="tv_failed">Não foi possível reproduzir em %1$s</string>
     <string name="tv_lost">%1$s parou de reproduzir</string>
+    <string name="pc_in_jam">%1$s está numa sessão partilhada com fila própria.</string>
+    <string name="pc_not_there">Não foi possível reproduzir em %1$s. Continua aqui.</string>
+    <string name="pc_not_here">Não foi possível reproduzir aqui. Continua em %1$s.</string>
+    <string name="pc_lost">A ligação a %1$s foi perdida.</string>
+    <string name="pc_ready">Pronto</string>
+    <string name="pc_unpaired">Emparelhe novamente</string>
+    <string name="pc_off">Não ligado</string>
+    <string name="pc_pair">Emparelhar um computador</string>
+    <string name="pc_playing_on">A reproduzir em %1$s</string>
+    <string name="pc_nothing">Nada em reprodução</string>
+    <string name="pc_volume">Volume do computador</string>
+    <string name="pc_how">No Aeri do seu computador, abra Settings › Connections, ative “Aeri on your phone” e escolha “Show code”. Ambos têm de estar na mesma rede.</string>
+    <string name="pc_looking">A procurar computadores…</string>
+    <string name="pc_address">Ou escreva o endereço, como 192.168.1.20</string>
+    <string name="pc_code">Código de 6 dígitos</string>
+    <string name="pc_pair_do">Emparelhar</string>
+    <string name="pc_forget">Esquecer</string>
+    <string name="pc_wrong_code">Esse não é o código que o computador mostra.</string>
+    <string name="pc_no_code">O computador não mostra um código, ou este expirou. Escolha “Show code” lá.</string>
+    <string name="pc_unreachable">Não foi possível aceder ao computador. Verifique se o Aeri está aberto e na mesma rede.</string>
+    <string name="pc_not_paired">Não foi possível emparelhar com o computador. Tente novamente.</string>
+    <string name="tv_asks">Se %1$s perguntar no ecrã, escolha Permitir.</string>
 </resources>

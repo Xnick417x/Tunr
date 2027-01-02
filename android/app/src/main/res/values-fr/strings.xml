@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s refuse de lire depuis ce téléphone. S\'il le demande à l\'écran, autorisez-le.</string>
     <string name="tv_failed">Impossible de lire sur %1$s</string>
     <string name="tv_lost">%1$s a arrêté la lecture</string>
+    <string name="pc_in_jam">%1$s est dans une session partagée qui a sa propre file d\'attente.</string>
+    <string name="pc_not_there">Impossible de lire sur %1$s. La lecture continue ici.</string>
+    <string name="pc_not_here">Impossible de lire ici. La lecture continue sur %1$s.</string>
+    <string name="pc_lost">Connexion à %1$s perdue.</string>
+    <string name="pc_ready">Prêt</string>
+    <string name="pc_unpaired">Associez-le à nouveau</string>
+    <string name="pc_off">Non connecté</string>
+    <string name="pc_pair">Associer un ordinateur</string>
+    <string name="pc_playing_on">Lecture sur %1$s</string>
+    <string name="pc_nothing">Aucune lecture en cours</string>
+    <string name="pc_volume">Volume de l\'ordinateur</string>
+    <string name="pc_how">Dans Aeri sur votre ordinateur, ouvrez Settings › Connections, activez « Aeri on your phone » et choisissez « Show code ». Les deux doivent être sur le même réseau.</string>
+    <string name="pc_looking">Recherche d\'ordinateurs…</string>
+    <string name="pc_address">Ou saisissez son adresse, par exemple 192.168.1.20</string>
+    <string name="pc_code">Code à 6 chiffres</string>
+    <string name="pc_pair_do">Associer</string>
+    <string name="pc_forget">Oublier</string>
+    <string name="pc_wrong_code">Ce n\'est pas le code affiché par l\'ordinateur.</string>
+    <string name="pc_no_code">L\'ordinateur n\'affiche aucun code, ou il a expiré. Choisissez « Show code » dessus.</string>
+    <string name="pc_unreachable">Ordinateur injoignable. Vérifiez qu\'Aeri y est ouvert et sur le même réseau.</string>
+    <string name="pc_not_paired">Impossible d\'associer l\'ordinateur. Réessayez.</string>
+    <string name="tv_asks">Si %1$s pose la question à l\'écran, choisissez Autoriser.</string>
 </resources>

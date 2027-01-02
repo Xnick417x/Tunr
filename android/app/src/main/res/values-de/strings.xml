@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s spielt nicht von diesem Telefon ab. Falls auf dem Bildschirm eine Frage erscheint, erlaube es dort.</string>
     <string name="tv_failed">Wiedergabe auf %1$s nicht möglich</string>
     <string name="tv_lost">%1$s hat die Wiedergabe beendet</string>
+    <string name="pc_in_jam">%1$s ist in einem Jam mit eigener Warteschlange.</string>
+    <string name="pc_not_there">Wiedergabe auf %1$s nicht möglich. Sie läuft hier weiter.</string>
+    <string name="pc_not_here">Wiedergabe hier nicht möglich. Sie läuft auf %1$s weiter.</string>
+    <string name="pc_lost">Die Verbindung zu %1$s ist abgebrochen.</string>
+    <string name="pc_ready">Bereit</string>
+    <string name="pc_unpaired">Neu koppeln</string>
+    <string name="pc_off">Nicht verbunden</string>
+    <string name="pc_pair">Computer koppeln</string>
+    <string name="pc_playing_on">Wiedergabe auf %1$s</string>
+    <string name="pc_nothing">Es läuft nichts</string>
+    <string name="pc_volume">Computer-Lautstärke</string>
+    <string name="pc_how">Öffne in Aeri auf deinem Computer Settings › Connections, schalte „Aeri on your phone“ ein und wähle „Show code“. Beide müssen im selben Netzwerk sein.</string>
+    <string name="pc_looking">Computer werden gesucht…</string>
+    <string name="pc_address">Oder gib die Adresse ein, z. B. 192.168.1.20</string>
+    <string name="pc_code">6-stelliger Code</string>
+    <string name="pc_pair_do">Koppeln</string>
+    <string name="pc_forget">Vergessen</string>
+    <string name="pc_wrong_code">Das ist nicht der Code, den der Computer zeigt.</string>
+    <string name="pc_no_code">Der Computer zeigt keinen Code, oder er ist abgelaufen. Wähle dort „Show code“.</string>
+    <string name="pc_unreachable">Der Computer ist nicht erreichbar. Prüfe, ob Aeri dort offen und im selben Netzwerk ist.</string>
+    <string name="pc_not_paired">Koppeln mit dem Computer nicht möglich. Versuche es noch einmal.</string>
+    <string name="tv_asks">Falls %1$s auf dem Bildschirm fragt, wähle dort „Zulassen“.</string>
 </resources>

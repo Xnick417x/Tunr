@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s no quiere reproducir desde este teléfono. Si lo pregunta en su pantalla, permítelo allí.</string>
     <string name="tv_failed">No se pudo reproducir en %1$s</string>
     <string name="tv_lost">%1$s dejó de reproducir</string>
+    <string name="pc_in_jam">%1$s está en una sesión compartida con su propia cola.</string>
+    <string name="pc_not_there">No se pudo reproducir en %1$s. Sigue sonando aquí.</string>
+    <string name="pc_not_here">No se pudo reproducir aquí. Sigue sonando en %1$s.</string>
+    <string name="pc_lost">Se perdió la conexión con %1$s.</string>
+    <string name="pc_ready">Listo</string>
+    <string name="pc_unpaired">Vuelve a vincularlo</string>
+    <string name="pc_off">Sin conexión</string>
+    <string name="pc_pair">Vincular un ordenador</string>
+    <string name="pc_playing_on">Reproduciendo en %1$s</string>
+    <string name="pc_nothing">No se está reproduciendo nada</string>
+    <string name="pc_volume">Volumen del ordenador</string>
+    <string name="pc_how">En Aeri en tu ordenador, abre Settings › Connections, activa «Aeri on your phone» y elige «Show code». Ambos deben estar en la misma red.</string>
+    <string name="pc_looking">Buscando ordenadores…</string>
+    <string name="pc_address">O escribe su dirección, como 192.168.1.20</string>
+    <string name="pc_code">Código de 6 dígitos</string>
+    <string name="pc_pair_do">Vincular</string>
+    <string name="pc_forget">Olvidar</string>
+    <string name="pc_wrong_code">Ese no es el código que muestra el ordenador.</string>
+    <string name="pc_no_code">El ordenador no muestra ningún código o ha caducado. Elige «Show code» allí.</string>
+    <string name="pc_unreachable">No se pudo contactar con el ordenador. Comprueba que Aeri esté abierto y en la misma red.</string>
+    <string name="pc_not_paired">No se pudo vincular con el ordenador. Inténtalo de nuevo.</string>
+    <string name="tv_asks">Si %1$s pregunta en su pantalla, elige Permitir allí.</string>
 </resources>

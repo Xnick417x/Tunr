@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s לא מנגן מהטלפון הזה. אם מופיעה בקשה על המסך שלו, יש לאשר אותה שם.</string>
     <string name="tv_failed">לא ניתן לנגן ב־%1$s</string>
     <string name="tv_lost">%1$s הפסיק לנגן</string>
+    <string name="pc_in_jam">%1$s נמצא בהאזנה משותפת עם תור משלו.</string>
+    <string name="pc_not_there">לא ניתן לנגן ב־%1$s. ההשמעה ממשיכה כאן.</string>
+    <string name="pc_not_here">לא ניתן לנגן כאן. ההשמעה ממשיכה ב־%1$s.</string>
+    <string name="pc_lost">החיבור אל %1$s אבד.</string>
+    <string name="pc_ready">מוכן</string>
+    <string name="pc_unpaired">יש לשייך מחדש</string>
+    <string name="pc_off">לא מחובר</string>
+    <string name="pc_pair">שיוך מחשב</string>
+    <string name="pc_playing_on">מתנגן ב־%1$s</string>
+    <string name="pc_nothing">שום דבר לא מתנגן</string>
+    <string name="pc_volume">עוצמת הקול במחשב</string>
+    <string name="pc_how">ב־Aeri במחשב, יש לפתוח את Settings › Connections, להפעיל את “Aeri on your phone” ולבחור “Show code”. שני המכשירים צריכים להיות באותה רשת.</string>
+    <string name="pc_looking">מחפש מחשבים…</string>
+    <string name="pc_address">או להקליד את הכתובת, למשל 192.168.1.20</string>
+    <string name="pc_code">קוד בן 6 ספרות</string>
+    <string name="pc_pair_do">שיוך</string>
+    <string name="pc_forget">לשכוח</string>
+    <string name="pc_wrong_code">זה לא הקוד שהמחשב מציג.</string>
+    <string name="pc_no_code">המחשב לא מציג קוד, או שתוקפו פג. יש לבחור שם “Show code”.</string>
+    <string name="pc_unreachable">לא ניתן להגיע למחשב. כדאי לבדוק ש־Aeri פתוח שם ובאותה רשת.</string>
+    <string name="pc_not_paired">לא ניתן לשייך את המחשב. כדאי לנסות שוב.</string>
+    <string name="tv_asks">אם %1$s שואל על המסך, יש לבחור שם באישור.</string>
 </resources>

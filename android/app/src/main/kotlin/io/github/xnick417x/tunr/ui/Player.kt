@@ -141,6 +141,7 @@ import io.github.xnick417x.tunr.play.Entry
 import io.github.xnick417x.tunr.play.Likes
 import io.github.xnick417x.tunr.play.Lyric
 import io.github.xnick417x.tunr.play.Picture
+import io.github.xnick417x.tunr.link.Computers
 import io.github.xnick417x.tunr.play.Cast
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.Streams
@@ -1084,7 +1085,7 @@ private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> 
     IconButton(Glyph.SlidersVertical, stringResource(R.string.settings_equalizer), size = wide, color = if (Prefs.eqOn) accent else Ink.dim) { Sheets.show { EqualizerSheet() } }
     val asleep = Playback.sleepAt > 0 || Playback.sleepAtEnd
     IconButton(Glyph.Timer, stringResource(R.string.player_sleep_timer), size = wide, color = if (asleep) accent else Ink.dim) { Sheets.show { SleepSheet() } }
-    IconButton(Glyph.Cast, stringResource(R.string.play_on), size = wide, color = if (Cast.to != null) accent else Ink.dim) { Sheets.show { PlayOnSheet() } }
+    IconButton(Glyph.Cast, stringResource(R.string.play_on), size = wide, color = if (Cast.to != null || Computers.picked != null) accent else Ink.dim) { Sheets.show { PlayOnSheet() } }
 }
 
 @Composable

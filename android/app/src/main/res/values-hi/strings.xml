@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s इस फ़ोन से नहीं चला रहा। अगर उसकी स्क्रीन पर पूछा जाए, तो वहाँ अनुमति दें।</string>
     <string name="tv_failed">%1$s पर नहीं चलाया जा सका</string>
     <string name="tv_lost">%1$s ने चलाना बंद कर दिया</string>
+    <string name="pc_in_jam">%1$s एक जैम में है, जिसकी अपनी कतार है।</string>
+    <string name="pc_not_there">%1$s पर नहीं चल सका। यहीं चल रहा है।</string>
+    <string name="pc_not_here">यहाँ नहीं चल सका। %1$s पर चल रहा है।</string>
+    <string name="pc_lost">%1$s से कनेक्शन टूट गया।</string>
+    <string name="pc_ready">तैयार</string>
+    <string name="pc_unpaired">फिर से जोड़ें</string>
+    <string name="pc_off">कनेक्ट नहीं है</string>
+    <string name="pc_pair">कंप्यूटर जोड़ें</string>
+    <string name="pc_playing_on">%1$s पर चल रहा है</string>
+    <string name="pc_nothing">कुछ नहीं चल रहा</string>
+    <string name="pc_volume">कंप्यूटर का वॉल्यूम</string>
+    <string name="pc_how">अपने कंप्यूटर पर Aeri में Settings › Connections खोलें, “Aeri on your phone” चालू करें और “Show code” चुनें। दोनों एक ही नेटवर्क पर होने चाहिए।</string>
+    <string name="pc_looking">कंप्यूटर खोजे जा रहे हैं…</string>
+    <string name="pc_address">या उसका पता लिखें, जैसे 192.168.1.20</string>
+    <string name="pc_code">6 अंकों का कोड</string>
+    <string name="pc_pair_do">जोड़ें</string>
+    <string name="pc_forget">भूल जाएँ</string>
+    <string name="pc_wrong_code">यह वह कोड नहीं है जो कंप्यूटर दिखा रहा है।</string>
+    <string name="pc_no_code">कंप्यूटर कोई कोड नहीं दिखा रहा, या उसका समय खत्म हो गया। वहाँ “Show code” चुनें।</string>
+    <string name="pc_unreachable">कंप्यूटर तक नहीं पहुँच सके। देखें कि वहाँ Aeri खुला है और उसी नेटवर्क पर है।</string>
+    <string name="pc_not_paired">कंप्यूटर से नहीं जुड़ सका। फिर कोशिश करें।</string>
+    <string name="tv_asks">अगर %1$s की स्क्रीन पर पूछा जाए, तो वहाँ अनुमति दें चुनें।</string>
 </resources>

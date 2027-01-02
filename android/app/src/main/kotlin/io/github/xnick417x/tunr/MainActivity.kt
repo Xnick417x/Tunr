@@ -22,6 +22,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.xnick417x.tunr.play.Imports
+import io.github.xnick417x.tunr.link.Computers
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.PlayerService
 import io.github.xnick417x.tunr.play.Streams
@@ -75,11 +76,13 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Imports.shown = true
+        Computers.front(true)
         controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlayerService::class.java))).buildAsync()
     }
 
     override fun onStop() {
         Imports.shown = false
+        Computers.front(false)
         controller?.let(MediaController::releaseFuture)
         controller = null
         Playback.save()

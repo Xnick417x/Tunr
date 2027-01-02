@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s tidak mau memutar dari ponsel ini. Jika ada permintaan di layarnya, izinkan di sana.</string>
     <string name="tv_failed">Tidak dapat memutar di %1$s</string>
     <string name="tv_lost">%1$s berhenti memutar</string>
+    <string name="pc_in_jam">%1$s sedang dalam jam yang punya antrean sendiri.</string>
+    <string name="pc_not_there">Tidak dapat memutar di %1$s. Masih diputar di sini.</string>
+    <string name="pc_not_here">Tidak dapat memutar di sini. Masih diputar di %1$s.</string>
+    <string name="pc_lost">Koneksi ke %1$s terputus.</string>
+    <string name="pc_ready">Siap</string>
+    <string name="pc_unpaired">Sandingkan lagi</string>
+    <string name="pc_off">Tidak terhubung</string>
+    <string name="pc_pair">Sandingkan komputer</string>
+    <string name="pc_playing_on">Diputar di %1$s</string>
+    <string name="pc_nothing">Tidak ada yang diputar</string>
+    <string name="pc_volume">Volume komputer</string>
+    <string name="pc_how">Di Aeri pada komputer Anda, buka Settings › Connections, aktifkan “Aeri on your phone”, lalu pilih “Show code”. Keduanya harus berada di jaringan yang sama.</string>
+    <string name="pc_looking">Mencari komputer…</string>
+    <string name="pc_address">Atau ketik alamatnya, misalnya 192.168.1.20</string>
+    <string name="pc_code">Kode 6 digit</string>
+    <string name="pc_pair_do">Sandingkan</string>
+    <string name="pc_forget">Lupakan</string>
+    <string name="pc_wrong_code">Itu bukan kode yang ditampilkan komputer.</string>
+    <string name="pc_no_code">Komputer tidak menampilkan kode, atau kodenya kedaluwarsa. Pilih “Show code” di sana.</string>
+    <string name="pc_unreachable">Tidak dapat menjangkau komputer. Pastikan Aeri terbuka di sana dan di jaringan yang sama.</string>
+    <string name="pc_not_paired">Tidak dapat menyandingkan komputer. Coba lagi.</string>
+    <string name="tv_asks">Jika %1$s bertanya di layarnya, pilih Izinkan di sana.</string>
 </resources>

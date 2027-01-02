@@ -266,4 +266,26 @@
     <string name="tv_refused">%1$s 拒絕播放這支手機的音樂。如果電視螢幕出現詢問，請在那裡允許。</string>
     <string name="tv_failed">無法在 %1$s 上播放</string>
     <string name="tv_lost">%1$s 已停止播放</string>
+    <string name="pc_in_jam">%1$s 正在一起聽，使用自己的佇列。</string>
+    <string name="pc_not_there">無法在 %1$s 上播放。仍在這裡播放。</string>
+    <string name="pc_not_here">無法在這裡播放。仍在 %1$s 上播放。</string>
+    <string name="pc_lost">與 %1$s 的連線已中斷。</string>
+    <string name="pc_ready">就緒</string>
+    <string name="pc_unpaired">請重新配對</string>
+    <string name="pc_off">未連線</string>
+    <string name="pc_pair">配對電腦</string>
+    <string name="pc_playing_on">正在 %1$s 上播放</string>
+    <string name="pc_nothing">沒有正在播放的內容</string>
+    <string name="pc_volume">電腦音量</string>
+    <string name="pc_how">在電腦上的 Aeri 中開啟 Settings › Connections，打開「Aeri on your phone」，然後選擇「Show code」。兩者必須在同一個網路中。</string>
+    <string name="pc_looking">正在尋找電腦…</string>
+    <string name="pc_address">或輸入其位址，例如 192.168.1.20</string>
+    <string name="pc_code">6 位數代碼</string>
+    <string name="pc_pair_do">配對</string>
+    <string name="pc_forget">忘記</string>
+    <string name="pc_wrong_code">這不是電腦顯示的代碼。</string>
+    <string name="pc_no_code">電腦未顯示代碼，或代碼已過期。請在電腦上選擇「Show code」。</string>
+    <string name="pc_unreachable">無法連線到電腦。請確認 Aeri 已開啟並在同一個網路中。</string>
+    <string name="pc_not_paired">無法與電腦配對。請再試一次。</string>
+    <string name="tv_asks">如果 %1$s 在螢幕上詢問，請在那裡選擇允許。</string>
 </resources>
