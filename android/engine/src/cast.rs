@@ -76,7 +76,7 @@ impl Pipe {
     fn write(&mut self, pcm: &[u8]) -> usize {
         let room = AHEAD.saturating_sub(self.end() - self.next) as usize;
         let taken = room.min(pcm.len() / 4);
-        self.frames.extend(pcm[..taken * 4].chunks_exact(4).map(|f| [i16::from_le_bytes([f[0], f[1]]), i16::from_le_bytes([f[2], f[3]])]));
+        self.frames.extend(pcm[..taken * 4].as_chunks::<4>().0.iter().map(|f| [i16::from_le_bytes([f[0], f[1]]), i16::from_le_bytes([f[2], f[3]])]));
         taken * 4
     }
 
