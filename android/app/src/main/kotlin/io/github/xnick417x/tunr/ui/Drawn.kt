@@ -284,7 +284,7 @@ private val names = mapOf(
     Glyph.House to "home", Glyph.Compass to "explore", Glyph.Library to "library", Glyph.Users to "listen_together", Glyph.Search to "search", Glyph.Settings to "settings",
     Glyph.Play to "play", Glyph.Pause to "pause", Glyph.Shuffle to "shuffle", Glyph.Repeat to "repeat", Glyph.Repeat1 to "repeat_one", Glyph.Volume2 to "volume",
     Glyph.Heart to "like", Glyph.ThumbsDown to "dislike", Glyph.Music to "song", Glyph.User to "artist", Glyph.Disc3 to "album", Glyph.Radio to "mix", Glyph.Download to "download",
-    Glyph.ListPlus to "add", Glyph.SkipBack to "previous", Glyph.SkipForward to "next", Glyph.ListMusic to "up_next", Glyph.MicVocal to "lyrics", Glyph.Timer to "timer",
+    Glyph.ListPlus to "add", Glyph.SkipBack to "previous", Glyph.SkipForward to "next", Glyph.ListMusic to "up_next", Glyph.MicVocal to "lyrics", Glyph.Timer to "timer", Glyph.TrendingUp to "recap",
 )
 
 // The icons of a theme that is only looked at. Otherwise it's the theme that's on.
