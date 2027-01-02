@@ -14,6 +14,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.VideoSize
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
@@ -58,7 +59,7 @@ object Picture {
     private var job: Job? = null
 
     // What the player has open, and since when it rests.
-    private class Held(val id: String, val segments: Boolean, val slow: Boolean)
+    private class Held(val id: String, val segments: Boolean, val slow: Boolean, val live: Boolean)
     private var held: Held? = null
     private var resting = 0L
     private var asked = 0L
@@ -66,18 +67,21 @@ object Picture {
     // After a rest the picture from before comes first, until the player is where the song is.
     private var old = false
 
-    // The episode whose picture was asked for. Others stay with their sound.
+    // The episode or station whose picture was asked for. Others stay with their sound.
     private var episode by mutableStateOf<String?>(null)
 
-    fun wanted(t: Track?) = !Now.live && !Now.away && t != null && t.id != failed && if (t.episode) t.id == episode else Prefs.pictures && t.moves
+    fun wanted(t: Track?) = !Now.away && t != null && t.id != failed && if (alone(t)) t.id == episode else Prefs.pictures && t.moves
+
+    // Lists such as the history don't say what is live, but the player knows.
+    private fun alone(t: Track) = t.episode || !t.moves && (t.live != null || Now.live && Now.track?.id == t.id)
 
     fun ask(t: Track) {
         failed = null
-        if (t.episode) episode = t.id else Prefs.pictures = true
+        if (alone(t)) episode = t.id else Prefs.pictures = true
     }
 
     fun leave(t: Track) {
-        if (t.episode) episode = null else Prefs.pictures = false
+        if (alone(t)) episode = null else Prefs.pictures = false
     }
 
     fun open(context: Context, t: Track) {
@@ -129,7 +133,8 @@ object Picture {
         job?.cancel()
         job = null
         ready = false
-        if (held == null) return close()
+        // What was live is soon gone.
+        if (held?.live != false) return close()
         exo?.playWhenReady = false
         resting = SystemClock.elapsedRealtime()
     }
@@ -162,7 +167,9 @@ object Picture {
         if (s.width > 0 && s.height > 0) ratio = s.width.toFloat() / s.height
         val data = DataSource.Factory { PictureData(s) }
         val parts = s.segments.isNotEmpty()
-        val item = MediaItem.fromUri("tunr://${t.id}/" + if (parts) "video.m3u8" else "video")
+        // Its speed follows the song's, not the broadcast's.
+        val steady = MediaItem.LiveConfiguration.Builder().setMinPlaybackSpeed(1f).setMaxPlaybackSpeed(1f).build()
+        val item = if (s.live) MediaItem.Builder().setUri(s.url).setLiveConfiguration(steady).build() else MediaItem.fromUri("tunr://${t.id}/" + if (parts) "video.m3u8" else "video")
         val made = ExoPlayer.Builder(app).build()
         exo = made
         made.trackSelectionParameters = made.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
@@ -183,6 +190,10 @@ object Picture {
 
             override fun onPlayerError(e: PlaybackException) {
                 if (resting > 0) return close()
+                if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                    made.seekToDefaultPosition()
+                    return made.prepare()
+                }
                 val refused = generateSequence<Throwable>(e) { it.cause }.any { it is Refused }
                 Log.w("Tunr", "the picture of ${t.id} stopped: ${e.errorCodeName}")
                 if (!refused || segments) return gone(app, t)
@@ -192,13 +203,13 @@ object Picture {
             }
         })
         view?.let(made::setVideoTextureView)
-        made.setMediaSource(if (parts) HlsMediaSource.Factory(data).setAllowChunklessPreparation(false).createMediaSource(item) else ProgressiveMediaSource.Factory(data).createMediaSource(item))
+        made.setMediaSource(if (parts || s.live) HlsMediaSource.Factory(data).setAllowChunklessPreparation(false).createMediaSource(item) else ProgressiveMediaSource.Factory(data).createMediaSource(item))
         made.prepare()
-        play(app, t, made, Held(t.id, segments, slow).also { held = it })
+        play(app, t, made, Held(t.id, segments, slow, s.live).also { held = it })
     }
 
     private suspend fun play(app: Context, t: Track, made: ExoPlayer, how: Held) {
-        made.seekTo(Playback.exo.currentPosition + if (Playback.exo.isPlaying) FIRST_LEAD else 0)
+        if (!how.live) made.seekTo(Playback.exo.currentPosition + if (Playback.exo.isPlaying) FIRST_LEAD else 0)
         follow(made, how.slow)
         // Too slow for this size: a smaller picture instead.
         close()
@@ -211,6 +222,16 @@ object Picture {
         }
     }
 
+    // Where the song is on the picture's own clock. Two playlists of one broadcast begin at different times.
+    private fun there(song: Player, p: Player): Long {
+        val at = song.currentPosition
+        if (!song.isCurrentMediaItemLive || p.currentTimeline.isEmpty) return at
+        val (here, its) = began(song) to began(p)
+        return if (here != C.TIME_UNSET && its != C.TIME_UNSET) at + here - its else at + p.duration - song.duration
+    }
+
+    private fun began(p: Player) = p.currentTimeline.getWindow(p.currentMediaItemIndex, Timeline.Window()).windowStartTimeMs
+
     // Small gaps close by playing a touch faster or slower. After a large one the picture
     // lands ahead of the song and waits for it. Returns when it keeps falling behind.
     private suspend fun follow(p: ExoPlayer, last: Boolean) {
@@ -220,13 +241,13 @@ object Picture {
         var lead = FIRST_LEAD
         var landing = true
         var waiting = false
-        var heard = song.currentPosition
+        var heard = there(song, p)
         var looked = jumped
         while (true) {
             val on = song.isPlaying
             val now = SystemClock.elapsedRealtime()
             val base = song.playbackParameters.speed
-            val at = song.currentPosition
+            val at = there(song, p)
             val sought = abs(at - heard - if (on) ((now - looked) * base).toLong() else 0) > 1_000
             heard = at
             looked = now
@@ -245,7 +266,8 @@ object Picture {
                         jumps += now
                         if (jumps.size > 2 && !last) return
                     }
-                    p.seekTo(at + if (on) lead else 0)
+                    // Of a broadcast, nothing is there yet past its end.
+                    p.seekTo((at + if (on) lead else 0).let { if (p.isCurrentMediaItemLive && p.duration > 0) it.coerceIn(0, p.duration) else it })
                     jumped = now
                     landing = true
                     waiting = false
@@ -278,7 +300,7 @@ private class PictureData(private val stream: Stream) : DataSource {
     }
 
     override fun open(spec: DataSpec): Long {
-        val source = if (spec.uri.lastPathSegment == "video.m3u8") ByteArrayDataSource(Streams.playlist(stream, "ts")) else Fetch(stream)
+        val source = if (!stream.live && spec.uri.lastPathSegment == "video.m3u8") ByteArrayDataSource(Streams.playlist(stream, "ts")) else Fetch(stream)
         listeners.forEach(source::addTransferListener)
         open = source
         return source.open(spec)

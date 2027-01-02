@@ -17,6 +17,10 @@ Tunr has no accounts of its own, no ads and no analytics, and sends nothing abou
 - **Aeri's theme site** (`themes.aerimusic.app`), only on the **Themes** page: is asked for its list of themes, and for a theme's file when you tap one that isn't on your phone yet or has an update. A download counts for the theme's maker. To count each visitor once a day, the site keeps a shortened one-way hash made from your IP address and the app's name.
 - **GitHub** (`api.github.com`, `raw.githubusercontent.com`), while **Check for updates** is on: is asked once a day for the newest version's number and for small fixes, and up to once an hour while songs don't play. The fixes are settings signed by Tunr's developer, never code. Nothing about you is sent.
 
+## TVs, speakers and computers
+
+With **Play on**, Tunr looks for TVs and speakers on your own network while that list is open, and for computers with Aeri while that list or the pairing page is open. A TV or speaker you pick receives the music from your phone, with the song's title, artist, album and cover. A computer is only connected to after you pair it with the code it shows. It and your phone then tell each other what they play, over an encrypted connection in your own network. What a TV, or Aeri on the computer, does with this is up to them.
+
 ## Crash reports
 
 If Tunr crashes, it saves the technical details, its version, your Android version and your phone's model on the phone. Web and email addresses are taken out. Nothing is sent. **Settings › Report a problem** shows you the text, and you choose whether to post it as a public issue on GitHub or delete it.

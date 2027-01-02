@@ -380,12 +380,24 @@ impl Streams {
         let parts = segments || self.in_parts();
         // In parts it plays with any visitor ID.
         let v = if parts { ask(api, call).await.map(|v| (v, None)) } else { self.uncut(api, call, |v| (v.url.clone(), v.size.unwrap_or(0))).await };
+        // Artists' stations and children's videos.
+        if let Err(e) = &v
+            && not_available(e)
+        {
+            let visitor = api.visitor_data(false).await?;
+            if let Ok(v) = innertube::ios_producer_video_stream(&crate::proxy::http(), id, &visitor, height).await {
+                return Ok(picture(&v));
+            }
+        }
         let (v, whole) = match (v, api.account()) {
             (Err(e), Some(s)) if needs_account(&e) || not_available(&e) => return self.tv_video(api, &s, id, height).await,
             (v, _) => v?,
         };
         let mut found = picture(&v);
         found["user_agent"] = json!(innertube::ua());
+        if v.live {
+            return Ok(found);
+        }
         if (whole.is_none() || v.size.is_none())
             && let Some(master) = &v.hls
         {
@@ -409,7 +421,7 @@ impl Streams {
 }
 
 fn picture(v: &VideoStream) -> Value {
-    json!({ "source": "video", "url": v.url, "size": v.size, "itag": v.itag, "width": v.width, "height": v.height, "user_agent": v.user_agent })
+    json!({ "source": "video", "url": v.url, "size": v.size, "itag": v.itag, "width": v.width, "height": v.height, "user_agent": v.user_agent, "live": v.live })
 }
 
 fn file(s: Stream, ua: &str, source: Source) -> Value {
