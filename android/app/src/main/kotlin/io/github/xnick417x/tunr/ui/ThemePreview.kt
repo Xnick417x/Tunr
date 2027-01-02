@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +55,10 @@ import io.github.xnick417x.tunr.play.Now
 
 // A theme in small: its player and lyrics side by side on its page, over its bar.
 @Composable
-fun ThemePreview(t: Theme, modifier: Modifier) = Box(modifier.background(t.bgColor).clearAndSetSemantics {}) {
+fun ThemePreview(t: Theme, modifier: Modifier) = CompositionLocalProvider(LocalIcons provides t.icons) { Preview(t, modifier) }
+
+@Composable
+private fun Preview(t: Theme, modifier: Modifier) = Box(modifier.background(t.bgColor).clearAndSetSemantics {}) {
     val accent = Themes.accent(t)
     Backdrop(t, t.page, t.pageDim, 0.2f, accent)
     Column(Modifier.fillMaxSize().padding(8.dp), Arrangement.spacedBy(7.dp)) {

@@ -120,7 +120,7 @@ object ThemeSite {
     // Tunr's own version of a theme is finer than a converted one, so it goes first.
     private fun look(k: Kept): Theme {
         val made = Themes.made.find { it.id == k.id && it.version > 0 }
-        if (made != null && (k.body == null || made.version == k.version)) return made
+        if (made != null && (k.body == null || made.version == k.version)) return if (k.body == null) made else made.copy(icons = ThemePort.icons(k.body))
         return ThemePort.port(k.body ?: throw IOException("no theme inside"), k.id, k.name, k.by, k.about, page(k.id)).copy(version = k.version)
     }
 

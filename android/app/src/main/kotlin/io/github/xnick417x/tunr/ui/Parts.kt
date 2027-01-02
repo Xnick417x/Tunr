@@ -1,5 +1,6 @@
 package io.github.xnick417x.tunr.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.Job
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.animation.core.animate
@@ -470,8 +471,33 @@ fun PlayButton(size: Dp, modifier: Modifier = Modifier, white: Boolean = false, 
     Box(modifier.squeeze(touch, 0.88f).size(size).clip(CircleShape).background(back).semantics { contentDescription = label }.tap(touch = touch, onTap = onTap), Alignment.Center) {
         // One shape shrinks away while the next one grows in.
         AnimatedContent(if (Now.loading) null else on, transitionSpec = { (fadeIn(tween(160)) + scaleIn(Motion.bounce(), 0.4f)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(140), 0.4f)) using null }, contentAlignment = Alignment.Center, label = "play") { shown ->
-            if (shown == null) Spinner(Modifier.size(size * 0.5f), ink) else PlayShape(shown, Modifier.size(size * if (look == "bare") 0.52f else 0.36f), ink)
+            val own = shown?.let { drawnFor(if (it) Glyph.Pause else Glyph.Play) }
+            if (shown == null) Spinner(Modifier.size(size * 0.5f), ink) else if (own != null) DrawnIcon(own, Modifier, size * if (look == "bare") 0.7f else 0.5f, ink) else PlayShape(shown, Modifier.size(size * if (look == "bare") 0.52f else 0.36f), ink)
         }
+    }
+}
+
+// Counts the ratings given here, once each shows. A song that comes up rated already isn't one.
+@Composable
+private fun rated(on: Boolean, taps: Int): Int {
+    var seen by remember { mutableIntStateOf(taps) }
+    var times by remember { mutableIntStateOf(0) }
+    LaunchedEffect(on) {
+        if (on && taps != seen) times++
+        seen = taps
+    }
+    return times
+}
+
+@Composable
+fun Dislike(on: Boolean, onTap: () -> Unit) {
+    val color = LocalAccent.current
+    var taps by remember { mutableIntStateOf(0) }
+    val times = rated(on, taps)
+    val own = drawnFor(Glyph.ThumbsDown)
+    IconButton(Glyph.ThumbsDown, stringResource(if (on) R.string.ui_remove_dislike else R.string.ui_dislike_song), if (own?.burst == true) Modifier.bursts(times, false, color, 21.dp) else Modifier, color = if (on) color else Ink.text, fill = color.copy(alpha = 0.45f).takeIf { on }) {
+        taps++
+        onTap()
     }
 }
 
@@ -489,8 +515,15 @@ fun Heart(on: Boolean, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp
         }
         was = on
     }
-    Box(modifier.squeeze(touch, 0.84f).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(touch = touch, onTap = onTap), Alignment.Center) {
-        if (!on) Icon(Glyph.Heart, size = icon) else Canvas(Modifier.size(icon * 0.88f).graphicsLayer { scaleX = pop.value; scaleY = pop.value }) {
+    var taps by remember { mutableIntStateOf(0) }
+    val times = rated(on, taps)
+    val own = drawnFor(Glyph.Heart)
+    Box(modifier.squeeze(touch, 0.84f).then(if (own?.burst == true) Modifier.bursts(times, true, color, icon) else Modifier).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(touch = touch) {
+        taps++
+        onTap()
+    }, Alignment.Center) {
+        if (own != null) CompositionLocalProvider(LocalTaps provides taps) { DrawnIcon(own, Modifier, icon, if (on) color else Ink.text, fill = color.copy(alpha = 0.45f).takeIf { on }) }
+        else if (!on) Icon(Glyph.Heart, size = icon) else Canvas(Modifier.size(icon * 0.88f).graphicsLayer { scaleX = pop.value; scaleY = pop.value }) {
             val (w, h) = this.size.width to this.size.height
             drawPath(Path().apply {
                 moveTo(w / 2, h * 0.94f)

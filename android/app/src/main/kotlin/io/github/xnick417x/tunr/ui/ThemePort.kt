@@ -68,6 +68,10 @@ object ThemePort {
 
     private fun Double.fit(from: Double, to: Double) = (coerceIn(from, to) * 1000).roundToInt() / 1000.0
 
+    // One that can't be drawn is left out.
+    fun icons(body: JsonObject): Map<String, Drawn> = (File(body).at("app.icons") as? JsonObject).orEmpty().entries.take(64)
+        .mapNotNull { (name, v) -> runCatching { json.decodeFromJsonElement<Drawn>(v).takeIf { it.sound } }.getOrNull()?.let { name to it } }.toMap()
+
     fun port(body: JsonObject, id: String, name: String, by: String, about: String, link: String): Theme {
         val f = File(body)
         val r = mutableMapOf<String, Any>("id" to id, "name" to name, "by" to by, "about" to about, "link" to link)
@@ -145,7 +149,7 @@ object ThemePort {
         (f.words("chrome.progress_gradient") ?: f.words("chrome.progress_band"))?.takeIf { it.size in 2..12 }?.let { r["seekBand"] = colors(it) }
 
         lyrics(f, r, accent, pale) { read(it, 5.0) }
-        return json.decodeFromJsonElement<Theme>(element(r))
+        return json.decodeFromJsonElement<Theme>(element(r)).copy(icons = icons(body))
     }
 
     private fun lyrics(f: File, r: MutableMap<String, Any>, accent: String, pale: Boolean, read: (String) -> String) {

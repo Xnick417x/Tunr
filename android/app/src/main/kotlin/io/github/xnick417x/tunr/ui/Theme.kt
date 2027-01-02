@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,10 +119,13 @@ fun T(
 )
 
 @Composable
-fun Icon(glyph: String, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = Ink.text, shadow: Shadow? = null) = Box(modifier.size(size), contentAlignment = Alignment.Center) {
-    // Icons keep their size whatever the phone's font size is.
-    val px = with(LocalDensity.current) { size.toSp() }
-    BasicText(glyph, Modifier.clearAndSetSemantics {}, TextStyle(color = color, fontSize = px, fontFamily = Fonts.icons, lineHeight = px, shadow = shadow))
+fun Icon(glyph: String, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = Ink.text, shadow: Shadow? = null, fill: Color? = null) {
+    drawnFor(glyph)?.let { return DrawnIcon(it, modifier, size, color, shadow, fill) }
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        // Icons keep their size whatever the phone's font size is.
+        val px = with(LocalDensity.current) { size.toSp() }
+        BasicText(glyph, Modifier.clearAndSetSemantics {}, TextStyle(color = color, fontSize = px, fontFamily = Fonts.icons, lineHeight = px, shadow = shadow))
+    }
 }
 
 // A pressed control lights up a little.
@@ -171,12 +177,16 @@ fun Modifier.tap(label: String? = null, enabled: Boolean = true, role: Role? = R
 }
 
 @Composable
-fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 21.dp, color: Color = Ink.text, enabled: Boolean = true, shadow: Shadow? = null, hold: (() -> Unit)? = null, onTap: () -> Unit) {
+fun IconButton(glyph: String, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, icon: Dp = 21.dp, color: Color = Ink.text, enabled: Boolean = true, shadow: Shadow? = null, fill: Color? = null, hold: (() -> Unit)? = null, onTap: () -> Unit) {
     val touch = rememberTouch()
+    var taps by remember { mutableIntStateOf(0) }
     val ink by animateColorAsState(if (enabled) color else color.copy(alpha = 0.35f), label = "ink")
     // Pops when it comes to mean something else, such as shuffle being on.
-    Box(modifier.squeeze(touch, 0.78f, label).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(enabled = enabled, hold = hold, touch = touch, onTap = onTap), Alignment.Center) {
-        Icon(glyph, size = icon, color = ink, shadow = shadow)
+    Box(modifier.squeeze(touch, 0.78f, label).size(size).clip(CircleShape).semantics { contentDescription = label }.tap(enabled = enabled, hold = hold, touch = touch) {
+        taps++
+        onTap()
+    }, Alignment.Center) {
+        CompositionLocalProvider(LocalTaps provides taps) { Icon(glyph, size = icon, color = ink, shadow = shadow, fill = fill) }
     }
 }
 
