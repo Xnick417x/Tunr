@@ -15,6 +15,10 @@ class Clock {
         private set
     private var told = 0L
 
+    // Whether the player has moved on since it was put here, and how long it has stood still.
+    private var moves = false
+    private var still = 0.0
+
     fun at(now: Long, real: Long, playing: Boolean, speed: Float): Long {
         val gone = (now - last) / 1e6 * speed
         val first = last == 0L
@@ -23,8 +27,13 @@ class Clock {
             if (first || gone > 1_000 || abs(real - at) > 400) at = real.toDouble()
             off.clear()
             told = real
+            moves = false
             return at.toLong()
         }
+        still = if (real == told) still + gone else 0.0
+        if (real != told) moves = true
+        // It still loads, which a TV does for a while.
+        if ((!moves || still > 1_200) && abs(real - at) < 1_500) return at.toLong()
         frames++
         at += gone
         val by = real - at
@@ -34,6 +43,7 @@ class Clock {
         if (abs(by) > 1_500 || off.size >= 8 && off.takeLast(8).let { l -> l.all { it > 400 } || l.all { it < -400 } }) {
             at = real.toDouble()
             off.clear()
+            moves = false
         } else {
             if (real < told) backward++
             if (frames > 90) worst = maxOf(worst, abs(by))

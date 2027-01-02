@@ -40,11 +40,37 @@ const CAST_SONG: (&str, &str) = ("\"metadata\": { \"metadataType\": 0, \"title\"
 const DLNA_SONG: (&str, &str) = ("<dc:title>Aeri</dc:title>", "{song}");
 const DLNA_LOAD: (&str, &str) = (
     "fn load(&mut self, stop: &AtomicBool) -> anyhow::Result<()> {",
-    "fn load(&mut self, stop: &AtomicBool) -> anyhow::Result<()> {\n        match self.load_as(&crate::cast::for_dlna(&self.fetch.server.url(self.fetch.n + 1)), stop) {\n            // Some turn a song down for what's said about it.\n            Err(e) if matches!(e.downcast_ref(), Some(Failure::Refused(_))) && !stop.load(Ordering::Relaxed) => self.load_as(crate::cast::NAMELESS, stop),\n            done => done,\n        }\n    }\n\n    fn load_as(&mut self, song: &str, stop: &AtomicBool) -> anyhow::Result<()> {",
+    "fn load(&mut self, stop: &AtomicBool) -> anyhow::Result<()> {\n        let began = Instant::now();\n        loop {\n            let Err(e) = self.load_as(&crate::cast::for_dlna(&self.fetch.server.url(self.fetch.n + 1)), stop) else { return Ok(()) };\n            log::info!(\"dlna: it didn't take the song: {e:#}\");\n            // It asks on its screen whether this phone may play (606), or is still at what it did before.\n            let asking = matches!(e.downcast_ref(), Some(Failure::Refused(606)));\n            if stop.load(Ordering::Relaxed) || !matches!(e.downcast_ref(), Some(Failure::Refused(_))) {\n                return Err(e);\n            }\n            if !asking && !busy(&e) {\n                // Some turn a song down for what's said about it.\n                return self.load_as(crate::cast::NAMELESS, stop);\n            }\n            if began.elapsed() > Duration::from_secs(if asking { 40 } else { 15 }) {\n                return Err(e);\n            }\n            std::thread::sleep(Duration::from_millis(if asking { 1_500 } else { 400 }));\n        }\n    }\n\n    fn load_as(&mut self, song: &str, stop: &AtomicBool) -> anyhow::Result<()> {",
 );
 
 // The cover is asked for at the stream's own address, and some come for it only here.
 const COVER: (&str, &str) = ("        if asked != path {", "        if how != \"POST\" && asked.strip_suffix(\".jpg\").is_some_and(|a| path.strip_suffix(\".wav\") == Some(a)) {\n            crate::cast::give_cover(s);\n            return Ok(None);\n        }\n        if asked != path {");
+
+// Where in the stream the TV says it is, for how far behind what it's sent it plays.
+const PLACE: [(&str, &str); 9] = [
+    ("                while sent < due && ctls.is_empty() && !stop.load(Ordering::Relaxed) {\n                    chunk.clear();\n", "                while sent < due && !crate::cast::holds(started, sent) && ctls.is_empty() && !stop.load(Ordering::Relaxed) {\n                    chunk.clear();\n"),
+    ("        let mut media_session = None;\n", "        let mut media_session = None;\n        let mut asked = Instant::now();\n"),
+    ("                waiting_for_sound = true;\n                playback = Playback::Streaming;\n", "                waiting_for_sound = true;\n                playback = Playback::Streaming;\n                crate::cast::began();\n"),
+    (
+        "                        media_session = status[\"mediaSessionId\"].as_u64().filter(|_| status[\"playerState\"] != \"IDLE\");\n",
+        "                        media_session = status[\"mediaSessionId\"].as_u64().filter(|_| status[\"playerState\"] != \"IDLE\");\n                        if status[\"playerState\"] == \"PLAYING\" && !waiting_for_sound && let Some(at) = status[\"currentTime\"].as_f64() {\n                            crate::cast::plays_at(at, 0.0, started);\n                        }\n",
+    ),
+    (
+        "            // Drop silence at real-time pace before the burst so a seek that is\n",
+        "            if let Some(id) = media_session && asked.elapsed() >= Duration::from_millis(900) {\n                asked = Instant::now();\n                let _ = self.ch.request_to(&self.transport, NS_MEDIA, &mut json!({ \"type\": \"GET_STATUS\", \"mediaSessionId\": id }));\n            }\n            // Drop silence at real-time pace before the burst so a seek that is\n",
+    ),
+    (
+        "            for playing in states.try_iter() {\n",
+        "            if let Some((at, step)) = crate::cast::said() && want.mode == Mode::Playing && !want.stale && feed.begun {\n                crate::cast::plays_at(at, step, feed.started);\n            }\n            for playing in states.try_iter() {\n",
+    ),
+    ("                    (silent, hung_up, plays, idle) = (None, None, false, 0);\n", "                    (silent, hung_up, plays, idle) = (None, None, false, 0);\n                    crate::cast::began();\n"),
+    ("        self.tell(\"Pause\", &[], TIMEOUT, stop).inspect_err(|e| log::info!(\"dlna: it won't pause: {e:#}\")).is_ok()\n", "        // One that is still starting says no, and can a moment later.\n        let began = Instant::now();\n        loop {\n            match self.tell(\"Pause\", &[], TIMEOUT, stop) {\n                Ok(()) => return true,\n                Err(e) if busy(&e) && began.elapsed() < Duration::from_secs(4) && !stop.load(Ordering::Relaxed) => {\n                    let _ = self.fetch.serve();\n                    std::thread::sleep(ASK_AGAIN);\n                }\n                Err(e) => {\n                    log::info!(\"dlna: it won't pause: {e:#}\");\n                    return false;\n                }\n            }\n        }\n"),
+    ("            if due < self.sent + CHUNK {\n", "            if due < self.sent + CHUNK || crate::cast::holds(self.started, self.sent) {\n"),
+];
+const PLACE_ASKED: (&str, &str) = (
+    "                        let _ = tell.send(matches!(state.as_deref(), Some(\"PLAYING\" | \"TRANSITIONING\")));\n",
+    "                        let _ = tell.send(matches!(state.as_deref(), Some(\"PLAYING\" | \"TRANSITIONING\" | \"LG_TRANSITIONING\")));\n                        // It says whole seconds, so it's asked a few times within one.\n                        for n in 0..if state.as_deref() != Some(\"PLAYING\") { 0 } else if crate::cast::sure() { 1 } else { 6 } {\n                            if n > 0 {\n                                std::thread::sleep(Duration::from_millis(190));\n                            }\n                            if !wanted.is_empty() {\n                                break;\n                            }\n                            let Ok(said) = speaker.transport.call(\"GetPositionInfo\", &[], TIMEOUT, &mut || true) else { break };\n                            if !crate::cast::says(value(&said, \"RelTime\").as_deref().unwrap_or_default()) {\n                                break;\n                            }\n                        }\n",
+);
 
 // Only Aeri's own tests ask for it, while Settings does here. Those tests need its songs on disk.
 const MEASURED: &str = "#[cfg(test)]\npub fn size(";
@@ -64,11 +90,13 @@ fn speakers() {
         let named = text.replace(CAST_SONG.0, CAST_SONG.1).replace(DLNA_SONG.0, DLNA_SONG.1).replace(DLNA_LOAD.0, DLNA_LOAD.1).replace(COVER.0, COVER.1).replace(MEASURED, "pub fn size(");
         // A TV asks on its screen whether this phone may play, and that takes its owner a while.
         let named = named.replace(FIRST.0, FIRST.1).replace(ASKING.0, ASKING.1).replace(FETCH.0, FETCH.1);
+        let named = PLACE.iter().chain([&PLACE_ASKED]).fold(named, |text, (from, to)| text.replace(from, to));
         std::fs::write(Path::new(&std::env::var("OUT_DIR").unwrap()).join(name), named).unwrap();
     };
     cut("dlna.rs", "", "\n#[cfg(test)]\nmod tests", "dlna.rs");
     cut("chromecast.rs", "", "\n#[cfg(test)]\nmod tests", "chromecast.rs");
-    for (file, with) in [("chromecast.rs", ASKING.1), ("chromecast.rs", FIRST.1), ("dlna.rs", FETCH.1), ("chromecast.rs", CAST_SONG.1), ("dlna.rs", DLNA_SONG.1), ("dlna.rs", DLNA_LOAD.1), ("chromecast.rs", COVER.1)] {
+    let place = PLACE.iter().enumerate().map(|(i, (_, to))| (if i < 5 { "chromecast.rs" } else { "dlna.rs" }, *to)).chain([("dlna.rs", PLACE_ASKED.1)]);
+    for (file, with) in place.chain([("chromecast.rs", ASKING.1), ("chromecast.rs", FIRST.1), ("dlna.rs", FETCH.1), ("chromecast.rs", CAST_SONG.1), ("dlna.rs", DLNA_SONG.1), ("dlna.rs", DLNA_LOAD.1), ("chromecast.rs", COVER.1)]) {
         let made = std::fs::read_to_string(Path::new(&std::env::var("OUT_DIR").unwrap()).join(file)).unwrap();
         assert!(made.contains(with), "what Tunr changes moved in src/{file}: {with}");
     }
