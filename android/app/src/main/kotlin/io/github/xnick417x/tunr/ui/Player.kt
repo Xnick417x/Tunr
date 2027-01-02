@@ -1075,7 +1075,7 @@ private fun Seek() {
 }
 
 @Composable
-private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+private fun Tabs(now: Panel?, modifier: Modifier = Modifier, onPick: (Panel) -> Unit) = Row(modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     val accent = LocalAccent.current
     val wide = 48.dp
     // Tapped again or held, the lyrics' button brings up everything there is to set about them.
