@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music จัดเรียงเพลง วิดีโอ และผลลัพธ์สูงสุดตามบัญชีของคุณ เมื่อปิด ผลลัพธ์จะเรียงเหมือนตอนไม่ได้ลงชื่อเข้าใช้ ซึ่งมักหาชื่อเพลงที่ตรงกันได้ดีกว่า</string>
     <string name="other_versions">เวอร์ชันอื่น</string>
     <string name="station">สถานี</string>
+    <string name="play_on">เล่นบน</string>
+    <string name="this_phone">โทรศัพท์เครื่องนี้</string>
+    <string name="tv_connecting">กำลังเชื่อมต่อ…</string>
+    <string name="tv_looking">กำลังค้นหาทีวีและลำโพงใน Wi-Fi ของคุณ…</string>
+    <string name="tv_volume">ระดับเสียงทีวี</string>
+    <string name="tv_unreachable">%1$s เชื่อมต่อกับโทรศัพท์เครื่องนี้ไม่ได้ ตรวจสอบว่าทั้งสองใช้ Wi-Fi เดียวกัน</string>
+    <string name="tv_refused">%1$s ไม่ยอมเล่นจากโทรศัพท์เครื่องนี้ หากมีคำขอบนหน้าจอทีวี ให้อนุญาตที่นั่น</string>
+    <string name="tv_failed">เล่นบน %1$s ไม่ได้</string>
+    <string name="tv_lost">%1$s หยุดเล่นแล้ว</string>
 </resources>

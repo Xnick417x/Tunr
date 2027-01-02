@@ -102,6 +102,7 @@ import io.github.xnick417x.tunr.engine.Engine
 import io.github.xnick417x.tunr.play.CROSSFEEDS
 import io.github.xnick417x.tunr.play.Downloads
 import io.github.xnick417x.tunr.play.Likes
+import io.github.xnick417x.tunr.play.Cast
 import io.github.xnick417x.tunr.play.Playback
 import io.github.xnick417x.tunr.play.ROOMS
 import io.github.xnick417x.tunr.play.Sources
@@ -560,6 +561,32 @@ fun SleepSheet() = Sheet(stringResource(R.string.player_sleep_timer)) {
     if (Playback.sleepAt > 0 || Playback.sleepAtEnd) MenuRow(Glyph.X, stringResource(R.string.player_sleep_off)) { pick(0) }
     listOf(5, 10, 15, 30, 45, 60, 90).forEach { m -> MenuRow(Glyph.Timer, stringResource(R.string.player_sleep_minutes, "$m")) { pick(m) } }
     MenuRow(Glyph.Music, stringResource(R.string.player_sleep_song_end)) { pick(-1) }
+}
+
+// The phone, and the TVs and speakers on the Wi-Fi.
+@Composable
+fun PlayOnSheet() = Sheet(stringResource(R.string.play_on)) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { Cast.look(context) }
+    val now = Cast.joining ?: Cast.to
+    val accent = LocalAccent.current
+    MenuRow(if (now == null) Glyph.Check else Glyph.Headphones, stringResource(R.string.this_phone), if (now == null) accent else Ink.text) {
+        Playback.playOn(null)
+        Sheets.close()
+    }
+    val all = (Cast.found + listOfNotNull(now)).distinctBy { it.id }.sortedBy { it.name.lowercase() }
+    all.forEach { s ->
+        val here = s.id == now?.id
+        MenuRow(if (here && Cast.joining == null) Glyph.Check else Glyph.Cast, s.name, if (here) accent else Ink.text, if (here && Cast.joining != null) stringResource(R.string.tv_connecting) else null) { Playback.playOn(s) }
+    }
+    if (Cast.to != null) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Icon(Glyph.Volume2, size = 19.dp, color = Ink.dim)
+        Slider(Cast.volume, 0f..1f, stringResource(R.string.tv_volume), Modifier.weight(1f)) { Playback.tvVolume(it) }
+    }
+    if (all.isEmpty()) Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Spinner(Modifier.size(19.dp), Ink.dim)
+        T(stringResource(R.string.tv_looking), size = 13.sp, color = Ink.dim, lines = 3)
+    }
 }
 
 private data class Way(val speed: Float, val pitch: Float, val bass: Int, val reverb: Int, val room: String)

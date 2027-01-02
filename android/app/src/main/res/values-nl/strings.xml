@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music ordent nummers, video’s en het beste resultaat voor je account. Uitgeschakeld verschijnen ze zoals zonder inloggen, waardoor exacte titels vaak beter worden gevonden.</string>
     <string name="other_versions">Andere versies</string>
     <string name="station">Station</string>
+    <string name="play_on">Afspelen op</string>
+    <string name="this_phone">Deze telefoon</string>
+    <string name="tv_connecting">Verbinden…</string>
+    <string name="tv_looking">Zoeken naar tv\'s en luidsprekers op je wifi…</string>
+    <string name="tv_volume">Tv-volume</string>
+    <string name="tv_unreachable">%1$s kon deze telefoon niet bereiken. Controleer of beide op dezelfde wifi zitten.</string>
+    <string name="tv_refused">%1$s speelt niet af vanaf deze telefoon. Als de tv het op het scherm vraagt, sta het daar toe.</string>
+    <string name="tv_failed">Afspelen op %1$s is niet gelukt</string>
+    <string name="tv_lost">%1$s is gestopt met afspelen</string>
 </resources>

@@ -258,4 +258,13 @@
     <string name="personal_search_desc">YouTube Music orders songs, videos and the top result for your account. Off, they come as they do signed out, which often finds exact titles better.</string>
     <string name="other_versions">Other versions</string>
     <string name="station">Station</string>
+    <string name="play_on">Play on</string>
+    <string name="this_phone">This phone</string>
+    <string name="tv_connecting">Connecting…</string>
+    <string name="tv_looking">Looking for TVs and speakers on your Wi-Fi…</string>
+    <string name="tv_volume">TV volume</string>
+    <string name="tv_unreachable">%1$s couldn\'t reach this phone. Check that both are on the same Wi-Fi.</string>
+    <string name="tv_refused">%1$s won\'t play from this phone. If it asks on its screen, allow it there.</string>
+    <string name="tv_failed">Couldn\'t play on %1$s</string>
+    <string name="tv_lost">%1$s stopped playing</string>
 </resources>

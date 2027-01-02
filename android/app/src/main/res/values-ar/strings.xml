@@ -257,4 +257,13 @@
     <string name="personal_search_desc">يرتّب YouTube Music الأغاني والفيديوهات وأفضل نتيجة حسب حسابك. عند الإيقاف تظهر كما لو لم تسجّل الدخول، وهذا يعثر غالبًا على العناوين الدقيقة بشكل أفضل.</string>
     <string name="other_versions">إصدارات أخرى</string>
     <string name="station">محطة</string>
+    <string name="play_on">التشغيل على</string>
+    <string name="this_phone">هذا الهاتف</string>
+    <string name="tv_connecting">جارٍ الاتصال…</string>
+    <string name="tv_looking">جارٍ البحث عن أجهزة التلفاز ومكبرات الصوت على شبكة Wi-Fi…</string>
+    <string name="tv_volume">مستوى صوت التلفاز</string>
+    <string name="tv_unreachable">تعذر على %1$s الوصول إلى هذا الهاتف. تأكد من أنهما على شبكة Wi-Fi نفسها.</string>
+    <string name="tv_refused">يرفض %1$s التشغيل من هذا الهاتف. إذا ظهر طلب على شاشته، فاسمح به هناك.</string>
+    <string name="tv_failed">تعذر التشغيل على %1$s</string>
+    <string name="tv_lost">توقف %1$s عن التشغيل</string>
 </resources>

@@ -160,7 +160,7 @@ object Playback {
         app = context.applicationContext
         fun renderers(sound: SoundProcessor) = object : DefaultRenderersFactory(app) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
-                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(sound)).build()
+                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(sound, TvProcessor())).setAudioOutputProvider(Cast.outputs(context)).build()
         }
         fun songs() = SongSource.Factory(CoroutineScope(SupervisorJob() + Dispatchers.IO))
         music = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
@@ -170,6 +170,8 @@ object Playback {
             .setAudioAttributes(music, first)
             .setHandleAudioBecomingNoisy(first)
             .setWakeMode(C.WAKE_MODE_NETWORK)
+            // A TV takes some seconds to begin.
+            .setStuckPlayingDetectionTimeoutMs(60_000)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .build().apply {
@@ -731,6 +733,20 @@ object Playback {
         listOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER),
     )
 
+    // The same song at the same place, with its sound going where it now should.
+    fun reopen() {
+        fade.cut()
+        if (exo.playbackState != Player.STATE_IDLE) {
+            exo.stop()
+            exo.prepare()
+        }
+        onSwap?.invoke(exo)
+    }
+
+    fun playOn(screen: Screen?) = Cast.play(scope, app, screen)
+
+    fun tvVolume(v: Float) = Cast.setVolume(scope, v)
+
     fun applySound() {
         // A change of the controls is kept where the sound that's in comes from.
         if (tuned == track?.id) store(sounds.change(tuned, output?.first, tone))
@@ -918,12 +934,12 @@ object Playback {
         val s = position / 1000.0
         val may = !live && !t.episode && !sleepAtEnd && exo.repeatMode != Player.REPEAT_MODE_ONE && part?.end == null
         // With a crossfade, an ending without music isn't jumped over, as the next song comes in there.
-        val fades = may && Prefs.crossfade > 0 && exo.hasNextMediaItem()
+        val fades = may && Prefs.crossfade > 0 && !Cast.on && exo.hasNextMediaItem()
         val loop = part?.takeIf { it.end != null && it.id == t.id }
         if (loop != null) repeatPart(loop)
         else skips.firstOrNull { it.size == 2 && s >= it[0] && s < it[1] - 0.5 && !(cameIn && it[1] * 1000 <= opening(skips)) && !(fades && it[1] * 1000 > duration - 3_000) }?.let { exo.seekTo((it[1] * 1000).toLong()) }
         heardAt = s
-        fade.look(exo, queue.takeIf { may })
+        fade.look(exo, queue.takeIf { may && !Cast.on })
         // It went on to the next song just now.
         if (track !== t) return
         if (t.episode && now - kept > 5_000) {

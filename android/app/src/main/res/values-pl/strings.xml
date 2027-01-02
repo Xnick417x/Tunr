@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music układa utwory, filmy i najlepszy wynik pod Twoje konto. Po wyłączeniu są takie jak bez logowania, co często lepiej znajduje dokładne tytuły.</string>
     <string name="other_versions">Inne wersje</string>
     <string name="station">Stacja</string>
+    <string name="play_on">Odtwarzaj na</string>
+    <string name="this_phone">Ten telefon</string>
+    <string name="tv_connecting">Łączenie…</string>
+    <string name="tv_looking">Szukanie telewizorów i głośników w Twojej sieci Wi-Fi…</string>
+    <string name="tv_volume">Głośność telewizora</string>
+    <string name="tv_unreachable">%1$s nie może połączyć się z tym telefonem. Sprawdź, czy oba są w tej samej sieci Wi-Fi.</string>
+    <string name="tv_refused">%1$s nie chce odtwarzać z tego telefonu. Jeśli zapyta na ekranie, zezwól tam.</string>
+    <string name="tv_failed">Nie udało się odtworzyć na %1$s</string>
+    <string name="tv_lost">%1$s przestał odtwarzać</string>
 </resources>

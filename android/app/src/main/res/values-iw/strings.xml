@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music מסדר שירים, סרטונים ואת התוצאה המובילה לפי החשבון שלך. כשזה כבוי הם מופיעים כמו ללא כניסה לחשבון, וכך לרוב קל יותר למצוא שמות מדויקים.</string>
     <string name="other_versions">גרסאות אחרות</string>
     <string name="station">תחנה</string>
+    <string name="play_on">הפעלה ב־</string>
+    <string name="this_phone">הטלפון הזה</string>
+    <string name="tv_connecting">מתחבר…</string>
+    <string name="tv_looking">מחפש טלוויזיות ורמקולים ברשת ה־Wi-Fi שלך…</string>
+    <string name="tv_volume">עוצמת הקול בטלוויזיה</string>
+    <string name="tv_unreachable">%1$s לא הצליח להגיע לטלפון הזה. כדאי לבדוק ששניהם באותה רשת Wi-Fi.</string>
+    <string name="tv_refused">%1$s לא מנגן מהטלפון הזה. אם מופיעה בקשה על המסך שלו, יש לאשר אותה שם.</string>
+    <string name="tv_failed">לא ניתן לנגן ב־%1$s</string>
+    <string name="tv_lost">%1$s הפסיק לנגן</string>
 </resources>

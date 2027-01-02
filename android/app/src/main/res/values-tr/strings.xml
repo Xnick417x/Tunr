@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music şarkıları, videoları ve en iyi sonucu hesabınıza göre sıralar. Kapalıyken oturum açılmamış gibi sıralanır; bu, tam adları genellikle daha iyi bulur.</string>
     <string name="other_versions">Diğer sürümler</string>
     <string name="station">İstasyon</string>
+    <string name="play_on">Şurada çal:</string>
+    <string name="this_phone">Bu telefon</string>
+    <string name="tv_connecting">Bağlanıyor…</string>
+    <string name="tv_looking">Wi-Fi ağınızdaki TV\'ler ve hoparlörler aranıyor…</string>
+    <string name="tv_volume">TV ses düzeyi</string>
+    <string name="tv_unreachable">%1$s bu telefona ulaşamadı. İkisinin de aynı Wi-Fi ağında olduğunu kontrol edin.</string>
+    <string name="tv_refused">%1$s bu telefondan çalmıyor. Ekranında sorarsa oradan izin verin.</string>
+    <string name="tv_failed">%1$s üzerinde çalınamadı</string>
+    <string name="tv_lost">%1$s çalmayı durdurdu</string>
 </resources>

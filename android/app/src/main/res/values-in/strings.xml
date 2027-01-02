@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music mengurutkan lagu, video, dan hasil teratas menurut akunmu. Jika nonaktif, urutannya seperti saat tidak login, yang sering lebih baik menemukan judul persis.</string>
     <string name="other_versions">Versi lain</string>
     <string name="station">Stasiun</string>
+    <string name="play_on">Putar di</string>
+    <string name="this_phone">Ponsel ini</string>
+    <string name="tv_connecting">Menghubungkan…</string>
+    <string name="tv_looking">Mencari TV dan speaker di Wi-Fi Anda…</string>
+    <string name="tv_volume">Volume TV</string>
+    <string name="tv_unreachable">%1$s tidak dapat menjangkau ponsel ini. Pastikan keduanya berada di Wi-Fi yang sama.</string>
+    <string name="tv_refused">%1$s tidak mau memutar dari ponsel ini. Jika ada permintaan di layarnya, izinkan di sana.</string>
+    <string name="tv_failed">Tidak dapat memutar di %1$s</string>
+    <string name="tv_lost">%1$s berhenti memutar</string>
 </resources>

@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music 会按你的账号排列歌曲、视频和最高结果。关闭后，顺序与未登录时相同，通常更容易找到完全匹配的歌名。</string>
     <string name="other_versions">其他版本</string>
     <string name="station">电台</string>
+    <string name="play_on">播放到</string>
+    <string name="this_phone">此手机</string>
+    <string name="tv_connecting">正在连接…</string>
+    <string name="tv_looking">正在您的 Wi-Fi 上查找电视和音箱…</string>
+    <string name="tv_volume">电视音量</string>
+    <string name="tv_unreachable">%1$s 无法连接到此手机。请确认两者在同一 Wi-Fi 下。</string>
+    <string name="tv_refused">%1$s 拒绝播放此手机的音乐。如果电视屏幕上有提示，请在那里允许。</string>
+    <string name="tv_failed">无法在 %1$s 上播放</string>
+    <string name="tv_lost">%1$s 已停止播放</string>
 </resources>

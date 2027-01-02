@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music ordnet Titel, Videos und das Top-Ergebnis nach deinem Konto. Ausgeschaltet kommen sie wie ohne Anmeldung, das findet genaue Titel oft besser.</string>
     <string name="other_versions">Andere Versionen</string>
     <string name="station">Sender</string>
+    <string name="play_on">Wiedergeben auf</string>
+    <string name="this_phone">Dieses Telefon</string>
+    <string name="tv_connecting">Verbinden…</string>
+    <string name="tv_looking">Suche nach Fernsehern und Lautsprechern in deinem WLAN…</string>
+    <string name="tv_volume">TV-Lautstärke</string>
+    <string name="tv_unreachable">%1$s konnte dieses Telefon nicht erreichen. Prüfe, ob beide im selben WLAN sind.</string>
+    <string name="tv_refused">%1$s spielt nicht von diesem Telefon ab. Falls auf dem Bildschirm eine Frage erscheint, erlaube es dort.</string>
+    <string name="tv_failed">Wiedergabe auf %1$s nicht möglich</string>
+    <string name="tv_lost">%1$s hat die Wiedergabe beendet</string>
 </resources>

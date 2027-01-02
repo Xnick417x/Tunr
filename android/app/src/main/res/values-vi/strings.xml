@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music sắp xếp bài hát, video và kết quả hàng đầu theo tài khoản của bạn. Khi tắt, chúng hiện như khi chưa đăng nhập, thường tìm đúng tên bài hát tốt hơn.</string>
     <string name="other_versions">Phiên bản khác</string>
     <string name="station">Đài phát</string>
+    <string name="play_on">Phát trên</string>
+    <string name="this_phone">Điện thoại này</string>
+    <string name="tv_connecting">Đang kết nối…</string>
+    <string name="tv_looking">Đang tìm TV và loa trên Wi-Fi của bạn…</string>
+    <string name="tv_volume">Âm lượng TV</string>
+    <string name="tv_unreachable">%1$s không kết nối được với điện thoại này. Hãy kiểm tra xem cả hai có cùng Wi-Fi không.</string>
+    <string name="tv_refused">%1$s không chịu phát từ điện thoại này. Nếu màn hình TV hỏi, hãy cho phép ở đó.</string>
+    <string name="tv_failed">Không phát được trên %1$s</string>
+    <string name="tv_lost">%1$s đã ngừng phát</string>
 </resources>

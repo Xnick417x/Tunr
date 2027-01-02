@@ -257,4 +257,13 @@
     <string name="personal_search_desc">O YouTube Music ordena músicas, vídeos e o melhor resultado para a sua conta. Desativado, aparecem como sem sessão iniciada, o que costuma encontrar melhor os títulos exatos.</string>
     <string name="other_versions">Outras versões</string>
     <string name="station">Estação</string>
+    <string name="play_on">Reproduzir em</string>
+    <string name="this_phone">Este telemóvel</string>
+    <string name="tv_connecting">A ligar…</string>
+    <string name="tv_looking">A procurar TVs e colunas na sua rede Wi-Fi…</string>
+    <string name="tv_volume">Volume da TV</string>
+    <string name="tv_unreachable">%1$s não conseguiu aceder a este telemóvel. Verifique se ambos estão na mesma rede Wi-Fi.</string>
+    <string name="tv_refused">%1$s não reproduz a partir deste telemóvel. Se aparecer um pedido no ecrã, permita-o aí.</string>
+    <string name="tv_failed">Não foi possível reproduzir em %1$s</string>
+    <string name="tv_lost">%1$s parou de reproduzir</string>
 </resources>

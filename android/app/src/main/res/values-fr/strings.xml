@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music classe les titres, les vidéos et le meilleur résultat selon votre compte. Désactivé, ils s’affichent comme sans connexion, ce qui trouve souvent mieux les titres exacts.</string>
     <string name="other_versions">Autres versions</string>
     <string name="station">Station</string>
+    <string name="play_on">Lire sur</string>
+    <string name="this_phone">Ce téléphone</string>
+    <string name="tv_connecting">Connexion…</string>
+    <string name="tv_looking">Recherche de téléviseurs et d\'enceintes sur votre Wi-Fi…</string>
+    <string name="tv_volume">Volume du téléviseur</string>
+    <string name="tv_unreachable">%1$s n\'a pas pu joindre ce téléphone. Vérifiez que les deux sont sur le même Wi-Fi.</string>
+    <string name="tv_refused">%1$s refuse de lire depuis ce téléphone. S\'il le demande à l\'écran, autorisez-le.</string>
+    <string name="tv_failed">Impossible de lire sur %1$s</string>
+    <string name="tv_lost">%1$s a arrêté la lecture</string>
 </resources>

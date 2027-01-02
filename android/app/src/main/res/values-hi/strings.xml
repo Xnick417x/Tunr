@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music आपके खाते के हिसाब से गाने, वीडियो और शीर्ष परिणाम का क्रम तय करता है। बंद होने पर वे वैसे ही आते हैं जैसे साइन इन किए बिना, जिससे सटीक शीर्षक अक्सर बेहतर मिलते हैं।</string>
     <string name="other_versions">अन्य संस्करण</string>
     <string name="station">स्टेशन</string>
+    <string name="play_on">इस पर चलाएँ</string>
+    <string name="this_phone">यह फ़ोन</string>
+    <string name="tv_connecting">कनेक्ट हो रहा है…</string>
+    <string name="tv_looking">आपके Wi-Fi पर टीवी और स्पीकर खोजे जा रहे हैं…</string>
+    <string name="tv_volume">टीवी का वॉल्यूम</string>
+    <string name="tv_unreachable">%1$s इस फ़ोन तक नहीं पहुँच सका। देखें कि दोनों एक ही Wi-Fi पर हैं।</string>
+    <string name="tv_refused">%1$s इस फ़ोन से नहीं चला रहा। अगर उसकी स्क्रीन पर पूछा जाए, तो वहाँ अनुमति दें।</string>
+    <string name="tv_failed">%1$s पर नहीं चलाया जा सका</string>
+    <string name="tv_lost">%1$s ने चलाना बंद कर दिया</string>
 </resources>

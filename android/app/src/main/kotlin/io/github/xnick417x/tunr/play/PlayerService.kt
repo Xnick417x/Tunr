@@ -42,9 +42,10 @@ class PlayerService : MediaLibraryService() {
         super.onCreate()
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_note) })
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).putExtra(MainActivity.PLAYER, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val made = MediaLibrarySession.Builder(this, Playback.exo, Calls()).setSessionActivity(open).setMediaButtonPreferences(buttons()).build()
+        val made = MediaLibrarySession.Builder(this, if (Cast.on) TvPlayer(Playback.exo, scope) else Playback.exo, Calls()).setSessionActivity(open).setMediaButtonPreferences(buttons()).build()
         session = made
-        Playback.onSwap = { made.player = it }
+        Playback.onSwap = { made.player = if (Cast.on) TvPlayer(it, scope) else it }
+        scope.launch { snapshotFlow { Cast.volume }.collect { (made.player as? TvPlayer)?.told() } }
         scope.launch(Dispatchers.IO) { Covers.trim(this@PlayerService) }
         scope.launch { snapshotFlow { Triple(Playback.track?.let(Likes::liked), Prefs.shuffle, Prefs.repeat) }.collect { made.setMediaButtonPreferences(buttons()) } }
     }

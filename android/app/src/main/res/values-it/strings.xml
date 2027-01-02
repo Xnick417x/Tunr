@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music ordina brani, video e risultato principale in base al tuo account. Se disattivato, compaiono come senza accesso, e spesso i titoli esatti si trovano meglio.</string>
     <string name="other_versions">Altre versioni</string>
     <string name="station">Stazione</string>
+    <string name="play_on">Riproduci su</string>
+    <string name="this_phone">Questo telefono</string>
+    <string name="tv_connecting">Connessione…</string>
+    <string name="tv_looking">Ricerca di TV e altoparlanti sulla tua rete Wi-Fi…</string>
+    <string name="tv_volume">Volume della TV</string>
+    <string name="tv_unreachable">%1$s non è riuscito a raggiungere questo telefono. Controlla che siano sulla stessa rete Wi-Fi.</string>
+    <string name="tv_refused">%1$s non riproduce da questo telefono. Se lo chiede sullo schermo, consentilo lì.</string>
+    <string name="tv_failed">Impossibile riprodurre su %1$s</string>
+    <string name="tv_lost">%1$s ha interrotto la riproduzione</string>
 </resources>

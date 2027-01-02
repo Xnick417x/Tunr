@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music упорядочивает треки, видео и лучший результат под ваш аккаунт. Если выключить, они идут как без входа в аккаунт: так точные названия часто находятся лучше.</string>
     <string name="other_versions">Другие версии</string>
     <string name="station">Станция</string>
+    <string name="play_on">Воспроизвести на</string>
+    <string name="this_phone">Этот телефон</string>
+    <string name="tv_connecting">Подключение…</string>
+    <string name="tv_looking">Поиск телевизоров и колонок в вашей сети Wi-Fi…</string>
+    <string name="tv_volume">Громкость телевизора</string>
+    <string name="tv_unreachable">%1$s не может связаться с этим телефоном. Проверьте, что оба в одной сети Wi-Fi.</string>
+    <string name="tv_refused">%1$s не воспроизводит с этого телефона. Если на экране появится запрос, разрешите его там.</string>
+    <string name="tv_failed">Не удалось воспроизвести на %1$s</string>
+    <string name="tv_lost">%1$s: воспроизведение прекратилось</string>
 </resources>

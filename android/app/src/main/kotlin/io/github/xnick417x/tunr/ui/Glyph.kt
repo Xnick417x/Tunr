@@ -6,6 +6,7 @@ object Glyph {
     const val ArrowUpDown = "\ue37d"
     const val Bookmark = "\ue060"
     const val BookmarkCheck = "\ue51f"
+    const val Cast = "\ue06a"
     const val Check = "\ue06c"
     const val ChevronDown = "\ue06d"
     const val ChevronLeft = "\ue06e"

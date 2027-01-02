@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music ordonează piesele, videoclipurile și cel mai relevant rezultat pentru contul tău. Când e oprit, apar ca fără conectare, ceea ce găsește adesea mai bine titlurile exacte.</string>
     <string name="other_versions">Alte versiuni</string>
     <string name="station">Post</string>
+    <string name="play_on">Redă pe</string>
+    <string name="this_phone">Acest telefon</string>
+    <string name="tv_connecting">Se conectează…</string>
+    <string name="tv_looking">Se caută televizoare și boxe în rețeaua ta Wi-Fi…</string>
+    <string name="tv_volume">Volumul televizorului</string>
+    <string name="tv_unreachable">%1$s nu a putut accesa acest telefon. Verifică dacă ambele sunt în aceeași rețea Wi-Fi.</string>
+    <string name="tv_refused">%1$s nu redă de pe acest telefon. Dacă apare o cerere pe ecranul său, permite-o acolo.</string>
+    <string name="tv_failed">Nu s-a putut reda pe %1$s</string>
+    <string name="tv_lost">%1$s a oprit redarea</string>
 </resources>

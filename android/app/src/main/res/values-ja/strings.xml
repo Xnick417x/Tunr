@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music がアカウントに合わせて曲、動画、最上位の結果を並べます。オフにするとログアウト時と同じ順番になり、正確なタイトルが見つかりやすくなります。</string>
     <string name="other_versions">他のバージョン</string>
     <string name="station">ステーション</string>
+    <string name="play_on">再生先</string>
+    <string name="this_phone">このスマートフォン</string>
+    <string name="tv_connecting">接続中…</string>
+    <string name="tv_looking">Wi-Fi上のテレビとスピーカーを探しています…</string>
+    <string name="tv_volume">テレビの音量</string>
+    <string name="tv_unreachable">%1$sからこのスマートフォンに接続できませんでした。両方が同じWi-Fiにあるか確認してください。</string>
+    <string name="tv_refused">%1$sはこのスマートフォンからの再生を拒否しました。画面に確認が出たら許可してください。</string>
+    <string name="tv_failed">%1$sで再生できませんでした</string>
+    <string name="tv_lost">%1$sの再生が停止しました</string>
 </resources>

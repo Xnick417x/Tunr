@@ -257,4 +257,13 @@
     <string name="personal_search_desc">O YouTube Music ordena músicas, vídeos e o melhor resultado para a sua conta. Desativado, eles aparecem como sem login, o que costuma encontrar melhor os títulos exatos.</string>
     <string name="other_versions">Outras versões</string>
     <string name="station">Estação</string>
+    <string name="play_on">Tocar em</string>
+    <string name="this_phone">Este celular</string>
+    <string name="tv_connecting">Conectando…</string>
+    <string name="tv_looking">Procurando TVs e alto-falantes no seu Wi-Fi…</string>
+    <string name="tv_volume">Volume da TV</string>
+    <string name="tv_unreachable">%1$s não conseguiu acessar este celular. Verifique se ambos estão no mesmo Wi-Fi.</string>
+    <string name="tv_refused">%1$s não quer tocar deste celular. Se aparecer um pedido na tela, permita por lá.</string>
+    <string name="tv_failed">Não foi possível tocar em %1$s</string>
+    <string name="tv_lost">%1$s parou de tocar</string>
 </resources>

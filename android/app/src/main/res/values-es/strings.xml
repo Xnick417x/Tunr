@@ -257,4 +257,13 @@
     <string name="personal_search_desc">YouTube Music ordena las canciones, los vídeos y el mejor resultado según tu cuenta. Si lo desactivas, aparecen como sin iniciar sesión, lo que suele encontrar mejor los títulos exactos.</string>
     <string name="other_versions">Otras versiones</string>
     <string name="station">Emisora</string>
+    <string name="play_on">Reproducir en</string>
+    <string name="this_phone">Este teléfono</string>
+    <string name="tv_connecting">Conectando…</string>
+    <string name="tv_looking">Buscando televisores y altavoces en tu Wi-Fi…</string>
+    <string name="tv_volume">Volumen del televisor</string>
+    <string name="tv_unreachable">%1$s no pudo conectar con este teléfono. Comprueba que ambos estén en la misma red Wi-Fi.</string>
+    <string name="tv_refused">%1$s no quiere reproducir desde este teléfono. Si lo pregunta en su pantalla, permítelo allí.</string>
+    <string name="tv_failed">No se pudo reproducir en %1$s</string>
+    <string name="tv_lost">%1$s dejó de reproducir</string>
 </resources>
