@@ -46,6 +46,9 @@ const DLNA_LOAD: (&str, &str) = (
 // The cover is asked for at the stream's own address, and some come for it only here.
 const COVER: (&str, &str) = ("        if asked != path {", "        if how != \"POST\" && asked.strip_suffix(\".jpg\").is_some_and(|a| path.strip_suffix(\".wav\") == Some(a)) {\n            crate::cast::give_cover(s);\n            return Ok(None);\n        }\n        if asked != path {");
 
+// Only Aeri's own tests ask for it, while Settings does here. Those tests need its songs on disk.
+const MEASURED: &str = "#[cfg(test)]\npub fn size(";
+
 // What plays on TVs and speakers, without the tests, which need the desktop's own player.
 fn speakers() {
     let src = Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../src");
@@ -58,7 +61,7 @@ fn speakers() {
         // Comments about a whole file can't be included.
         let end = if end == "\n}\n" { to + 2 } else { to };
         let text = text[from..end].replace("\n//!", "\n//").replacen("//!", "//", usize::from(from == 0));
-        let named = text.replace(CAST_SONG.0, CAST_SONG.1).replace(DLNA_SONG.0, DLNA_SONG.1).replace(DLNA_LOAD.0, DLNA_LOAD.1).replace(COVER.0, COVER.1);
+        let named = text.replace(CAST_SONG.0, CAST_SONG.1).replace(DLNA_SONG.0, DLNA_SONG.1).replace(DLNA_LOAD.0, DLNA_LOAD.1).replace(COVER.0, COVER.1).replace(MEASURED, "pub fn size(");
         // A TV asks on its screen whether this phone may play, and that takes its owner a while.
         let named = named.replace(FIRST.0, FIRST.1).replace(ASKING.0, ASKING.1).replace(FETCH.0, FETCH.1);
         std::fs::write(Path::new(&std::env::var("OUT_DIR").unwrap()).join(name), named).unwrap();
@@ -69,6 +72,7 @@ fn speakers() {
         let made = std::fs::read_to_string(Path::new(&std::env::var("OUT_DIR").unwrap()).join(file)).unwrap();
         assert!(made.contains(with), "what Tunr changes moved in src/{file}: {with}");
     }
+    cut("cache.rs", "", "\n#[cfg(test)]\nmod tests", "cache.rs");
     cut("dash.rs", "pub fn plain(", "\n}\n", "plain.rs");
     for name in ["DEPTH", "ATTRIBUTES", "NAMESPACES"] {
         cut("dash.rs", &format!("const {name}: "), "\n", &format!("{name}.rs"));
