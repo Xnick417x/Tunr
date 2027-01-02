@@ -1,5 +1,6 @@
 // Tunr's sound on a TV or speaker on the Wi-Fi, and what of it has been heard there.
 use std::collections::VecDeque;
+use std::io::Write;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -59,8 +60,50 @@ fn cast_song(song: Option<Song>) -> Value {
     v
 }
 
-pub fn for_dlna() -> String {
-    dlna_song(telling())
+// For the stream at `url`, which the cover is next to: an LG loads none from the internet.
+pub fn for_dlna(url: &str) -> String {
+    let song = telling().map(|s| Song { cover: if s.cover.is_empty() { String::new() } else { url.replace(".wav", ".jpg") }, ..s });
+    dlna_song(song)
+}
+
+// The last cover loaded, and where from.
+static COVER: Mutex<Option<(String, std::sync::Arc<[u8]>)>> = Mutex::new(None);
+const COVER_WAIT: Duration = Duration::from_secs(6);
+
+pub async fn load_cover() {
+    let Some(url) = lock(&SONG).as_ref().map(|s| s.cover.clone()).filter(|u| !u.is_empty()) else { return };
+    if lock(&COVER).as_ref().is_some_and(|(u, _)| *u == url) {
+        return;
+    }
+    let got = async { crate::proxy::http().get(&url).send().await?.error_for_status()?.bytes().await };
+    match got.await {
+        Ok(bytes) => *lock(&COVER) = Some((url, bytes.as_ref().into())),
+        Err(e) => log::info!("cast: the cover wasn't loaded: {}", e.without_url()),
+    }
+}
+
+// Aside, as the sound goes on meanwhile.
+pub fn give_cover(mut to: std::net::TcpStream) {
+    let _ = std::thread::Builder::new().name("cover".into()).spawn(move || {
+        let until = Instant::now() + COVER_WAIT;
+        let found = loop {
+            let wanted = lock(&SONG).as_ref().map(|s| s.cover.clone());
+            let found = lock(&COVER).as_ref().filter(|(u, _)| Some(u) == wanted.as_ref()).map(|(_, bytes)| bytes.clone());
+            if found.is_some() || Instant::now() > until {
+                break found;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        };
+        let _ = to.write_all(&cover_answer(found.as_deref()));
+    });
+}
+
+fn cover_answer(cover: Option<&[u8]>) -> Vec<u8> {
+    let Some(bytes) = cover else { return b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec() };
+    let kind = if bytes.starts_with(b"\x89PNG") { "png" } else { "jpeg" };
+    let mut out = format!("HTTP/1.1 200 OK\r\nContent-Type: image/{kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", bytes.len()).into_bytes();
+    out.extend_from_slice(bytes);
+    out
 }
 
 fn dlna_song(song: Option<Song>) -> String {
@@ -465,6 +508,9 @@ mod tests {
             dlna_song(Some(song)),
             "<dc:title>Rock &amp; &lt;Roll&gt;</dc:title><dc:creator>Someone</dc:creator><upnp:artist>Someone</upnp:artist><upnp:albumArtURI>https://example.com/c=w800?a&amp;b</upnp:albumArtURI>"
         );
+        let answer = cover_answer(Some(b"\xff\xd8picture"));
+        assert!(answer.starts_with(b"HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: 9\r\n") && answer.ends_with(b"\r\n\r\n\xff\xd8picture"));
+        assert!(cover_answer(None).starts_with(b"HTTP/1.1 404"));
         assert_eq!((cast_song(None)["title"].as_str(), dlna_song(None).as_str()), (Some("Tunr"), NAMELESS));
     }
 

@@ -372,6 +372,7 @@ impl Engine {
             "cast_song" => {
                 let back = std::time::Duration::from_millis(a["back"].as_u64().unwrap_or(0));
                 cast::song(serde_json::from_value(a.clone())?, back);
+                tokio::spawn(cast::load_cover());
                 Value::Null
             }
             "cast_leave" => {
