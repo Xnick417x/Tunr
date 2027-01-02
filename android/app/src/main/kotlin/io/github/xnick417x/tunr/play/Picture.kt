@@ -72,7 +72,8 @@ object Picture {
 
     fun wanted(t: Track?) = !Now.away && t != null && t.id != failed && if (alone(t)) t.id == episode else Prefs.pictures && t.moves
 
-    private fun alone(t: Track) = t.episode || t.live != null && !t.moves
+    // Lists such as the history don't say what is live, but the player knows.
+    private fun alone(t: Track) = t.episode || !t.moves && (t.live != null || Now.live && Now.track?.id == t.id)
 
     fun ask(t: Track) {
         failed = null
