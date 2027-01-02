@@ -8,8 +8,9 @@ mod i18n;
 mod audio_cache;
 #[path = "shim/backend.rs"]
 mod backend;
-#[path = "../../../src/cache.rs"]
-mod cache;
+mod cache {
+    include!(concat!(env!("OUT_DIR"), "/cache.rs"));
+}
 mod chromecast {
     include!(concat!(env!("OUT_DIR"), "/chromecast.rs"));
 }
