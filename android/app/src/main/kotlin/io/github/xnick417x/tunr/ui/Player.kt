@@ -787,7 +787,7 @@ private fun Head(t: Track) = Row(Modifier.fillMaxWidth().padding(horizontal = 12
         val e = Now.entry
         val pc = Now.computer
         if (pc != null) T(stringResource(R.string.pc_playing_on, pc.name), Modifier.clip(CircleShape).tap { Sheets.show { PlayOnSheet() } }.padding(horizontal = 10.dp, vertical = 6.dp), size = 13.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
-        else if (e != null && !Now.live) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
+        else if (e != null) VersionSwitch(e) else T(stringResource(R.string.ui_now_playing), size = 11.5.sp, color = Ink.dim)
         if (e?.queued == true) T(stringResource(R.string.added_by_you), Modifier.padding(top = 4.dp, bottom = 2.dp).offset(y = 2.dp), size = 11.5.sp, color = Ink.dim)
         else if (e?.mixed == true) T(stringResource(R.string.settings_smart_shuffle), Modifier.padding(top = 4.dp, bottom = 2.dp).offset(y = 2.dp), size = 11.5.sp, color = Ink.dim)
         else if (Now.from.isNotEmpty()) T(Now.from, Modifier.padding(top = 2.dp).offset(y = 2.dp).clip(CircleShape).then(if (Now.origin.isNotEmpty()) Modifier.tap { Nav.source(Now.origin, t.id) } else Modifier).padding(horizontal = 8.dp, vertical = 2.dp), size = 11.5.sp, color = Ink.dim)
@@ -1006,7 +1006,7 @@ private fun Controls(t: Track, compact: Boolean, modifier: Modifier = Modifier, 
                     if (s.explicit) Explicit()
                 }
                 val artist = s.artists.firstOrNull { it.id != null }?.id
-                T(s.artist, Modifier.padding(top = 3.dp).tap(enabled = artist != null, role = null) { Nav.open(Page.Artist(artist!!)) }, size = 16.sp, weight = FontWeight.SemiBold, color = Ink.text.copy(alpha = 0.7f))
+                T(listOfNotNull(s.artist, rememberYear(s)).joinToString(" • "), Modifier.padding(top = 3.dp).tap(enabled = artist != null, role = null) { Nav.open(Page.Artist(artist!!)) }, size = 16.sp, weight = FontWeight.SemiBold, color = Ink.text.copy(alpha = 0.7f))
             } }
             if (!middle) dislike()
             Box(contentAlignment = Alignment.BottomCenter) {

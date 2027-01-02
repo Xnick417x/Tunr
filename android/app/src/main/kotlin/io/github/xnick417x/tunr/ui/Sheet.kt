@@ -271,6 +271,10 @@ fun TrackMenu(t: Track, playlist: Collection? = null, setId: String? = null, loa
 @Composable
 fun rememberLikes(t: Track): Long? = rememberLoad("likes/${t.id}") { Engine.ask<Long?>("likes", "id" to t.id) }.value
 
+// The year a song came out. Looked up when the list it's from doesn't say.
+@Composable
+fun rememberYear(t: Track): Int? = t.year ?: if (t.episode || t.live != null) null else rememberLoad("year/${t.id}") { Engine.ask<Track?>("song", "id" to t.id)?.year }.value
+
 @Composable
 private fun SongInfo(t: Track) = Sheet(stringResource(R.string.ui_song_info)) {
     val credits = rememberLoad("credits/${t.id}") { Engine.ask<List<Credit>>("credits", "id" to t.id) }
