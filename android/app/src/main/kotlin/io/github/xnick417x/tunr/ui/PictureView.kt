@@ -62,6 +62,7 @@ import io.github.xnick417x.tunr.engine.EngineError
 import io.github.xnick417x.tunr.engine.json
 import io.github.xnick417x.tunr.play.Entry
 import io.github.xnick417x.tunr.play.Picture
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Playback
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -78,7 +79,7 @@ private val videos = HashMap<String, Track>()
 // Loads the picture only while it can be seen, so it costs no data otherwise.
 @Composable
 fun PictureKeeper() {
-    val t = Playback.track
+    val t = Now.track
     val context = LocalContext.current
     val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val here = Nav.player && state.isAtLeast(Lifecycle.State.STARTED)
@@ -171,10 +172,10 @@ fun FullPicture() {
         bars.hide(WindowInsetsCompat.Type.systemBars())
         onDispose { bars.show(WindowInsetsCompat.Type.systemBars()) }
     }
-    KeepOn(Playback.playing)
+    KeepOn(Now.playing)
     var touched by remember { mutableStateOf(false) }
-    LaunchedEffect(shown, touched, Playback.playing) {
-        if (shown && !touched && Playback.playing) {
+    LaunchedEffect(shown, touched, Now.playing) {
+        if (shown && !touched && Now.playing) {
             delay(3_500)
             shown = false
         }
@@ -198,8 +199,8 @@ fun FullPicture() {
             Box(Modifier.fillMaxSize().background(shade).padding(horizontal = 28.dp, vertical = 14.dp)) {
                 Row(Modifier.fillMaxWidth().align(Alignment.TopCenter), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        T(Playback.track?.title.orEmpty(), size = 17.sp, weight = FontWeight.Bold, color = Color.White)
-                        T(Playback.track?.artist.orEmpty(), Modifier.padding(top = 2.dp), size = 13.sp, color = Color.White.copy(alpha = 0.75f))
+                        T(Now.track?.title.orEmpty(), size = 17.sp, weight = FontWeight.Bold, color = Color.White)
+                        T(Now.track?.artist.orEmpty(), Modifier.padding(top = 2.dp), size = 13.sp, color = Color.White.copy(alpha = 0.75f))
                     }
                     IconButton(Glyph.X, stringResource(R.string.player_exit_full_screen), color = Color.White) { Picture.full = false }
                 }
@@ -209,14 +210,14 @@ fun FullPicture() {
                     SkipButton(true, 56.dp, 30.dp, Color.White)
                 }
                 Row(Modifier.fillMaxWidth().align(Alignment.BottomCenter), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    val long = Playback.duration.coerceAtLeast(1).toFloat()
+                    val long = Now.duration.coerceAtLeast(1).toFloat()
                     var held by remember { mutableStateOf<Float?>(null) }
-                    T(clock(Playback.position / 1000), size = 12.sp, color = Color.White)
-                    Slider(held ?: Playback.position.toFloat().coerceIn(0f, long), 0f..long, stringResource(R.string.ui_seek), Modifier.weight(1f), color = Color.White, onEnd = {
-                        Playback.seek(it.toLong())
+                    T(clock(Now.position / 1000), size = 12.sp, color = Color.White)
+                    Slider(held ?: Now.position.toFloat().coerceIn(0f, long), 0f..long, stringResource(R.string.ui_seek), Modifier.weight(1f), color = Color.White, onEnd = {
+                        Now.seek(it.toLong())
                         held = null
                     }) { held = it }
-                    T(clock(Playback.duration / 1000), size = 12.sp, color = Color.White)
+                    T(clock(Now.duration / 1000), size = 12.sp, color = Color.White)
                 }
             }
         }

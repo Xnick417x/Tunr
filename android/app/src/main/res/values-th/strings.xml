@@ -289,4 +289,6 @@
     <string name="pc_not_paired">จับคู่กับคอมพิวเตอร์ไม่ได้ ลองอีกครั้ง</string>
     <string name="tv_asks">หาก %1$s ถามบนหน้าจอ ให้เลือกอนุญาตที่นั่น</string>
     <string name="pc_desc">พิมพ์รหัสที่ Aeri แสดง เพื่อเล่นที่นั่นและควบคุมจากที่นี่</string>
+    <string name="pc_leave">หยุดควบคุม %1$s</string>
+    <string name="pc_send">ส่งคิวของโทรศัพท์นี้ไปที่นั่น</string>
 </resources>

@@ -52,7 +52,7 @@ object Imports {
             spotify = { SpotifyPlaylist(Fetch.http).read(it) },
             library = SpotifyAccount(Fetch.http, spotify),
             maker = Account,
-            awake = snapshotFlow { shown || Playback.playing },
+            awake = snapshotFlow { shown || Now.playing },
             scope = scope,
         ).also { i -> scope.launch { i.stops.collect { Loads.drop("library/saved_playlists") } } }
     }

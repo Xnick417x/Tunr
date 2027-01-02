@@ -109,7 +109,7 @@ import androidx.compose.ui.util.lerp
 import androidx.core.view.WindowCompat
 import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.play.Picture
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -123,7 +123,7 @@ fun Tunr() {
     val accent by animateColorAsState(Themes.accent(), tween(900), label = "accent")
     val behind = rememberBackdrop()
     val whole = rememberBackdrop()
-    val track = Playback.track
+    val track = Now.track
     val scope = rememberCoroutineScope()
     // Stops at 1, where the small player takes over.
     val up = remember { Animatable(if (Nav.player) 0f else 1f).also { a -> a.updateBounds(upperBound = 1f); Mini.up = { a.value } } }
@@ -137,7 +137,7 @@ fun Tunr() {
         // Slower on the way down, to see the cover drop into its place.
         up.animateTo(if (Nav.player) 0f else 1f, if (Nav.player) spring(0.84f, 180f) else spring(0.92f, 85f))
     }
-    LaunchedEffect(Playback.entry?.key) { Fly.started(track) }
+    LaunchedEffect(Now.entry?.key) { Fly.started(track) }
     val activity = LocalActivity.current
     val light = Themes.now.light
     LaunchedEffect(light) {
@@ -451,7 +451,7 @@ private fun Show(p: Page) = when (p) {
 private fun Bars(mini: Boolean, lift: Modifier, modifier: Modifier) {
     val typing = WindowInsets.isImeVisible
     AnimatedVisibility(!typing, modifier, fadeIn(tween(150)), fadeOut(tween(80))) {
-        val track = Playback.track
+        val track = Now.track
         val there by animateFloatAsState(if (mini) 1f else 0f, spring(0.78f, 300f), label = "there")
         LaunchedEffect(Dock.tucked) { if (Dock.tucked) Dock.rest() }
         val tuck by animateFloatAsState(if (mini && Dock.tucked) 1f else 0f, spring(0.8f, 280f), label = "tuck")

@@ -289,4 +289,6 @@
     <string name="pc_not_paired">Не удалось связать с компьютером. Попробуйте ещё раз.</string>
     <string name="tv_asks">Если %1$s спросит на экране, выберите там «Разрешить».</string>
     <string name="pc_desc">Введите код из Aeri, чтобы играть там и управлять отсюда</string>
+    <string name="pc_leave">Перестать управлять %1$s</string>
+    <string name="pc_send">Отправить туда очередь этого телефона</string>
 </resources>

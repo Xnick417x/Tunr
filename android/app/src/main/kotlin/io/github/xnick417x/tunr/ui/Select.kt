@@ -32,7 +32,7 @@ import io.github.xnick417x.tunr.R
 import io.github.xnick417x.tunr.data.Prefs
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.play.Downloads
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 
 // The songs picked in a list, by whatever tells its rows apart.
 class Selection {
@@ -96,8 +96,8 @@ fun SelectBar(picks: Selection, all: List<Any>, tracks: List<Track>, modifier: M
             IconButton(Glyph.X, stringResource(R.string.ui_done_selecting), icon = 18.dp, color = Ink.dim) { picks.stop() }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            IconButton(Glyph.ListStart, stringResource(R.string.player_play_next), enabled = some) { done { Playback.playNext(tracks).also { Toasts.show(next) } } }
-            IconButton(Glyph.ListEnd, stringResource(R.string.ui_add_queue), enabled = some) { done { Playback.enqueue(tracks).also { Toasts.show(queued) } } }
+            IconButton(Glyph.ListStart, stringResource(R.string.player_play_next), enabled = some) { done { Now.playNext(tracks).also { Toasts.show(next) } } }
+            IconButton(Glyph.ListEnd, stringResource(R.string.ui_add_queue), enabled = some) { done { Now.enqueue(tracks).also { Toasts.show(queued) } } }
             if (Prefs.signedIn) IconButton(Glyph.ListPlus, stringResource(R.string.ui_add_playlist), enabled = some) { done { Sheets.show { AddToPlaylist(tracks) } } }
             if (tracks.any { !Downloads.has(it.id) } || !some) IconButton(Glyph.Download, stringResource(R.string.settings_download), enabled = some) { done { Downloads.add(tracks.filterNot { Downloads.has(it.id) }) } }
             if (drop != null) IconButton(Glyph.Trash2, stringResource(drop.first), enabled = some) { done(drop.second) }

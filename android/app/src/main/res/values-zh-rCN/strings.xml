@@ -289,4 +289,6 @@
     <string name="pc_not_paired">无法与电脑配对。请重试。</string>
     <string name="tv_asks">如果 %1$s 在屏幕上询问，请在那里选择允许。</string>
     <string name="pc_desc">输入 Aeri 显示的代码，即可在那里播放并从这里控制</string>
+    <string name="pc_leave">停止控制 %1$s</string>
+    <string name="pc_send">将此手机的队列发送过去</string>
 </resources>

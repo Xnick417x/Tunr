@@ -289,4 +289,6 @@
     <string name="pc_not_paired">לא ניתן לשייך את המחשב. כדאי לנסות שוב.</string>
     <string name="tv_asks">אם %1$s שואל על המסך, יש לבחור שם באישור.</string>
     <string name="pc_desc">יש להקליד את הקוד ש־Aeri מציג, כדי לנגן שם ולשלוט בו מכאן</string>
+    <string name="pc_leave">הפסקת השליטה ב-%1$s</string>
+    <string name="pc_send">שליחת התור של הטלפון הזה לשם</string>
 </resources>

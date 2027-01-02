@@ -289,4 +289,6 @@
     <string name="pc_not_paired">Não foi possível parear com o computador. Tente de novo.</string>
     <string name="tv_asks">Se %1$s perguntar na tela, escolha Permitir.</string>
     <string name="pc_desc">Digite o código que o Aeri mostra para tocar lá e controlar daqui</string>
+    <string name="pc_leave">Parar de controlar %1$s</string>
+    <string name="pc_send">Enviar a fila deste celular para lá</string>
 </resources>

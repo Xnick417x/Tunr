@@ -289,4 +289,6 @@
     <string name="pc_not_paired">無法與電腦配對。請再試一次。</string>
     <string name="tv_asks">如果 %1$s 在螢幕上詢問，請在那裡選擇允許。</string>
     <string name="pc_desc">輸入 Aeri 顯示的代碼，即可在那裡播放並從這裡控制</string>
+    <string name="pc_leave">停止控制 %1$s</string>
+    <string name="pc_send">將這支手機的佇列傳送過去</string>
 </resources>

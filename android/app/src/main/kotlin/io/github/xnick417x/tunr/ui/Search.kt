@@ -62,7 +62,7 @@ import io.github.xnick417x.tunr.data.Target
 import io.github.xnick417x.tunr.data.Track
 import io.github.xnick417x.tunr.data.TrackPage
 import io.github.xnick417x.tunr.engine.Engine
-import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.Now
 import kotlinx.coroutines.delay
 
 // What is typed and searched for, kept while other tabs are open.
@@ -316,4 +316,4 @@ private fun TopResult(c: Card) {
     }
 }
 
-private fun playFound(t: Track) = Playback.playSong(t, App.text(R.string.search), "search")
+private fun playFound(t: Track) = Now.playSong(t, App.text(R.string.search), "search")

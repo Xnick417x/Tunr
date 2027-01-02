@@ -289,4 +289,6 @@
     <string name="pc_not_paired">Не вдалося створити пару з комп\'ютером. Спробуйте ще раз.</string>
     <string name="tv_asks">Якщо %1$s запитає на екрані, виберіть там «Дозволити».</string>
     <string name="pc_desc">Введіть код з Aeri, щоб грати там і керувати звідси</string>
+    <string name="pc_leave">Припинити керувати %1$s</string>
+    <string name="pc_send">Надіслати туди чергу цього телефону</string>
 </resources>

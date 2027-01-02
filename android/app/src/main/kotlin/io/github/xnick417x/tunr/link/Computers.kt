@@ -31,6 +31,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -65,6 +66,8 @@ object Computers {
     var moving by mutableStateOf<String?>(null)
         private set
     private var front by mutableStateOf(false)
+    private var lively by mutableStateOf(false)
+    private var handing: Job? = null
     private var watching by mutableStateOf<Set<String>>(emptySet())
 
     private val file get() = App.folder("computers")
@@ -75,10 +78,18 @@ object Computers {
         if (!LinkCrypto.isId(saved.phone)) saved = Saved(LinkCrypto.newId())
         all = saved.computers
         scope.launch {
-            snapshotFlow { Triple(front || Playback.playing || moving != null, picked, all) }.distinctUntilChanged().collect { (wanted, _, all) ->
-                all.forEach { c -> lines.getOrPut(c.id) { Line(c) }.keep(wanted) }
+            snapshotFlow { Triple(front || Playback.playing || moving != null, picked.takeIf { lively }, all) }.distinctUntilChanged().collect { (wanted, held, all) ->
+                all.forEach { c -> lines.getOrPut(c.id) { Line(c) }.keep(wanted || c.id == held) }
             }
         }
+        // With the app away, the notification controls the picked one while it plays and for a while after.
+        scope.launch {
+            snapshotFlow { picked != null && view(picked)?.playing?.state?.let { it.playing || it.loading } == true }.collectLatest {
+                if (!it) delay(10 * 60_000)
+                lively = it
+            }
+        }
+        scope.launch { snapshotFlow { picked }.collect { id -> lines.forEach { (k, l) -> l.remote?.wantsQueue = k == id } } }
         // What plays here, for a computer that shows it.
         scope.launch {
             combine(snapshotFlow { listOf(Playback.playing, Playback.loading, Playback.queue, Playback.index, Playback.duration) }, snapshotFlow { Playback.position }) { _, _ -> }
@@ -167,12 +178,52 @@ object Computers {
     val up get() = all.filter { on(it.id) }
 
     fun ask(id: String, cmd: LinkCmd) {
-        val remote = lines[id]?.remote ?: return
+        val line = lines[id] ?: return
+        val remote = line.remote
+        if (remote == null) {
+            // Pressed while the connection is gone: it's made again, and this is the first thing asked then.
+            if (cmd == LinkCmd.Play || cmd == LinkCmd.Pause) line.later = cmd
+            line.keep(true)
+            return line.retry()
+        }
         if (cmd is LinkCmd.Volume) remote.volume(cmd.value) else remote.ask(cmd)
     }
 
     fun wantQueue(id: String, on: Boolean) {
-        lines[id]?.remote?.wantsQueue = on
+        lines[id]?.remote?.wantsQueue = on || id == picked
+    }
+
+    internal fun effects(cmd: LinkCmd.Effects) {
+        lines[picked]?.remote?.effects(cmd)
+    }
+
+    // Has the picked one play something else.
+    internal fun give(queue: LinkQueue) {
+        val line = lines[picked] ?: return
+        val remote = line.remote ?: return line.retry()
+        handing?.cancel()
+        handing = scope.launch {
+            when (moves.give(queue, remote)) {
+                MoveEnd.Jam -> Toasts.show(app.getString(R.string.pc_in_jam, line.computer.name))
+                MoveEnd.Failed -> Toasts.show(app.getString(R.string.tv_failed, line.computer.name))
+                else -> {}
+            }
+        }
+    }
+
+    // What is paused here goes on there, in the place of what it has.
+    fun sendThere() {
+        val id = picked ?: return
+        val line = lines[id] ?: return
+        val remote = line.remote ?: return line.retry()
+        if (moving != null) return
+        move(id) {
+            when (moves.toComputer(Host, remote)) {
+                MoveEnd.Done -> remote.ask(LinkCmd.Play)
+                MoveEnd.Jam -> Toasts.show(app.getString(R.string.pc_in_jam, line.computer.name))
+                else -> Toasts.show(app.getString(R.string.tv_failed, line.computer.name))
+            }
+        }
     }
 
     // Shows a computer. What plays on the phone goes on there, unless something plays there already.
@@ -237,6 +288,7 @@ object Computers {
         var view by mutableStateOf(RemoteView())
         var remote: LinkRemote? = null
         var answers: LinkAnswers? = null
+        var later: LinkCmd? = null
         private var job: Job? = null
         private var wait: Job? = null
         private var leaving: Job? = null
@@ -296,6 +348,7 @@ object Computers {
                 val r = LinkRemote(this, SystemClock::elapsedRealtime, view.jumps, c::send, computer.id, say != null, { say?.arrived() }) { view = it }
                 remote = r
                 answers = say
+                r.wantsQueue = picked == computer.id
                 trouble = null
                 up = true
                 Log.i("Tunr", "connected to a computer, Aeri ${c.hello.version}")
@@ -306,7 +359,11 @@ object Computers {
                         LinkIn.Come -> if (moving == null) move(computer.id) { if (moves.come(Host, r) == MoveEnd.Done) picked = null } else r.stay()
                         else -> {
                             r.hear(m)
-                            if (m is LinkIn.State) moves.heard(r, m.state)
+                            if (m is LinkIn.State) {
+                                moves.heard(r, m.state)
+                                later?.let(r::ask)
+                                later = null
+                            }
                         }
                     }
                 }

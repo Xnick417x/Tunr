@@ -289,4 +289,6 @@
     <string name="pc_not_paired">تعذر الإقران مع الكمبيوتر. حاول مرة أخرى.</string>
     <string name="tv_asks">إذا ظهر سؤال على شاشة %1$s، فاختر السماح هناك.</string>
     <string name="pc_desc">اكتب الرمز الذي يعرضه Aeri للتشغيل هناك والتحكم به من هنا</string>
+    <string name="pc_leave">إيقاف التحكم في %1$s</string>
+    <string name="pc_send">إرسال قائمة انتظار هذا الهاتف إلى هناك</string>
 </resources>

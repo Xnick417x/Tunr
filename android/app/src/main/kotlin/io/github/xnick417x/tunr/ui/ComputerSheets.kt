@@ -32,9 +32,12 @@ import io.github.xnick417x.tunr.link.LinkAddress
 import io.github.xnick417x.tunr.link.LinkCmd
 import io.github.xnick417x.tunr.link.LinkFail
 import io.github.xnick417x.tunr.play.Cast
+import io.github.xnick417x.tunr.play.Now
 import io.github.xnick417x.tunr.play.Playback
+import io.github.xnick417x.tunr.play.ROOMS
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 // The phone, the TVs and speakers on the Wi-Fi, and the computers with Aeri.
 @Composable
@@ -43,7 +46,15 @@ fun PlayOnSheet(): Unit = Sheet(stringResource(R.string.play_on)) {
     LaunchedEffect(Unit) { Cast.look(context) }
     LaunchedEffect(Unit) { Computers.look(context) }
     val pc = Computers.all.firstOrNull { it.id == Computers.picked }
-    if (pc != null) Remote(pc)
+    if (pc != null) {
+        T(stringResource(R.string.pc_playing_on, pc.name), Modifier.padding(horizontal = 20.dp), size = 12.5.sp, color = Ink.dim)
+        Now.there?.let { s -> Volume(s.volume, stringResource(R.string.pc_volume)) { Computers.ask(pc.id, LinkCmd.Volume(it)) } }
+        if (Playback.queue.isNotEmpty() && Computers.on(pc.id)) MenuRow(Glyph.Computer, stringResource(R.string.pc_send)) { Computers.sendThere() }
+        MenuRow(Glyph.X, stringResource(R.string.pc_leave, pc.name)) {
+            Computers.leave()
+            Sheets.close()
+        }
+    }
     val now = (Cast.joining ?: Cast.to).takeIf { pc == null }
     val accent = LocalAccent.current
     val here = now == null && pc == null
@@ -75,6 +86,25 @@ fun PlayOnSheet(): Unit = Sheet(stringResource(R.string.play_on)) {
     }
     if (pc == null && all.isEmpty()) Looking(stringResource(R.string.tv_looking))
     MenuRow(Glyph.ListPlus, stringResource(R.string.pc_pair), Ink.dim) { Sheets.show { PairSheet() } }
+}
+
+// The speed and effects of the computer that's picked, which are set there.
+@Composable
+fun ComputerSpeedSheet(): Unit = Sheet(stringResource(R.string.settings_playback_speed)) {
+    val s = Now.there
+    val e = s?.effects
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        T(stringResource(if (s?.jam == true) R.string.pc_in_jam else R.string.pc_playing_on, Now.computer?.name.orEmpty()), Modifier.padding(bottom = 6.dp), size = 12.5.sp, color = Ink.dim, lines = 2)
+        if (e == null || s.jam) return@Column
+        Knob(stringResource(R.string.settings_speed), e.speed, 0.5f..2f, "%.2f×".format(e.speed), 0.05f) { Computers.effects(LinkCmd.Effects(speed = it)) }
+        Knob(stringResource(R.string.pitch), e.transpose.toFloat(), -12f..12f, "%+d".format(e.transpose), 1f) { Computers.effects(LinkCmd.Effects(transpose = it.roundToInt())) }
+        Knob(stringResource(R.string.settings_eq_bass_boost), e.bass.toFloat(), 0f..100f, "+${e.bass}%", 5f) { Computers.effects(LinkCmd.Effects(bass = it.roundToInt())) }
+        Knob(stringResource(R.string.settings_reverb), e.reverb.toFloat(), 0f..100f, "${e.reverb}%", 5f) { Computers.effects(LinkCmd.Effects(reverb = it.roundToInt())) }
+        Segments(listOf(R.string.settings_reverb_room, R.string.settings_reverb_hall, R.string.settings_reverb_big_hall).map { stringResource(it) }, if (e.reverb == 0) -1 else ROOMS.indexOf(e.room)) {
+            Computers.effects(if (e.reverb > 0 && ROOMS[it] == e.room) LinkCmd.Effects(reverb = 0) else LinkCmd.Effects(reverb = if (e.reverb == 0) 30 else e.reverb, room = ROOMS[it]))
+        }
+        Pill(stringResource(R.string.ui_back_normal), Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally), small = true) { Computers.effects(LinkCmd.Effects.NORMAL) }
+    }
 }
 
 // What a computer plays, from anywhere in the app. The phone's own music isn't touched.

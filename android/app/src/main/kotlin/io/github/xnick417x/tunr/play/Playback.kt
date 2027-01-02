@@ -87,7 +87,13 @@ internal fun opening(skips: List<List<Double>>): Long {
     return (end * 1000).toLong()
 }
 
-// The one player of the app; the screens and the media session both use it.
+internal val LinkRepeat.mode get() = when (this) {
+    LinkRepeat.Off -> Player.REPEAT_MODE_OFF
+    LinkRepeat.One -> Player.REPEAT_MODE_ONE
+    LinkRepeat.All -> Player.REPEAT_MODE_ALL
+}
+
+// The phone's own player. The screens go through Now, which has a computer in its place when one is picked.
 object Playback {
     private lateinit var app: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -267,7 +273,7 @@ object Playback {
 
     private fun nextOrder() = (queue.maxOfOrNull { it.order } ?: -1) + 1
 
-    private fun allowed(tracks: List<Track>, picked: Track? = null) = Hidden.list.leaves(tracks, picked).filter { it === picked || !Prefs.hideExplicit || !it.explicit }
+    internal fun allowed(tracks: List<Track>, picked: Track? = null) = Hidden.list.leaves(tracks, picked).filter { it === picked || !Prefs.hideExplicit || !it.explicit }
 
     // What was just hidden leaves the queue, and stops playing.
     // What it returns puts them back where they were, unless something else plays by then.
@@ -917,12 +923,6 @@ object Playback {
 
     private val repeats get() = LinkRepeat.entries.first { it.mode == exo.repeatMode }
 
-    private val LinkRepeat.mode get() = when (this) {
-        LinkRepeat.Off -> Player.REPEAT_MODE_OFF
-        LinkRepeat.One -> Player.REPEAT_MODE_ONE
-        LinkRepeat.All -> Player.REPEAT_MODE_ALL
-    }
-
     private val audio get() = app.getSystemService(android.media.AudioManager::class.java)
     private val loudest get() = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
     private var volumeAsked = -1 to 0f
@@ -1091,7 +1091,7 @@ object Playback {
         noted = null
         tune()
         applySound()
-        Lyric.load(t)
+        if (!Now.away) Lyric.load(t)
         t ?: return
         if (t.episode && exo.currentPosition < 1_000) Local.place(t.id).takeIf { it > 15_000 }?.let(::seek)
         Likes.look(t)
