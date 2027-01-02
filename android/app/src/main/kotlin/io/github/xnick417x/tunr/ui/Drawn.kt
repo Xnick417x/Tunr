@@ -294,7 +294,10 @@ val LocalIcons = compositionLocalOf<Map<String, Drawn>?> { null }
 val LocalTaps = compositionLocalOf { 0 }
 
 @Composable
-fun drawnFor(glyph: String): Drawn? = names[glyph]?.let { (LocalIcons.current ?: Themes.now.icons)[it] }
+fun drawnNamed(name: String): Drawn? = (LocalIcons.current ?: Themes.now.icons)[name]
+
+@Composable
+fun drawnFor(glyph: String): Drawn? = names[glyph]?.let { drawnNamed(it) }
 
 @Composable
 fun DrawnIcon(icon: Drawn, modifier: Modifier, size: Dp, color: Color, shadow: Shadow? = null, fill: Color? = null) {

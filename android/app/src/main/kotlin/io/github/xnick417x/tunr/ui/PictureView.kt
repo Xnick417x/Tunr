@@ -137,18 +137,22 @@ fun VersionSwitch(e: Entry) {
         }
     }
     Row(Modifier.clip(CircleShape).background(Ink.bg.copy(alpha = 0.45f)).background(Ink.fill).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Half(stringResource(R.string.ui_song), !video, false) { if (video) song() }
-        Half(stringResource(R.string.ui_video), video, looking) { if (!video && !looking) video() }
+        Half("song", stringResource(R.string.ui_song), !video, false) { if (video) song() }
+        Half("video", stringResource(R.string.ui_video), video, looking) { if (!video && !looking) video() }
     }
 }
 
 @Composable
-private fun Half(name: String, on: Boolean, busy: Boolean, onTap: () -> Unit) {
+private fun Half(icon: String, name: String, on: Boolean, busy: Boolean, onTap: () -> Unit) {
     val back by animateColorAsState(if (on) Ink.fillStrong else Ink.fillStrong.copy(alpha = 0f), label = "half")
     val ink by animateColorAsState(if (busy) Color.Transparent else if (on) Ink.text else Ink.dim, label = "name")
+    val own = drawnNamed(icon)
     val touch = rememberTouch()
-    Box(Modifier.squeeze(touch).clip(CircleShape).background(back).semantics { selected = on }.tap(role = Role.Tab, touch = touch, onTap = onTap).padding(horizontal = 16.dp, vertical = 5.dp), Alignment.Center) {
-        T(name, size = 12.5.sp, weight = FontWeight.SemiBold, color = ink)
+    Box(Modifier.squeeze(touch).clip(CircleShape).background(back).semantics { selected = on }.tap(role = Role.Tab, touch = touch, onTap = onTap).padding(horizontal = if (own == null) 16.dp else 7.dp, vertical = 5.dp), Alignment.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (own != null) DrawnIcon(own, Modifier.padding(end = 5.dp), 13.dp, ink)
+            T(name, size = 12.5.sp, weight = FontWeight.SemiBold, color = ink)
+        }
         if (busy) Spinner(Modifier.matchParentSize().aspectRatio(1f))
     }
 }
